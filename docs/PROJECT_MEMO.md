@@ -176,3 +176,27 @@ Raw GitHub อาจอัปเดตก่อน แต่ Pages ยังเ�
 [ ] GitHub Pages มีของใหม่
 [ ] แจ้ง untracked files ถ้ายังมี แต่ไม่แตะเอง
 ```
+
+### 7. DeyeCloud OpenAPI — พฤติกรรมจริงที่เจอ (v2.2)
+
+- เรียกจาก browser ที่เปิดไฟล์ `app.html` ตรง ๆ ถูก CORS บล็อก → ใช้สคริปต์ `deye-sync.ps1` ดาวน์โหลดลงโฟลเดอร์ `deye-data/` แล้วให้แอปอ่านโฟลเดอร์ (File System Access API, Edge/Chrome)
+- `/v1.0/device/history` แบบ `granularity: 1` **ต้องส่ง `endAt`** แม้คู่มือบอกว่าว่างได้
+- ส่ง `measurePoints` หลายตัวเกินจะได้ `list too long` → ขอทีละกลุ่ม (เจอจริงประมาณ 5 ตัวต่อครั้ง) แล้วรวมตาม `collectionTime`
+- ข้อมูลละเอียดย้อนหลังได้ประมาณ **90 วัน** วันที่เก่ากว่านั้นได้ `dataList` ว่าง → ต้องเก็บ `deye-data/` และใช้ XLSX กับข้อมูลเก่า
+- login ผิดได้ HTTP 200 + `success:false` และ `msg` เป็น JSON string (เช่น `Incorrect password`) → ต้องแสดงข้อความเต็ม
+- Windows ภาษาไทยใช้ปฏิทินพุทธ → สคริปต์ต้องใช้ `InvariantCulture` กับวันที่
+
+### 8. ห้าม commit ข้อมูลส่วนตัว
+
+- `deye-sync.config.json` มี AppSecret และ hash รหัสผ่าน · `deye-data/` และไฟล์ backup เป็นข้อมูลบ้านผู้ใช้
+- ทั้งหมดอยู่ใน `.gitignore` แล้ว แต่ให้ `git add` แบบระบุชื่อไฟล์เสมอ ไม่ใช้ `git add .`
+
+### 9. Backup ใหญ่ต้องเขียนแบบ stream
+
+- รวมเป็น JSON string ก้อนเดียว → `Invalid string length` เมื่อมีข้อมูลหลายเดือน
+- ใช้ NDJSON (บรรทัดละวัน) + `CompressionStream('gzip')` และอ่านกลับทีละบรรทัด
+
+### 10. สคริปต์ที่ฝังในแอปต้องตรงกับไฟล์ใน repo
+
+- `deye-sync.ps1` ใน repo = template ใน `app.html` (`<script type="text/plain" id="deyeSyncPs1">`) ทุกตัวอักษร แก้ที่หนึ่งต้องแก้อีกที่
+

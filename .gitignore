@@ -37,3 +37,14 @@ desktop.ini
 # ── Logs ──────────────────────────────────────
 *.log
 npm-debug.log*
+
+# ── Personal data / secrets created by deye-sync (NEVER commit) ──
+deye-sync.config.json
+deye-data/
+*.ndjson
+*.ndjson.gz
+solar-insight-full-backup-*
+deye-solar-insight-backup-*.json
+
+# ── Local working folder (inverter files, notes, node_modules, credentials) ──
+Solar-Insight/
