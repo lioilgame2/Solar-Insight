@@ -1,16 +1,20 @@
 ﻿<#
-  deye-sync.ps1  -  Solar Insight helper (v2.2.6)
+  deye-sync.ps1  -  Solar Insight helper (v2.2.20)
   Pulls daily inverter data from DeyeCloud OpenAPI and saves one JSON file per day
   into the "deye-data" folder next to this script. Then click the cloud button in the app.
   Needs: deye-sync.config.json in the same folder (download it from the app: Deye Cloud settings).
   Run:   double-click deye-sync.cmd
   Daily: double-click deye-sync-schedule.cmd once  (runs every day 07:00, or right after the PC starts if it was off)
+  Bills: optional - also downloads MEA e-bill PDFs from Gmail into deye-data\bills  (set up / change: double-click deye-sync-gmail.cmd)
+         and e-mails the monthly summary the app prepares in deye-data\_outbox (to config 'summaryTo', default = the Gmail address)
+  Status: every run writes deye-data\_status.json (ok / error message) - the app shows a warning when the last run failed.
 #>
 param(
   [string]$Config = (Join-Path $PSScriptRoot 'deye-sync.config.json'),
   [switch]$Auto,       # scheduled run: no questions, log to deye-data\_sync.log
   [switch]$Install,    # create the daily Windows task
-  [switch]$Uninstall   # remove the daily Windows task
+  [switch]$Uninstall,  # remove the daily Windows task
+  [switch]$Gmail       # set up / change the Gmail login for MEA e-bills, download bills, then stop
 )
 $ErrorActionPreference = 'Stop'
 $inv = [Globalization.CultureInfo]::InvariantCulture   # Gregorian dates even on Thai (Buddhist calendar) Windows
@@ -49,6 +53,8 @@ $outName = 'deye-data'
 if ($cfg.outDir) { $outName = [string]$cfg.outDir }
 if ([IO.Path]::IsPathRooted($outName)) { $outDir = $outName } else { $outDir = Join-Path $PSScriptRoot $outName }
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+# tell the app which folder this is and when the script last ran (shown in the app's bill window)
+try { [IO.File]::WriteAllText((Join-Path $outDir '_folder.txt'), ($outDir + "`r`n" + (Get-Date).ToString('yyyy-MM-dd HH:mm', $inv) + "`r`n"), (New-Object Text.UTF8Encoding($false))) } catch { }
 if ($Auto) {
   try { Start-Transcript -Path (Join-Path $outDir '_sync.log') -Append | Out-Null } catch { }
   Write-Host ('=== scheduled run ' + (Get-Date).ToString('yyyy-MM-dd HH:mm', $inv) + ' ===')
@@ -102,6 +108,257 @@ function Get-Sha256Hex([string]$Text) {
   return (($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Text)) | ForEach-Object { $_.ToString('x2') }) -join '')
 }
 function Set-CfgValue([string]$Name, $Value) { $cfg | Add-Member -NotePropertyName $Name -NotePropertyValue $Value -Force }
+
+# ---------------- MEA e-bills from Gmail (optional) ----------------
+# Downloads the PDF of each MEA e-bill email into deye-data\bills. The app reads them when you click the cloud button.
+# Gmail needs an App Password (myaccount.google.com/apppasswords). It is stored encrypted for this Windows user only.
+function Save-Cfg { $cfg | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 -Path $Config }
+function Get-Plain($Sec) {
+  $b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($Sec)
+  try { return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b) }
+}
+function Set-GmailLogin {
+  Write-Host ''
+  Write-Host 'MEA e-bill from Gmail (optional): the script can download your electricity bill PDFs from Gmail.' -ForegroundColor Cyan
+  Write-Host '  You need a Gmail App Password: myaccount.google.com/apppasswords  (2-Step Verification must be ON)'
+  $u = Read-Host '  Gmail address [Enter = skip and do not ask again]'
+  if (-not $u) {
+    Set-CfgValue 'gmailUser' ''
+    Save-Cfg
+    Write-Host '  Skipped. To set it up later, double-click deye-sync-gmail.cmd'
+    return $false
+  }
+  Set-CfgValue 'gmailUser' ($u.Trim())
+  $sec = Read-Host '  App Password (16 letters, hidden while typing)' -AsSecureString
+  Set-CfgValue 'gmailAppPasswordDpapi' (ConvertFrom-SecureString $sec)
+  Save-Cfg
+  Write-Host '  Saved (the App Password is encrypted - it only works for this Windows user on this PC).' -ForegroundColor Green
+  return $true
+}
+function Fill-Imap {
+  $script:imapLen = $script:imapS.Read($script:imapBuf, 0, $script:imapBuf.Length)
+  $script:imapPos = 0
+  if ($script:imapLen -le 0) { throw 'Gmail closed the connection' }
+}
+function Read-ImapLine {
+  $ms = New-Object IO.MemoryStream
+  while ($true) {
+    if ($script:imapPos -ge $script:imapLen) { Fill-Imap }
+    $i = [Array]::IndexOf($script:imapBuf, [byte]10, $script:imapPos, $script:imapLen - $script:imapPos)
+    if ($i -ge 0) {
+      $ms.Write($script:imapBuf, $script:imapPos, $i - $script:imapPos + 1)
+      $script:imapPos = $i + 1
+      break
+    }
+    $ms.Write($script:imapBuf, $script:imapPos, $script:imapLen - $script:imapPos)
+    $script:imapPos = $script:imapLen
+  }
+  return $script:latin1.GetString($ms.ToArray()).TrimEnd("`r", "`n")
+}
+function Read-ImapBytes([int]$N) {
+  $out = New-Object byte[] $N
+  $got = 0
+  while ($got -lt $N) {
+    if ($script:imapPos -ge $script:imapLen) { Fill-Imap }
+    $take = [Math]::Min($N - $got, $script:imapLen - $script:imapPos)
+    [Array]::Copy($script:imapBuf, $script:imapPos, $out, $got, $take)
+    $script:imapPos += $take
+    $got += $take
+  }
+  return ,$out
+}
+function Invoke-Imap([string]$Cmd) {
+  $script:imapTag++
+  $tag = 'A' + $script:imapTag
+  $b = [Text.Encoding]::ASCII.GetBytes($tag + ' ' + $Cmd + "`r`n")
+  $script:imapS.Write($b, 0, $b.Length)
+  $script:imapS.Flush()
+  $lines = New-Object Collections.ArrayList
+  $lits = New-Object Collections.ArrayList
+  while ($true) {
+    $l = Read-ImapLine
+    if ($l.StartsWith($tag + ' ', [StringComparison]::Ordinal)) {
+      if (-not $l.StartsWith($tag + ' OK', [StringComparison]::Ordinal)) { throw ('Gmail replied: ' + $l.Substring($tag.Length + 1)) }
+      break
+    }
+    [void]$lines.Add($l)
+    if ($l -match '\{(\d+)\}$') { [void]$lits.Add((Read-ImapBytes ([int]$Matches[1]))) }
+  }
+  return @{ lines = $lines; lits = $lits }
+}
+function Save-PdfParts([byte[]]$Raw, [string]$Dir, [string]$Uid) {
+  $txt = $script:latin1.GetString($Raw)
+  $names = New-Object Collections.ArrayList
+  $starts = @{}
+  foreach ($m in [regex]::Matches($txt, '(?i)application/pdf|\.pdf')) {
+    $hs = $txt.LastIndexOf("`n--", $m.Index, [StringComparison]::Ordinal)          # start of this MIME part
+    if ($hs -lt 0) { continue }
+    $be = $txt.IndexOf("`r`n`r`n", $m.Index, [StringComparison]::Ordinal)
+    $sep = 4
+    $be2 = $txt.IndexOf("`n`n", $m.Index, [StringComparison]::Ordinal)
+    if (($be -lt 0) -or (($be2 -ge 0) -and ($be2 -lt $be))) { $be = $be2; $sep = 2 }
+    if ($be -lt 0) { continue }
+    $head = $txt.Substring($hs + 1, $be - $hs - 1)
+    if ($head -match "`n`r?`n") { continue }           # the match was inside a body, not in part headers
+    $bs = $be + $sep
+    if ($starts.ContainsKey($bs)) { continue }
+    $starts[$bs] = $true
+    if ($head -notmatch '(?i)content-transfer-encoding:\s*base64') { continue }
+    $end = $txt.IndexOf("`n--", $bs, [StringComparison]::Ordinal)
+    if ($end -lt 0) { $end = $txt.Length }
+    try { $bytes = [Convert]::FromBase64String(($txt.Substring($bs, $end - $bs) -replace '[^A-Za-z0-9+/=]', '')) } catch { continue }
+    if (($bytes.Length -lt 5) -or ($script:latin1.GetString($bytes, 0, 5) -ne '%PDF-')) { continue }
+    $name = ''
+    if ($head -match '(?i)filename\*?=(?:[\w-]*''[\w-]*'')?"?([^";\r\n]+)') { $name = $Matches[1].Trim() }
+    if ($name -notmatch '^[\w .()-]+\.pdf$') { $name = 'mea_bill_' + $Uid + '.pdf' }
+    $path = Join-Path $Dir $name
+    if (Test-Path $path) { [void]$names.Add($name + ' (already there)') }
+    else { [IO.File]::WriteAllBytes($path, $bytes); [void]$names.Add($name) }
+  }
+  return ,$names
+}
+function Get-MeaBills {
+  $billDir = Join-Path $outDir 'bills'
+  New-Item -ItemType Directory -Force -Path $billDir | Out-Null
+  try { $plain = (Get-Plain (ConvertTo-SecureString ([string]$cfg.gmailAppPasswordDpapi))) -replace '\s', '' }
+  catch { throw 'Cannot read the saved App Password (it was saved on another PC or Windows user). Double-click deye-sync-gmail.cmd' }
+  $monthsBack = 13
+  if ($cfg.billMonthsBack) { $monthsBack = [int]$cfg.billMonthsBack }
+  $since = ([datetime]::ParseExact([string]$cfg.startDate, 'yyyy-MM-dd', $inv)).AddMonths(-$monthsBack)
+  $query = 'from:ebill@mea.or.th has:attachment'
+  if ($cfg.billQuery) { $query = [string]$cfg.billQuery }
+  $query = $query + ' after:' + $since.ToString('yyyy/MM/dd', $inv)
+  Write-Host ('Checking Gmail for MEA e-bills (' + [string]$cfg.gmailUser + ') ...')
+  $script:latin1 = [Text.Encoding]::GetEncoding(28591)
+  $q = { param($t) '"' + (([string]$t) -replace '\\', '\\' -replace '"', '\"') + '"' }
+  $client = New-Object Net.Sockets.TcpClient
+  try {
+    $client.Connect('imap.gmail.com', 993)
+    $ssl = New-Object Net.Security.SslStream($client.GetStream(), $false)
+    $ssl.AuthenticateAsClient('imap.gmail.com', $null, [Security.Authentication.SslProtocols]::Tls12, $false)
+    $ssl.ReadTimeout = 120000
+    $script:imapS = $ssl
+    $script:imapBuf = New-Object byte[] 65536
+    $script:imapLen = 0
+    $script:imapPos = 0
+    $script:imapTag = 0
+    [void](Read-ImapLine)   # greeting
+    try { [void](Invoke-Imap ('LOGIN ' + (& $q $cfg.gmailUser) + ' ' + (& $q $plain))) }
+    catch { throw ('Gmail login failed (' + $_.Exception.Message + '). Check the Gmail address / App Password, then double-click deye-sync-gmail.cmd') }
+    $plain = $null
+    # search "All Mail" so bills that were archived or labelled are found too
+    $box = '"INBOX"'
+    foreach ($l in (Invoke-Imap 'LIST "" "*"').lines) {
+      if ($l -match '^\* LIST \(([^)]*)\) \S+ (.+)$') {
+        $fl = $Matches[1]; $nm = $Matches[2]
+        if ($fl -match '\\All') { $box = $nm }
+      }
+    }
+    $uv = '0'
+    foreach ($l in (Invoke-Imap ('EXAMINE ' + $box)).lines) { if ($l -match 'UIDVALIDITY (\d+)') { $uv = $Matches[1] } }
+    $uids = New-Object Collections.ArrayList
+    foreach ($l in (Invoke-Imap ('UID SEARCH X-GM-RAW ' + (& $q $query))).lines) {
+      if ($l -match '^\* SEARCH(.*)$') { foreach ($x in ($Matches[1].Trim() -split '\s+')) { if ($x) { [void]$uids.Add($x) } } }
+    }
+    $doneFile = Join-Path $billDir '_fetched.txt'
+    $done = @{}
+    if (Test-Path $doneFile) { foreach ($l in (Get-Content -Path $doneFile)) { if ($l) { $done[$l.Trim()] = $true } } }
+    $new = @($uids | Where-Object { -not $done.ContainsKey($uv + ':' + $_) })
+    Write-Host ('  MEA e-bill emails since ' + $since.ToString('yyyy-MM-dd', $inv) + ': ' + $uids.Count + '  (new: ' + $new.Count + ')')
+    $cnt = 0
+    foreach ($uid in @($new | Select-Object -First 100)) {
+      $r = Invoke-Imap ('UID FETCH ' + $uid + ' BODY.PEEK[]')
+      if ($r.lits.Count -lt 1) { continue }
+      $saved = Save-PdfParts $r.lits[0] $billDir $uid
+      if ($saved.Count -gt 0) { Write-Host ('  bill saved: ' + ($saved -join ', ')); $cnt++ }
+      else { Write-Host ('  email ' + $uid + ': no PDF attachment found') -ForegroundColor Yellow }
+      Add-Content -Path $doneFile -Value ($uv + ':' + $uid)
+    }
+    try { [void](Invoke-Imap 'LOGOUT') } catch { }
+    Write-Host ('  Bills done: ' + $cnt + ' new PDF(s) in ' + $billDir) -ForegroundColor Green
+  } finally {
+    $client.Close()
+  }
+}
+
+function Send-Summaries {
+  # monthly summaries prepared by the app (deye-data\_outbox\summary_YYYY-MM.html) -> e-mail via Gmail, then move to _outbox\sent
+  $ob = Join-Path $outDir '_outbox'
+  if (-not (Test-Path $ob)) { return }
+  $files = @(Get-ChildItem -Path $ob -Filter 'summary_*.html' -File -ErrorAction SilentlyContinue)
+  if ($files.Count -eq 0) { return }
+  $sent = Join-Path $ob 'sent'
+  New-Item -ItemType Directory -Force -Path $sent | Out-Null
+  $pw = (Get-Plain (ConvertTo-SecureString ([string]$cfg.gmailAppPasswordDpapi))) -replace '\s', ''
+  $to = [string]$cfg.summaryTo
+  if (-not $to) { $to = [string]$cfg.gmailUser }
+  $smtp = New-Object Net.Mail.SmtpClient('smtp.gmail.com', 587)
+  $smtp.EnableSsl = $true
+  $smtp.Credentials = New-Object Net.NetworkCredential([string]$cfg.gmailUser, $pw)
+  try {
+    foreach ($f in $files) {
+      $html = [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::UTF8)
+      $subj = 'Solar Insight - monthly summary'
+      if ($html -match '<title>([^<]+)</title>') { $subj = [Net.WebUtility]::HtmlDecode($Matches[1]) }
+      $msg = New-Object Net.Mail.MailMessage([string]$cfg.gmailUser, $to)
+      $msg.Subject = $subj
+      $msg.SubjectEncoding = [Text.Encoding]::UTF8
+      $msg.IsBodyHtml = $true
+      # charts are separate PNG files (summary_YYYY-MM_<cid>.png) shown inline via cid:
+      $av = [Net.Mail.AlternateView]::CreateAlternateViewFromString($html, [Text.Encoding]::UTF8, 'text/html')
+      $pngs = New-Object Collections.ArrayList
+      $cids = @{}
+      foreach ($cm in [regex]::Matches($html, 'cid:([A-Za-z0-9_-]+)')) {
+        $cid = $cm.Groups[1].Value
+        if ($cids.ContainsKey($cid)) { continue }
+        $cids[$cid] = $true
+        $png = Join-Path $ob ($f.BaseName + '_' + $cid + '.png')
+        if (Test-Path $png) {
+          $lr = New-Object Net.Mail.LinkedResource($png, 'image/png')
+          $lr.ContentId = $cid
+          $av.LinkedResources.Add($lr)
+          [void]$pngs.Add($png)
+        }
+      }
+      $msg.AlternateViews.Add($av)
+      $ok = $false
+      try {
+        $smtp.Send($msg)
+        $ok = $true
+        Write-Host ('  summary e-mailed to ' + $to + ': ' + $f.Name) -ForegroundColor Green
+      } catch {
+        Write-Host ('  could not e-mail ' + $f.Name + ': ' + $_.Exception.Message) -ForegroundColor Yellow
+      } finally { $msg.Dispose() }
+      if ($ok) {
+        Move-Item -Force -Path $f.FullName -Destination (Join-Path $sent $f.Name)
+        foreach ($p in $pngs) { Move-Item -Force -Path $p -Destination (Join-Path $sent (Split-Path $p -Leaf)) }
+      }
+    }
+  } finally { $smtp.Dispose(); $pw = $null }
+}
+
+# result of this run for the app (deye-data\_status.json) - a scheduled run has no window, so failures were silent before
+$script:warn = New-Object Collections.ArrayList
+$script:runSaved = 0
+function Write-RunStatus([bool]$Ok, [string]$Msg) {
+  try {
+    $st = [ordered]@{ time = (Get-Date).ToString('yyyy-MM-dd HH:mm', $inv); ok = $Ok; auto = [bool]$Auto; saved = $script:runSaved; message = $Msg; warnings = @($script:warn) }
+    [IO.File]::WriteAllText((Join-Path $outDir '_status.json'), ($st | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false)))
+  } catch { }
+}
+try {
+$doBills = $false
+if ($Gmail) { $doBills = Set-GmailLogin }
+elseif (($null -eq $cfg.gmailUser) -and (-not $Auto)) { $doBills = Set-GmailLogin }
+elseif ($cfg.gmailUser) { $doBills = $true }
+if ($doBills) {
+  try { Get-MeaBills }
+  catch { Write-Host ('MEA e-bill: ' + $_.Exception.Message) -ForegroundColor Yellow; [void]$script:warn.Add('MEA e-bill: ' + $_.Exception.Message) }
+  try { Send-Summaries }
+  catch { Write-Host ('Monthly summary e-mail: ' + $_.Exception.Message) -ForegroundColor Yellow; [void]$script:warn.Add('Monthly summary e-mail: ' + $_.Exception.Message) }
+}
+if ($Gmail) { Write-RunStatus $true 'Gmail setup / bills only'; Write-Host ''; Write-Host 'Next: open Solar Insight and click the cloud button - new bills will show up for checking.'; exit 0 }
+Write-Host ''
 
 $tok = $null
 $changed = $false
@@ -179,10 +436,10 @@ function Get-DayParts([string]$Day, [string]$EndAt) {
       throw
     }
     $cnt = @($script:lastObj.dataList | Where-Object { $null -ne $_ }).Count
-    if ($cnt -eq 0) { break }
+    $i += $n
+    if ($cnt -eq 0) { continue }   # this group has no data - still ask the other groups (was: break -> columns missing)
     $rows += $cnt
     [void]$raws.Add($txt)
-    $i += $n
     Start-Sleep -Milliseconds 150
   }
   return @{ raws = $raws; rows = $rows }
@@ -196,6 +453,11 @@ if ($have.Count -gt 0) { $lastHave = @($have.Keys | Sort-Object)[-1] }
 $noDataFile = Join-Path $outDir '_nodata.txt'      # days DeyeCloud has no data for (inverter offline) - not asked again
 $noData = @{}
 if (Test-Path $noDataFile) { foreach ($l in (Get-Content -Path $noDataFile)) { if ($l) { $noData[$l.Trim()] = $true } } }
+# a day goes into _nodata.txt only after 2 runs (on different dates) both got "no data" - one empty reply can be a DeyeCloud hiccup
+$pendFile = Join-Path $outDir '_nodata_pending.txt'
+$pend = @{}
+if (Test-Path $pendFile) { foreach ($l in (Get-Content -Path $pendFile)) { $p = ([string]$l).Trim() -split '\s+'; if ($p.Count -ge 2) { $pend[$p[0]] = $p[1] } } }
+$runDay = (Get-Date).ToString('yyyy-MM-dd', $inv)
 $start = [datetime]::ParseExact([string]$cfg.startDate, 'yyyy-MM-dd', $inv)
 $today = (Get-Date).Date
 $days = New-Object System.Collections.Generic.List[string]
@@ -239,17 +501,31 @@ foreach ($day in $days) {
   }
   if ((-not $res) -or ($res.rows -eq 0)) {
     Write-Host ' no data'
-    if ($res -and ($day -lt $oldNoData)) { Add-Content -Path $noDataFile -Value $day }
+    if ($res -and ($day -lt $oldNoData)) {
+      if ($pend.ContainsKey($day) -and ($pend[$day] -ne $runDay)) { Add-Content -Path $noDataFile -Value $day; $pend.Remove($day) }
+      elseif (-not $pend.ContainsKey($day)) { $pend[$day] = $runDay }
+    }
     continue
   }
+  if ($pend.ContainsKey($day)) { $pend.Remove($day) }
   $wrap = '{"type":"deye-history","date":"' + $day + '","deviceSn":"' + $sn + '","tz":"' + $tz + '","savedAt":"' + (Get-Date).ToString('s', $inv) + '","parts":[' + (@($res.raws) -join ',') + ']}'
   $path = Join-Path $outDir ('deye_' + $day + '.json')
   [IO.File]::WriteAllText($path, $wrap, (New-Object Text.UTF8Encoding($false)))
   Write-Host (' saved (' + $res.raws.Count + ' part)')
   $saved++
+  $script:runSaved = $saved
   Start-Sleep -Milliseconds 300
 }
+try { [IO.File]::WriteAllLines($pendFile, [string[]]@($pend.Keys | Sort-Object | ForEach-Object { $_ + ' ' + $pend[$_] })) } catch { }
 Write-Host ''
 Write-Host ('Done: ' + $saved + ' day(s) saved to ' + $outDir)
 Write-Host 'Next: open Solar Insight and click the cloud button.'
-if ($Auto) { try { Stop-Transcript | Out-Null } catch { } }
+if ($failed -gt 0) { [void]$script:warn.Add([string]$failed + ' day(s) failed to download - run again later') }
+Write-RunStatus $true ('Done: ' + $saved + ' day(s) saved')
+} catch {
+  Write-Host ('ERROR: ' + $_.Exception.Message) -ForegroundColor Red
+  Write-RunStatus $false $_.Exception.Message
+  if (-not $Auto) { throw }
+} finally {
+  if ($Auto) { try { Stop-Transcript | Out-Null } catch { } }   # always close the log, also after an error
+}

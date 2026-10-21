@@ -177,7 +177,7 @@ Raw GitHub อาจอัปเดตก่อน แต่ Pages ยังเ�
 [ ] แจ้ง untracked files ถ้ายังมี แต่ไม่แตะเอง
 ```
 
-### 7. DeyeCloud OpenAPI — พฤติกรรมจริงที่เจอ (v2.2)
+### 8. DeyeCloud OpenAPI — พฤติกรรมจริงที่เจอ (v2.2)
 
 - เรียกจาก browser ที่เปิดไฟล์ `app.html` ตรง ๆ ถูก CORS บล็อก → ใช้สคริปต์ `deye-sync.ps1` ดาวน์โหลดลงโฟลเดอร์ `deye-data/` แล้วให้แอปอ่านโฟลเดอร์ (File System Access API, Edge/Chrome)
 - `/v1.0/device/history` แบบ `granularity: 1` **ต้องส่ง `endAt`** แม้คู่มือบอกว่าว่างได้
@@ -186,17 +186,34 @@ Raw GitHub อาจอัปเดตก่อน แต่ Pages ยังเ�
 - login ผิดได้ HTTP 200 + `success:false` และ `msg` เป็น JSON string (เช่น `Incorrect password`) → ต้องแสดงข้อความเต็ม
 - Windows ภาษาไทยใช้ปฏิทินพุทธ → สคริปต์ต้องใช้ `InvariantCulture` กับวันที่
 
-### 8. ห้าม commit ข้อมูลส่วนตัว
+### 9. ห้าม commit ข้อมูลส่วนตัว
 
 - `deye-sync.config.json` มี AppSecret และ hash รหัสผ่าน · `deye-data/` และไฟล์ backup เป็นข้อมูลบ้านผู้ใช้
 - ทั้งหมดอยู่ใน `.gitignore` แล้ว แต่ให้ `git add` แบบระบุชื่อไฟล์เสมอ ไม่ใช้ `git add .`
 
-### 9. Backup ใหญ่ต้องเขียนแบบ stream
+### 10. Backup ใหญ่ต้องเขียนแบบ stream
 
 - รวมเป็น JSON string ก้อนเดียว → `Invalid string length` เมื่อมีข้อมูลหลายเดือน
 - ใช้ NDJSON (บรรทัดละวัน) + `CompressionStream('gzip')` และอ่านกลับทีละบรรทัด
 
-### 10. สคริปต์ที่ฝังในแอปต้องตรงกับไฟล์ใน repo
+### 11. สคริปต์ที่ฝังในแอปต้องตรงกับไฟล์ใน repo
 
 - `deye-sync.ps1` ใน repo = template ใน `app.html` (`<script type="text/plain" id="deyeSyncPs1">`) ทุกตัวอักษร แก้ที่หนึ่งต้องแก้อีกที่
 
+### 12. บิล MEA จาก Gmail (v2.2.9)
+
+- PDF บิล MEA (ผลิตโดย Signaio) มี text layer อ่านด้วย pdf.js ได้ ไม่ต้อง OCR แต่สระอำแตกเป็น `ำา` และวรรณยุกต์ซ้ำ → ต้อง normalize ก่อน regex (`normBillText`)
+- เลขหน่วยอยู่ในแถว `<เลขที่ใบแจ้ง> <วันที่จด> <เลขอ่านหลัง> <เลขอ่านก่อน> <หน่วย> <ประเภท> <Ft>` — ห้ามเอาเลขท้ายบรรทัดหัวตาราง (เคยได้ "2" จาก `Ref No.2`)
+- บิล TOU ของ MEA ตรวจกับบิลจริงแล้ว (03/2568–08/2569 ดู README.ai.md §12) — ถ้าเจอ layout ใหม่ ให้เก็บข้อความบิลเป็นตัวอย่างทดสอบก่อนแก้ `parseBillText`
+- สคริปต์ใช้ Gmail App Password ผ่าน IMAP เก็บแบบ DPAPI (`ConvertFrom-SecureString`) — ย้ายเครื่อง/เปลี่ยน user ต้องใส่ใหม่ (`deye-sync-gmail.cmd`)
+- ส่วนดึงบิลต้องไม่ทำให้ส่วนดึงข้อมูล Deye ล้ม (try/catch แยกกัน)
+
+### 13. รีวิว v2.2.20 — bug ที่เกิดซ้ำได้ และวิธีกัน
+
+- **Logic รวมผลที่ copy ไว้หลายแท็บ** (Week/Month/Year/All-time) ทำให้เพิ่มช่องใหม่แล้วแก้ไม่ครบ — แท็บปีเคยแสดงซื้อไฟ 0 kWh เพราะ `agg` ไม่มี `imp/onPeakImp/offPeakImp` → เพิ่มช่องใน summary ต้อง grep ทุก `agg`/`tot(` ของทุกแท็บ
+- **วันไม่เต็มวันในรอบที่มีบิล** ต้องได้ค่าไฟ (ค่าเฉลี่ยของรอบ) ไม่ใช่ 0 — ตรวจว่าผลรวมรายวันของรอบที่มีบิล = ยอดบิลทุกครั้งที่แก้ calibration
+- **IndexedDB:** เขียนสำเร็จจริงเมื่อ `tx.oncomplete` ไม่ใช่ `request.onsuccess` (quota เต็มมาเป็น abort ทีหลัง)
+- **`undefined` = ลบช่อง** อันตราย — ค่าที่ parser อ่านไม่เจอต้อง "ข้าม" ไม่ใช่ "ลบ"
+- **Restore:** อ่าน + ตรวจทั้งไฟล์ก่อนเขียนทับ settings
+- **ใช้ `isPartialDay(date)`** แทน `CFG.partialDays.includes` (รวมวันที่ข้อมูลไม่ถึงสิ้นวันจาก `INCOMPLETE_DAYS`)
+- วิธีตรวจที่ใช้: serve สำเนา app เก่า/ใหม่จาก scratch folder, import backup จริงผ่าน `importSettingsBackup`, เทียบผลรวมรอบบิลกับ `actualBills` และการ์ดแท็บปี — ห้ามวางไฟล์ backup/ข้อมูลบ้านไว้ใน repo

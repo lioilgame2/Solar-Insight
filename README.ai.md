@@ -15,7 +15,7 @@ It should stay consistent with:
 | Project | Deye Solar Insight |
 | Version | 2.2.x (`console.log("New Version …")` at the top of `app.html`) |
 | Main file | `app.html` |
-| Helper scripts | `deye-sync.ps1`, `deye-sync.cmd`, `deye-sync-schedule.cmd` (Windows PowerShell 5.1+) |
+| Helper scripts | `deye-sync.ps1`, `deye-sync.cmd`, `deye-sync-schedule.cmd`, `deye-sync-gmail.cmd` (Windows PowerShell 5.1+) |
 | App type | Offline-first browser dashboard |
 | Stack | HTML / CSS / Vanilla JavaScript / Chart.js / SheetJS / IndexedDB · on demand: pdf.js, Tesseract.js |
 | UI language | Thai |
@@ -37,8 +37,8 @@ The project intentionally stays as a single static HTML app.
 app.html
 ├── head
 │   ├── CSS variables and layout styles (incl. .howto* guide styles)
-│   ├── SheetJS 0.20.3 (cdn.sheetjs.com) with fallback to 0.18.5 (jsDelivr)
-│   └── Chart.js CDN
+│   ├── SheetJS 0.20.3 (cdn.sheetjs.com) with SRI — no fallback (0.18.5 has known CVEs)
+│   └── Chart.js 4.4.0 CDN with SRI
 ├── body
 │   ├── navigation tabs (D, W, M, Y, T, A, R = 📘 วิธีใช้)
 │   ├── daily / weekly / monthly / yearly / all-time panes
@@ -109,8 +109,10 @@ XLSX file                     helper-script JSON (deye-data/*.json)          Dey
                  └─ applyClipEstimates(days, P)           // P90 clipping → s.clipKwh / s.sellKwh / s.sellCost
 ```
 
-- `dbAll()` caches its processed result (`_dbAllCache`); per-day summaries are cached in `_sumCache` via `getSum(x)`. `invalidateDataCache()` runs at the start of `refresh()` and on `dbPut/dbDel/dbClear`.
-- Render functions must use `getSum(x)`; display-only transforms must copy first (see the partial-day merge in weekly/monthly renders).
+- `dbAll()` caches its processed result (`_dbAllCache`); per-day summaries are cached in `_sumCache` via `getSum(x)`. `invalidateDataCache()` runs at the start of `refresh()` and on `dbPut/dbDel/dbClear`, and bumps `_dataGen`.
+- Concurrent `dbAll()` calls share one in-flight build (`_dbAllPending`, keyed by `_dataGen`); a build started before an invalidation is not cached. Each render function takes `renderTicket(tab)` and returns after its first awaits if a newer render of the same tab started (prevents a slow `renderDay(A)` overwriting `renderDay(B)`).
+- `dbAll()` also fills `INCOMPLETE_DAYS` (days whose first row is after 01:00 or last row before 23:00) and runs `carryNextDayBatteryEmpty` once over all days, so every tab sees the same battery-empty times.
+- Render functions must use `getSum(x)`; display-only transforms must copy first (see `mergeSplitDays` in weekly/monthly renders). Per-day row loops use `colsOf(d)` (the day's own column map) instead of the global `C`; day lists carry `cols`.
 - `refresh()` renders only `currentTab`; other tabs render when opened (`switchTab → renderVisibleTab`).
 - `saveDayRows` merges only when the stored day has the same column mapping (`time`, `solar`, `soc`); otherwise the larger row set wins.
 
@@ -131,6 +133,7 @@ const CFG = {
   costNote: { solar: 209000, tou: 3350, taxDeduction: 60000 /* + taxRate, taxRefund at runtime */ },
   strings: { aLabel: 'String A', aSpec: '5 West', bLabel: 'String B', bSpec: '3 South + 2 West' },
   partialDays: ['2026-04-10', '2026-05-16', '2026-05-17'],
+  splitDays: [['2026-05-16', '2026-05-17']],   // shown merged in weekly/monthly renders (mergeSplitDays)
 };
 // CFG.costNote.taxRefund = taxDeduction × taxRate / 100
 // CFG.systemCost = round(solar + tou − taxRefund)
@@ -140,7 +143,7 @@ System settings metadata also includes `appName`, `inflationRate` (discount rate
 
 All numeric inputs use `numOr(value, default)` so `0` is a valid value (the old `value || default` pattern must not come back).
 
-The 2026-05-16/17 partial-day merge in weekly/monthly renders is intentionally hard-coded (historical outage) — keep it.
+Partial days: always test with `isPartialDay(date)` = `CFG.partialDays` (user-entered) OR `INCOMPLETE_DAYS` (detected from row times). The 2026-05-16/17 outage is merged for display via `CFG.splitDays` + `mergeSplitDays(ss, dateAt)` (the second day gets `_mergedDup` so totals count it once).
 
 ### Electricity Rates
 
@@ -150,7 +153,9 @@ The 2026-05-16/17 partial-day merge in weekly/monthly renders is intentionally h
 { on: 5.7982, off: 2.6369, flat: 4.4217, t1: 3.2484, t2: 4.2218, ft: 0.0972, srv: 24.62, sell: 2.20 }
 ```
 
-`t1`/`t2` are the MEA residential 1.1.2 tier rates (1–150 / 151–400 kWh); `flat` is the >400 tier and the pre-TOU flat rate.
+`t1`/`t2` are the MEA residential 1.1.2 tier rates (1–150 / 151–400 kWh); `flat` is the >400 tier. Pre-TOU daily energy is priced at `flatRateFor(kwhPerDay, P)` = tiered cost of (kWh/day × 30.4) ÷ that kWh (v2.2.20; before it used the top tier for every unit).
+
+Ft: `getP().ft` is the effective Ft (latest bill when Ft-auto is on). Per-day costs use `ftForDate(date, P)` — the Ft of the bill whose cycle covers the date, else the latest earlier bill, else the earliest bill (v2.2.20).
 
 ### Thresholds and Holidays
 
@@ -180,18 +185,20 @@ Date strings must be parsed with `toDate()` (local time). Do not use `new Date('
 | Key | Shape |
 |---|---|
 | `systemInfo` | System settings from the system modal |
-| `tariff` | Last `getP()` values |
+| `tariff` | Raw tariff form values (`tariffFormValues()`) — not `getP()`, so a manual Ft survives turning Ft-auto off |
 | `histBills` | Pre-solar baseline bills `[{ m, kwh, cost }]` |
 | `actualBills` | Real bills `[{ y, m, cost, normalKwh, onPeakKwh, offPeakKwh, ft }]` (`m` = cycle-end month) |
 | `billFileIndex` | `['YYYY-MM', …]` months that have a stored bill file |
-| `billFile:YYYY-MM` | `{ name, type, size, dataUrl, importedAt, method, parsed }` |
+| `billFile:YYYY-MM` | `{ name, type, size, dataUrl, importedAt, method, parsed }` — only PDF / PNG / JPEG / WebP / GIF data URLs are restored or opened (`SAFE_BILL_TYPE`, `safeBillBlob`) |
 | `deyeCfg` | `{ dc, appId, appSecret, loginType, login, pwHash, deviceSn, stationTz, measurePoints, token, tokenExp, firstDate, autoSync, mode, lastSync, chunk, endMode, emptyDays }` |
 | `deyeLastSample` | Sample rows/raw item when column detection fails (for debugging) |
 | `syncFolder` | `FileSystemDirectoryHandle` of the picked `deye-data` folder |
-| `syncFolderSeen` | `{ relativePath: 'size:lastModified' }` already-imported files |
+| `syncFolderSeen` | `{ relativePath: 'size:lastModified' }` already-imported files (bill PDFs: marked when saved or skipped one by one — `markBillSeen`) |
 | `ui:welcomeDismissed`, `ui:welcomeHide` | Welcome modal flags |
 
-`pwHash` is `sha256(password)` lowercase hex (DeyeCloud requirement); the plain password is never stored.
+`pwHash` is `sha256(password)` lowercase hex (DeyeCloud requirement); the plain password is never stored. The hash itself is accepted by `/account/token`, so it is password-equivalent — `deyeCfg` (appSecret, pwHash, token) sits in IndexedDB in plain form and the script config holds the same values: keep both private.
+
+Writes: `dbPut/dbDel/dbClear/settingsPut` resolve on `transaction.oncomplete` (`txWrite`) and reject on error/abort. Failures increment `dbWriteFails` and show a red warning in `#db-status` (`noteDbWriteFail`); `saveDayRows` returns `notSaved` and backup restore reports the count.
 
 ### Backup
 
@@ -199,7 +206,7 @@ Date strings must be parsed with `toDate()` (local time). Do not use `new Date('
 |---|---|---|
 | `exportSettingsBackup()` | JSON v2 (`DeyeSolarInsightSettingsBackup`) | systemInfo, tariff, histBills, actualBills, billFiles |
 | `exportFullBackup()` | NDJSON v3, gzip-streamed (`.ndjson.gz`) | line 1: header `{type:'DeyeSolarInsightFullBackup', version:3, dayCount, …settings}`; each next line: `{"day":{date, cols, source, keys, data}}` (table form, one row array per sample) |
-| `importSettingsBackup(files)` | reads both formats line by line (`backupLines`) | applies settings, restores bill files, merges days via `saveDayRows` |
+| `importSettingsBackup(files)` | reads both formats line by line (`backupLines`) | parses and validates every NDJSON line first (truncated/corrupt file → error, nothing changed), then applies settings, restores bill files, merges days via `saveDayRows` |
 
 Never build the full backup as one string — browsers throw `Invalid string length` with a few months of data. Never include `deyeCfg` in backups.
 
@@ -209,10 +216,11 @@ Main outputs: `solar, load, imp, exp, onPeakImp, offPeakImp, costOn, costOff, co
 
 - TOU is active when `date >= CFG.touStart`; before that, whole-day flat rate.
 - Weekends and verified holidays are off-peak all day.
-- Service fee is prorated as `P.srv / 30.4` in raw cost; VAT 1.07.
+- Service fee is prorated as `P.srv / 30.4` in raw cost; VAT 1.07. Ft per day = `ftForDate(date)`; pre-TOU rate = `flatRateFor`.
+- `selfP` (on-peak self-sufficiency) uses rows 09:00–22:00 inclusive, matching `onPeakImp`.
 - `sellKwh/sellCost` from `calcSum` are overwritten by `applyClipEstimates` (single P90 method used by every tab).
 - `socUpSum` = sum of SOC increases during the day, used for the battery capacity estimate (`chg ÷ socUpSum/100`).
-- Rows are sorted by time on import; `calcSum` assumes chronological rows.
+- Rows are sorted by time on import; `calcSum` assumes chronological rows. `parseXLSX` rewrites every time cell to zero-padded `YYYY-MM-DD HH:MM:SS` because the whole app reads the time at string positions 11–16. `saveDayRows` drops duplicate timestamps inside one file (last row wins).
 
 ## 8. Battery Empty Time
 
@@ -234,6 +242,24 @@ CalibratedCost  = RawCost(day, billFt) × BillRatio  → isBilledOverride = true
 K_normal        = BillNormal_kWh × coverage / InverterImport_kWh   (pre-TOU days only)
 K_on / K_off    = BillOn/Off_kWh × coverage / InverterOn/Off_kWh   (TOU days only)
 ```
+
+**v2.2.19 — additive "meter-only load" model (replaces K for costs/projection):**
+
+```text
+hiddenW(cycle)  = (Σ bill kWh × coverage − Σ inverter import) / Σ hours of covered days × 1000
+RawCost(day)    = ((on + W·13h)·(P.on+ft) + (off + W·11h)·(P.off+ft)) ·1.07   TOU weekday
+                  (off + W·24h)·(P.off+ft)  TOU off-day · (imp + W·24h)·(P.flat+ft)  pre-TOU   (+ service fee)
+activeW         = max(0, median of the latest 3 cycles with coverage ≥ 0.9) → projection of unbilled cycles
+hiddenW used in costs is clamped ≥ 0 (raw per-cycle w is kept in cycW for the ⚖️ card)
+noSolarBaseline = (load + max(0,W)·24h) × tiered rate …
+partial day in a billed cycle: costTotal = fullDayAvg = ActualBill × coverage / full days  (v2.2.20)
+                → Σ days of a fully covered billed cycle = ActualBill
+```
+
+- Evidence (this house, MEA bills Aug/Sep 2569 vs DeyeCloud data): K_on 3.15 / 2.13 and K_off 1.14 / 1.20 swing, but hiddenW = 54.8 W and 55.0 W. BillRatio with the additive model ≈ 0.99–1.05.
+- `computeCycleCalibrations` returns `hiddenW`, `gap` per cycle and `activeW`, `wHist`, `cycW`; K-factors are still computed and shown for reference and used only when no bill has a kWh breakdown.
+- Card ⚖️ "Inverter vs มิเตอร์จริง" (`renderMeterGap`) lists bill vs inverter kWh and W per cycle.
+- 15 Oct 2569: new bidirectional meter (export enabled, not yet selling). While exporting, a meter-only load is fed by the exported power, so meter export ≈ inverter export − W.
 
 - Only bills with a kWh breakdown AND `coverage ≥ 0.9` enter `kHistory`; cost-only bills still drive the override.
 - `activeK` = average of the latest 3 K sets when their range ≤ 0.10, else the latest. Projected days get `isProjectedOverride = true`.
@@ -271,12 +297,12 @@ Battery 16:   ExtraUsable = (16 − battKwh) × (1 − empty%) ; Storeable = min
 
 ### P90 Clipping (`applyClipEstimates`, `dayClipKwh`)
 
-P90 per hour is built once per refresh from all full days (`buildP90Profile`). A sample counts as clipped when solar > 200 W and (SOC ≥ 95% and not charging, or charging at the max-charge limit). `clip = min(P90 − solar, 1.5 kW) × Δt`, capped at 5 kWh/day. `renderHourlyAnalysis` caches its P90 per data set (`_p90Cache`).
+P90 per hour is built once per refresh from all full days (`buildP90Profile`). A sample counts as clipped when solar > 200 W and (SOC ≥ 95% and not charging, or charging at the max-charge limit). `clip = min(P90 − solar, 1.5 kW) × Δt`, capped at 5 kWh/day. `renderHourlyAnalysis` caches its P90 in `_p90Cache` keyed by `_dataGen` + day count + first/last date.
 
 ### Battery Cycle / Health
 
 ```text
-usableKwh = battKwh × (1 − empty%) ; EFC/day = (charge + discharge) / (2 × usableKwh)   (partial days excluded)
+EFC/day = (charge + discharge) / (2 × battKwh nominal)   (v2.2.20: nominal capacity, like the maker's cycle rating; partial days included — their throughput is real)
 capacity estimate/day = chg / (socUpSum / 100)   (days with socUpSum ≥ 30) ; median of latest 30 vs first 30
 ```
 
@@ -305,22 +331,54 @@ Observed API behaviour (keep these workarounds):
 
 - Reads `deye-sync.config.json` next to it: `{ dc, appId, appSecret, loginType, login, passwordSha256, deviceSn, startDate, outDir: 'deye-data', maxDaysPerRun: 400 }`.
 - Interactive login retry: on failure it asks for email/username + password (hidden), hashes it and saves the working login back to the config.
-- Downloads every missing day since `startDate` plus the newest existing day; days with no data (older than 2 days) are listed in `deye-data/_nodata.txt` and skipped next time.
+- Downloads every missing day since `startDate` plus the newest existing day. A day older than 2 days with no data goes to `deye-data/_nodata_pending.txt` (`date firstRunDate`); only when a run on a later date also gets no data is it moved to `_nodata.txt` and skipped from then on (one empty reply can be a DeyeCloud hiccup).
+- Measure points are requested in groups; an empty group no longer stops the remaining groups (`continue`, same in the app's `deyeFetchParts`).
+- Every run writes `deye-data/_status.json` = `{time, ok, auto, saved, message, warnings[]}` (Gmail/summary failures are warnings). The main body is wrapped in try/catch/finally so a scheduled run always closes the transcript; `folderSync` reads the file and alerts when the last run failed or warned.
 - Output: `deye-data/deye_YYYY-MM-DD.json` = `{type:'deye-history', date, deviceSn, tz, savedAt, parts:[<raw API responses>]}`.
-- Switches: `-Auto` (scheduled run: no prompts, transcript to `deye-data/_sync.log`), `-Install` (Task Scheduler task "Solar Insight - Deye sync", daily 07:00, `StartWhenAvailable`), `-Uninstall`. `deye-sync-schedule.cmd` calls `-Install` (or `-Uninstall` with `/remove`).
+- Switches: `-Auto` (scheduled run: no prompts, transcript to `deye-data/_sync.log`), `-Install` (Task Scheduler task "Solar Insight - Deye sync", daily 07:00, `StartWhenAvailable`), `-Uninstall`, `-Gmail` (set up / change Gmail for MEA e-bills, fetch bills, then exit). `deye-sync-schedule.cmd` calls `-Install` (or `-Uninstall` with `/remove`); `deye-sync-gmail.cmd` calls `-Gmail`.
+- **MEA e-bills from Gmail (v2.2.9, optional)** — runs before the Deye login, wrapped in try/catch so a bill failure never blocks the inverter sync (and vice versa):
+  - Config keys: `gmailUser` (`null`/absent = ask once on the next interactive run; `''` = disabled), `gmailAppPasswordDpapi` (`ConvertFrom-SecureString` = Windows DPAPI, bound to this user + PC), optional `billQuery` (default `from:ebill@mea.or.th has:attachment`) and `billMonthsBack` (default 13; search uses `after:` = `startDate` − N months).
+  - Hand-written IMAP over `SslStream` (TLS 1.2, `imap.gmail.com:993`, byte-level reader for `{n}` literals): `LOGIN` → `LIST` (pick the `\All` mailbox, else INBOX) → `EXAMINE` (read-only) → `UID SEARCH X-GM-RAW` → `UID FETCH n BODY.PEEK[]` (does not mark as read), max 100 mails per run.
+  - MIME: the raw message is decoded as Latin-1; every part whose headers mention `application/pdf` / `.pdf` with `base64` encoding is decoded and kept only if it starts with `%PDF-`. Saved as the attachment filename (`SIGN_<invoice>.pdf` for MEA) or `mea_bill_<uid>.pdf`; existing files are not overwritten.
+  - Processed mails: `deye-data/bills/_fetched.txt` (`UIDVALIDITY:UID` per line).
 - Uses `InvariantCulture` for dates (Thai Windows uses the Buddhist calendar).
 - After any change, update BOTH `deye-sync.ps1` in the repo and the embedded template `#deyeSyncPs1` in `app.html`.
 
 ### Folder sync (`folderSync`)
 
-Uses `showDirectoryPicker` (Edge/Chrome). The handle is stored in IndexedDB; permission may need re-granting per browser session (`requestPermission` on a user click). Reads `.json` and `.xlsx` in the folder and one sub-level, skips `config`/`backup` names, tracks imported files in `syncFolderSeen`.
+Uses `showDirectoryPicker` (Edge/Chrome). The handle is stored in IndexedDB; permission may need re-granting per browser session (`requestPermission` on a user click). Reads `.json` and `.xlsx` in the folder and one sub-level, skips `config`/`backup` names, tracks imported files in `syncFolderSeen`. PDFs inside a `bills/` sub-folder (up to two levels) go to `queueFolderBills`: each is parsed with `readBillFile`; if `actualBills` already has the same month with the same total (±0.01) the PDF is only attached (`billFile:YYYY-MM`, silent), otherwise it is queued for the review modal, oldest month first. A queued bill is marked seen only when it is saved or skipped individually (`markBillSeen`); closing the page or "skip all" leaves it to be offered again on the next sync. Not marked when pdf.js could not load (offline). Duplicates in one batch (same month + total) are asked once. `folderSync({handle})` accepts a handle directly (used by tests).
 
 ## 12. Bill Import
 
-- `📄 Import บิล` → `importBillFiles` → `readBillFile`: PDF text via pdf.js 3.11.174 (lines rebuilt by y-position); if fewer than 2 fields are found, page 1 is rendered and OCR'd with Tesseract.js 5.1.1 (`tha+eng`). Images go straight to OCR. Libraries load on demand from jsDelivr.
+- `📄 จากไฟล์ PDF / รูป` → `importBillFiles` (receipts are skipped with a status message) → `readBillFile`: PDF text via pdf.js 3.11.174 (lines rebuilt by y-position); if fewer than 2 fields are found, page 1 is rendered and OCR'd with Tesseract.js 5.1.1 (`tha+eng`). Images go straight to OCR. Libraries load on demand from jsDelivr.
+- `normBillText` also repairs MEA PDF text: `ำา`/`ํา` → `ำ` and duplicated Thai combining marks (pdf.js output of MEA bills).
+- MEA also e-mails **receipts** (`ใบเสร็จรับเงิน / Receipt / Tax Invoice`, files `SIGN_00169…pdf`) after card payment. `parseBillText` returns `kind:'receipt'` (row `dd/mm/yyyy invoiceNo units charge VAT amount [penaltyDays penalty] Ft`) or `kind:'receipt-other'` (e.g. the TOU meter-change fee). `queueFolderBills` and `importBillFiles` always skip both kinds (`isReceipt`) — receipts lack the On/Off split and are duplicates of the invoice. Verified on 18 invoices + 18 receipts (03/2568–08/2569): every receipt matched its invoice.
+- Same month + same total already saved → the **invoice is authoritative** (v2.2.13): kWh fields the parser actually read replace the stored ones (v2.2.20: an unread field is never deleted; the other meter type's fields are removed only when this invoice's own type was read completely — TOU: both On and Off, normal: units), `ft` updated, and the stored file is replaced if it was a receipt or another file — silently. Fixes bills that were saved from receipts earlier.
+- The script writes `deye-data/_folder.txt` (line 1 = full folder path, line 2 = last run `yyyy-MM-dd HH:mm`); `folderSync` stores it as `syncFolderInfo` and the bill window shows it, with a warning when the last run is > 2.5 days old (helps spot a folder handle that still points to an old location). Bill seen-keys carry a version suffix (`BILL_SEEN_VER`) so all folder bills are re-read once after a parser change.
+- MEA e-Invoice layout (verified on real 03/2568–08/2569 bills; TOU bills list `จำนวน On Peak N หน่วย` / `Off Peak N หน่วย`, holidays are included in Off Peak): month from `บิลประจำเดือน MM/YY`; data row `<invoice 11 digits> <dd/mm/yy> <last> <prev> <kWh> <type> [multiplier] <Ft>` gives kWh and Ft; Normal units also from `ค่าพลังงานไฟฟ้า … จำนวน N หน่วย`; total from `รวมค่าไฟฟ้าเดือนปัจจุบัน`. Units for On/Off/Holiday prefer a number followed by `หน่วย`/kWh after the keyword.
 - `parseBillText` normalises Thai digits, then finds: cycle-end month/year (Thai month names, BE/CE years), On/Off-peak/Holiday units (Off-peak includes Holiday), Normal units, Ft (|value| < 3 with decimals), total amount (prefers "current month electricity" totals).
-- The review modal must be confirmed by the user; results go into `billDraft` (a copy of `actualBills`) and are saved only by `บันทึก & คำนวณใหม่`. The original file is stored as a data URL under `billFile:YYYY-MM`.
-- `saveHistBills` blocks duplicate months; add/remove keep typed values (`syncBillsFromForm`).
+- **Bill window (v2.2.12)**: `openHistModal` shows `actualBills` as a read-only list (year rows, Normal or `On · Off` kWh, Ft, total, status badge, 📎/✏️/🗑️), a summary (`renderBillSummary`: counts, rows with missing data via `billMissing`, months without a bill up to the last read cycle) and a collapsible estimated baseline (`histBills`, `renderBaseBills` / `saveBaseBills`). There is **no draft mode** any more: `confirmBillReview`, `deleteBill`, `clearHistBills`, `saveBaseBills` write to settings immediately and call `rerenderAll()`.
+- One editor modal (`#billReviewModal`) for three modes in `billReviewCur.mode`: `review` (queue from Gmail folder / files, progress `ใบที่ i / n`, skip / skip-all), `edit` (`openBillEditor(key)`; changing the month moves the bill and its stored file) and `new`. Meter type radio (`setBillType`) shows either Normal or On/Off fields and clears the other on save; default from parsed values, else `billCycleStartStr(y,m) >= CFG.touStart`. Empty required fields get `.br-miss`. Saving onto an existing month replaces it (confirm in edit/new mode, warning text in review mode).
+- The original file is stored as a data URL under `billFile:YYYY-MM`.
+
+### Insights (v2.2.16)
+
+- `calcSum` adds `onPkMornKwh` / `onPkEveKwh` / `onPkBattKwh` (+ `onPkEveT`, `onPkMornEndT`) on TOU weekdays: grid-import deltas between 09:00–22:00 classified by the SOC of the previous row (≤ empty threshold + 1 = "empty") and whether the battery was already recharged that day (same rule as `socDayChargeT`). Morning = empty since the night, evening = empty after recharge.
+- `renderOnPeakInsight` (Analysis → Overview): last 30 days scaled to 30.4 days; suggested night hold SOC = empty% + avg morning kWh ÷ battery kWh ÷ 0.95 (rounded up to 5%); extra battery = P80 of evening kWh ÷ usable fraction.
+- PR is **DC-side** (`C.solar` = total DC input power, before inverter losses ≈ 3–4%): thresholds good ≥ 0.78 / warn ≥ 0.68, label "PR (DC) … ปกติ 78–88%". Azimuth + rotation is wrapped to −180..180 (`wrapAz`); days Open-Meteo cannot complete are retried at most hourly (`_irrTried`).
+- `renderPRInsight`: hourly `global_tilted_irradiance` from Open-Meteo (`archive-api` for older days, `api` with `past_days=14` for recent), cached in settings `irrCache` keyed by `lat,lon,tilt,az` (`pvSite`, default = central Bangkok — never commit a home location). Values at hh:00 are means of the previous hour → stored at hour hh−1. Daily PR = Σ actual Wh ÷ Σ (GTI × kWp) over hours with GTI ≥ 100 W/m², ≥ 48 min of data and not curtailed (same clip rule as `calcSum`); needs ≥ 2 hours and ≥ 0.8 kWh expected. Shows PR 7d / 30d / first period, 7d vs previous 30d change (≤ −5% → cleaning hint), string-2/string-1 energy ratio, and a Chart.js line of daily PR + 7-day mean.
+- PR faces (v2.2.17): `parseStringSpec` reads `CFG.strings.aSpec/bSpec` (e.g. `5 West`, `3 South + 2 West`; Thai direction words too) → panels per azimuth per string; one Open-Meteo request per azimuth (+ `pvSite.rot` house rotation, single `tilt`). Irradiance cache `irrCache.days[date][az] = [24]`. Expected Wh/h = Σ panels × Wp/1000 × GTI(face); per-string PR uses `C.pv1`/`C.pv2` against that string's own faces.
+- Monthly e-mail dashboard (v2.2.18): one-page table-based HTML (inline styles, 640 px) with KPI tiles, two Chart.js charts rendered off-screen to PNG (`chartPng`, white background) and saved as `_outbox/summary_YYYY-MM_<cid>.png`, referenced as `cid:bills` / `cid:daily`; the script attaches them as `LinkedResource`s of an HTML `AlternateView` and moves HTML + PNGs to `_outbox/sent`. Energy-source bar and payback bar are pure HTML tables. Right-click ✉️ previews with the images inlined as data URLs.
+- `deye-data/_site.json` (`{lat,lon,tilt,rot}`, private — `deye-data/` is git-ignored) is read by `folderSync` into settings `pvSiteFile` and used as the PR site default; values saved in the PR card override it.
+- Monthly e-mail (v2.2.17): `buildMonthlySummary(y,m)` (bill, no-solar baseline for the cycle via `noSolarBaselineMap` scaled to the full cycle, previous month / same month last year, energy totals, on-peak-after-empty, PR, cumulative saving vs `roiCost`) → `queueMonthlySummary` writes `_outbox/summary_YYYY-MM.html` through the stored folder handle (`requestPermission({mode:'readwrite'})`). Auto only from `confirmBillReview` (new/review mode) when `shouldAutoSummary` = latest bill, not pre-solar, cycle ended < 60 days ago; manual via ✉️ per row (right-click = preview). Script `Send-Summaries`: `System.Net.Mail.SmtpClient` smtp.gmail.com:587 SSL with the DPAPI App Password, subject from `<title>`, to `summaryTo` (default `gmailUser`), then moves the file to `_outbox/sent`.
+- Ft: `getP().ft` = `effectiveFt(manual)` → latest bill's `ft` when `ftAuto` (settings, default true); the `cfgFt` input is disabled and labelled with the bill month. Historical days use `ftForDate` (see §5).
+
+### Light / dark mode (v2.2.11)
+
+- `<html data-theme="light|dark">` is set by a tiny inline script in `<head>` before first paint: `localStorage.solarTheme`, else `prefers-color-scheme`. Toggle: `toggleTheme()` (button `#themeBtn`) → saves, updates `Chart.defaults`, then `refresh()`.
+- Light palette = `[data-theme="light"]` overrides of the CSS variables plus a few rules for hard-coded dark backgrounds. Inline `style="color:#…"` accents used in generated HTML are darkened with attribute selectors (`[style^="color:#fbbf24"]`, `[style*=";color:#fbbf24"]`, …).
+- Charts: a global Chart.js plugin `themeAdapt` (`beforeInit`) rewrites light-on-dark tick/legend text colours and white grid lines in `options.scales` / legend / title when the theme is light (`_themeWalk`). Canvas-drawn bar labels call `currentTheme()`.
+- New chart code: prefer `var(--…)` in HTML and theme-neutral colours, or check `currentTheme()`.
 
 ## 13. Heatmaps, Charts and Render Flow
 
@@ -334,11 +392,11 @@ Uses `showDirectoryPicker` (Edge/Chrome). The handle is stored in IndexedDB; per
 
 | Risk | Notes |
 |---|---|
-| Single large HTML file | Easy to run, harder to maintain; render functions still duplicate aggregation code |
+| Single large HTML file | Easy to run, harder to maintain; render functions still duplicate aggregation code (Week/Month/Year/All-time) — the v2.2.20 Year-tab 0 kWh bug came from this; a shared `aggregateDays()` is the next refactor |
 | DeyeCloud API changes | Workarounds in §11 are empirical; quotas/rate limits may be introduced by Deye |
 | ≈ 90-day API history | Users must keep `deye-data/` and full backups |
 | Helper script is Windows-only | macOS/Linux users use XLSX import |
-| CDN dependency | Chart.js, SheetJS (and pdf.js/Tesseract for bill import) need network unless cached; SheetJS falls back to 0.18.5 |
+| CDN dependency | Chart.js, SheetJS (and pdf.js/Tesseract for bill import) need network unless cached; all pinned with SRI (`integrity`, `SCRIPT_SRI` for on-demand loads) — updating a version means updating its hash. pdf.js 3.11.174 runs with `isEvalSupported:false` (CVE-2024-4367); moving to pdf.js ≥ 4.2.67 (ES module) is still open |
 | Bill parser heuristics | MEA/PEA layouts vary; always reviewed by the user |
 | Holiday list needs annual update | `TOU_HOLIDAYS_BY_YEAR` must be refreshed from the ERC/MEA announcement each year |
 | Simulation constants are rough | Optimizer 50%, battery round-trip 90%, 16 kWh target |
@@ -348,7 +406,7 @@ Uses `showDirectoryPicker` (Edge/Chrome). The handle is stored in IndexedDB; per
 
 1. Do not change the IndexedDB schema unless migration is handled.
 2. Do not alter `calcSum()` without tracing downstream cards/charts.
-3. Do not change calibration without checking both real-bill override and K-Factor projection, including `coverage`.
+3. Do not change calibration without checking the real-bill override, the hiddenW projection (and the K fallback), including `coverage`.
 4. Raw inverter kWh must remain raw; adjusted currency values stay marked with `*`.
 5. Use `numOr` for numeric settings, `toDate` for date strings, `getSum` for summaries, `selfOf` for period self-sufficiency, `batteryEmptySortVal` for empty-time ordering.
 6. Keep `saveDayRows` as the only write path for imported days (merge + sort + calcSum).
@@ -388,6 +446,7 @@ When a user reports wrong numbers:
 When automatic sync does not update:
 
 ```text
+[ ] deye-data/_status.json — ok / message / warnings of the last run
 [ ] deye-data/_sync.log — last run time and messages
 [ ] Run deye-sync.cmd manually — login OK? "list too long"? "no data" (older than ~90 days / offline)?
 [ ] Was the folder moved? Re-pick the folder in ⚙ and re-run deye-sync-schedule.cmd

@@ -11,8 +11,23 @@ Deye Solar Insight เป็น dashboard สำหรับวิเครา�
 
 ## มีอะไรใหม่ใน v2.2
 
+- **🛠️ v2.2.20 — แก้ความถูกต้องของตัวเลข + ความปลอดภัยข้อมูล**
+  - แท็บรายปี: การ์ดซื้อไฟ On-peak / Off-peak / รวม แสดงเป็น 0 kWh → แก้แล้ว · pie Off-peak รายปีไม่นับ On-peak ซ้ำ
+  - รอบบิลที่มีวันไม่เต็มวัน: เดิมผลรวมรายวันต่ำกว่าบิลจริง (เช่น ฿685 จากบิล ฿733) → วันไม่เต็มวันได้ค่าไฟเฉลี่ยของรอบ ผลรวม = บิลจริง
+  - ไฟที่มิเตอร์นับเพิ่ม (W) ติดลบ → ใช้ 0 (ไม่มีค่าไฟรายวันติดลบ) · Ft อัตโนมัติใช้ Ft ของบิลรอบนั้นกับวันย้อนหลัง · ช่วงก่อน TOU คิดอัตราขั้นบันไดแทนอัตราขั้นสูงสุด
+  - วันที่ข้อมูลไม่ถึงสิ้นวัน (เช่น วันนี้ที่ sync ตอนเช้า) นับเป็นวันไม่เต็มวันอัตโนมัติ · แจ้งเตือน "ใช้แบตกลางคืนสูง" ดูช่วง 22:00–06:00 จริง
+  - บันทึกลงเครื่องไม่สำเร็จ (พื้นที่ browser เต็ม) → มีแจ้งเตือน · Import backup ตรวจทั้งไฟล์ก่อน ไฟล์ไม่ครบจะไม่ทับข้อมูลเดิม
+  - บิลจาก Gmail ที่ยอดตรงกับบิลเดิม ไม่ลบหน่วย kWh ที่อ่านไม่เจออีก · บิลที่ยังไม่ได้ตรวจ (ปิดหน้า/ข้ามทั้งหมด) จะขึ้นมาให้ตรวจอีกครั้ง
+  - Battery cycle (EFC) เทียบความจุ nominal ตามสเปกผู้ผลิต · PR ระบุว่าเป็นแบบ DC (ปกติ 78–88%)
+  - ความปลอดภัย: library จาก CDN มี integrity (SRI) · เลิก fallback ไป SheetJS 0.18.5 · pdf.js ปิด eval (CVE-2024-4367) · ไฟล์บิลใน backup เปิดได้เฉพาะ PDF/รูป
+  - สคริปต์ `deye-sync`: เขียนผลรอบล่าสุดใน `deye-data/_status.json` (แอปเตือนเมื่อรอบตอนเช้าล้มเหลว) · วันที่ Deye ตอบว่าไม่มีข้อมูลต้องยืนยัน 2 รอบก่อนข้ามถาวร · กลุ่ม measure point ที่ว่างไม่ทำให้คอลัมน์อื่นหาย
 - **☁️ ดึงข้อมูล inverter อัตโนมัติ** จาก Deye Cloud ด้วยสคริปต์ `deye-sync` (Windows) ตั้งให้รันเองทุกเช้า 07:00 ได้ — แอปอ่านไฟล์จากโฟลเดอร์ `deye-data` ให้เอง
-- **📄 Import บิลค่าไฟจาก PDF / รูปถ่าย** — แอปอ่านเดือน หน่วย Ft และยอดเงิน ให้ตรวจก่อนบันทึก และเก็บไฟล์บิลต้นฉบับไว้ (กด 📎 เปิดดูได้)
+- **📄 Import บิลค่าไฟจาก PDF / รูปถ่าย** — แอปอ่านเดือน หน่วย Ft และยอดเงิน ให้ตรวจก่อนบันทึก และเก็บไฟล์บิลต้นฉบับไว้ (กด 📎 เปิดดูได้) · อ่านบิล PDF ของ MEA (e-Invoice) ได้ครบ
+- **📧 สรุปรายเดือนทางอีเมล (v2.2.17)** — หลังบันทึกบิลเดือนล่าสุด แอปเตรียมสรุปไว้ใน `deye-data/_outbox` แล้วสคริปต์ส่งทาง Gmail · PR แยกตามทิศแผงของแต่ละ String (อ่านจากช่อง String เช่น "3 South + 2 West")
+- **💡 Insights ใหม่ (v2.2.16)** ในแท็บวิเคราะห์: (1) **ค่าไฟ On-Peak หลังแบตหมด** แยก เช้า (แบตหมดตั้งแต่กลางคืน) / เย็น / ตอนแบตยังมีไฟ พร้อมคำแนะนำ เช่น % แบตที่ควรเก็บไว้ช่วงกลางคืน และขนาดแบตที่คุ้ม (2) **PR เทียบแดดจริง** จาก Open-Meteo แยกผลจากเมฆกับแผงสกปรก/เงา + อัตราส่วน String 2/1 (3) **Ft อัตโนมัติจากบิลล่าสุด**
+- **🧾 หน้าต่างบิลค่าไฟแบบใหม่ (v2.2.12)** — รายการบิลเดียว แยก ปกติ/TOU ให้เห็นชัด แถวที่ข้อมูลไม่ครบเป็นสีส้ม บอกเดือนที่ยังไม่มีบิล เพิ่มได้ 3 ทาง และบันทึกทันที · ใบเสร็จรับเงินถูกข้ามเสมอ
+- **☀️/🌙 โหมดสว่าง / มืด (v2.2.11)** — ปุ่มมุมขวาบน แอปจำค่าไว้ ครั้งแรกใช้ตามที่ตั้งใน Windows
+- **📧 ดึงบิล MEA จาก Gmail อัตโนมัติ (v2.2.9 · ไม่บังคับ)** — สคริปต์ `deye-sync` ดาวน์โหลด PDF บิลจากอีเมล `ebill@mea.or.th` มาไว้ใน `deye-data/bills` แล้วแอปเปิดหน้าตรวจบิลให้เอง
 - **💾 Backup ทั้งหมด** รวมข้อมูล inverter ทุกวัน (ไฟล์ `.ndjson.gz`) — เดิม backup ได้แค่การตั้งค่าและบิล
 - Import ไฟล์ของวันเดียวกันซ้ำจะ **รวมข้อมูล** ไม่ทับของเดิม และไฟล์เสียไฟล์เดียวไม่หยุดไฟล์อื่น
 - ROI แม่นขึ้น: ค่าไฟก่อนติด Solar คิด **อัตราก้าวหน้า**, เงินภาษีคืน = ค่าลดหย่อน × อัตราภาษีจริง, แยกอัตราคิดลด / ค่าไฟขึ้น / แผงเสื่อม
@@ -33,7 +48,7 @@ Deye Solar Insight เป็น dashboard สำหรับวิเครา�
 1. เปิด [GitHub Pages](https://lioilgame2.github.io/Solar-Insight/) หรือเปิด `app.html` ด้วย Edge/Chrome
 2. กด `ระบบ` → กรอกวันเริ่มใช้ Solar, วันเริ่ม TOU, วันจดหน่วย (Bill day), ขนาดระบบ, แบตเตอรี่, อัตราค่าไฟ, ต้นทุน และอัตราภาษีขั้นสูงสุด → `บันทึกข้อมูลระบบ`
 3. นำเข้าข้อมูล: กด `📂 inverter data` แล้วเลือกไฟล์ XLSX — หรือตั้งค่าดึงอัตโนมัติ (หัวข้อถัดไป)
-4. ถ้ามีบิลจริง ไปที่ `ประวัติบิล` → `📄 Import บิล (PDF/รูป)` หรือ `+ เพิ่มบิล` → `บันทึก & คำนวณใหม่`
+4. ถ้ามีบิลจริง ไปที่ `🧾 บิลค่าไฟ` → `📧 ดึงบิลใหม่จาก Gmail` / `📄 จากไฟล์ PDF / รูป` / `✏️ กรอกเอง` → ตรวจ → `บันทึก`
 5. ดูผลที่ tab `รายวัน`, `รายเดือน` และ `วิเคราะห์`
 6. กด `Backup ทั้งหมด` ในปุ่ม `ระบบ` เดือนละครั้ง
 
@@ -61,15 +76,28 @@ Deye Solar Insight เป็น dashboard สำหรับวิเครา�
 10. ดับเบิลคลิก `deye-sync-schedule.cmd` 1 ครั้ง → รันเองทุกวัน 07:00 (ถ้าปิดเครื่องอยู่ จะรันหลังเปิดเครื่อง)
 11. ในแอป `⚙` → `📁 เลือกโฟลเดอร์` → เลือก `deye-data` → `📁 Sync โฟลเดอร์ตอนนี้`
 
-**ใช้ประจำวัน:** เปิดแอป ข้อมูลเข้าเอง · ถ้าแอปขอสิทธิ์อ่านโฟลเดอร์ ให้กด `☁️ ดึงข้อมูล` แล้วอนุญาต
+**ใช้ประจำวัน:** เปิดแอป ข้อมูลเข้าเอง · ถ้าแอปขอสิทธิ์อ่านโฟลเดอร์ ให้กด `☁️ ดึงข้อมูล` แล้วอนุญาต · ถ้าสคริปต์รอบเช้าล้มเหลว แอปจะเตือนตอน sync (อ่านจาก `deye-data/_status.json`)
 
 | ไฟล์ | หน้าที่ |
 |---|---|
 | `deye-sync.ps1` | สคริปต์ดึงข้อมูล (ต้องมี) |
 | `deye-sync.cmd` | ดับเบิลคลิกเพื่อดึงเอง / แก้รหัสผ่าน |
 | `deye-sync-schedule.cmd` | ตั้งเวลารันทุกเช้า (รันใหม่เมื่อย้ายโฟลเดอร์ · `/remove` เพื่อยกเลิก) |
-| `deye-sync.config.json` | ข้อมูลล็อกอิน (มี AppSecret — **ห้ามแชร์ / ห้าม commit**) |
-| `deye-data/` | คลังข้อมูลรายวัน + `_sync.log` + `_nodata.txt` (**ห้ามลบ**) |
+| `deye-sync.config.json` | ข้อมูลล็อกอิน (มี AppSecret + รหัสผ่านแบบ SHA-256 ซึ่ง Deye ใช้ล็อกอินได้เหมือนรหัสจริง — **ห้ามแชร์ / ห้าม commit / อย่าเก็บในโฟลเดอร์ที่แชร์ให้คนอื่น**) |
+| `deye-sync-gmail.cmd` | ตั้งค่า / เปลี่ยน Gmail สำหรับดึงบิล MEA (ไม่บังคับ) |
+| `deye-data/` | คลังข้อมูลรายวัน + `_sync.log` + `_status.json` (ผลรอบล่าสุด) + `_nodata.txt` (**ห้ามลบ**) · บิลจาก Gmail อยู่ใน `deye-data/bills/` |
+
+## ดึงบิลค่าไฟ MEA จาก Gmail อัตโนมัติ (ไม่บังคับ · ทำตามลำดับ)
+
+ใช้ได้เมื่อสมัคร MEA e-Invoice ให้ส่งบิลเข้า Gmail แล้ว (อีเมลจาก `ebill@mea.or.th` ที่แนบไฟล์ PDF) และตั้งค่าดึงข้อมูลอัตโนมัติด้านบนเสร็จแล้ว
+
+1. เปิด **การยืนยันแบบ 2 ขั้นตอน** ใน Google Account
+2. สร้าง **App Password** ที่ `myaccount.google.com/apppasswords` (ตั้งชื่อ Solar Insight) → จดรหัส 16 ตัว
+3. ดับเบิลคลิก `deye-sync-gmail.cmd` (หรือ `deye-sync.cmd` รอบแรกหลังอัปเดตจะถามเอง) → ใส่อีเมล Gmail และ App Password
+4. รอขึ้น `Bills done` → PDF อยู่ใน `deye-data/bills/`
+5. ในแอปกด `☁️ ดึงข้อมูล` → หน้า **ตรวจข้อมูลบิลก่อนบันทึก** จะขึ้นทีละใบ (เก่า → ใหม่) → ตรวจ → `บันทึกบิลนี้`
+
+หลังจากนั้นสคริปต์ที่รันทุกเช้าจะดึงบิลใหม่มาเอง · บิลที่มีในแอปอยู่แล้ว (เดือนเดียวกัน ยอดเท่ากัน) จะแค่แนบ PDF ไม่ถามซ้ำ · ครั้งแรกดึงย้อนหลังถึง 13 เดือนก่อนวันเริ่ม Solar · App Password ถูกเข้ารหัสด้วย Windows (DPAPI) ใช้ได้เฉพาะ user นี้บนเครื่องนี้ — ไม่มีรหัสเก็บเป็นข้อความธรรมดา
 
 ## ข้อมูลที่ควรเตรียม
 
@@ -99,18 +127,27 @@ Deye Solar Insight เป็น dashboard สำหรับวิเครา�
 
 จุดสีแดง = ใช้คำนวณ · จุดสีฟ้า = ใช้แสดงผล · กรอกค่า `0` ได้ทุกช่อง
 
-## ประวัติบิล, การปรับตามบิลจริง และ K-Factor
+## บิลค่าไฟ, การปรับตามบิลจริง และไฟที่มิเตอร์นับเพิ่ม
 
-**Import บิล (ทำตามลำดับ):** `ประวัติบิล` → `📄 Import บิล (PDF/รูป)` → ตรวจค่าในหน้าตรวจ (เดือนที่รับบิล = เดือนที่สิ้นรอบ · Off-Peak รวม Holiday) → `บันทึกบิลนี้` → **`บันทึก & คำนวณใหม่`** (ถ้ากดยกเลิก บิลที่เพิ่มจะไม่ถูกบันทึก)
+ปุ่ม `🧾 บิลค่าไฟ` (v2.2.12) — **ทุกการเพิ่ม/แก้/ลบ บันทึกทันที**
+
+1. เพิ่มบิล เลือกทางใดทางหนึ่ง: `📧 ดึงบิลใหม่จาก Gmail` · `📄 จากไฟล์ PDF / รูป` · `✏️ กรอกเอง`
+2. หน้า **ตรวจบิลก่อนบันทึก**: เดือนบิล (= เดือนที่จดหน่วย เช่น "บิลประจำเดือน 04/69" → เม.ย. 2569) → ประเภท **อัตราปกติ** (ช่อง "จำนวนหน่วย") หรือ **TOU** (On-Peak / Off-Peak รวม Holiday) → Ft → ยอดรวม → `บันทึก`
+3. รายการบิลเรียงตามปี: แถวสีส้ม = ข้อมูลไม่ครบ (กด `✏️`) · `📎` เปิดไฟล์ต้นฉบับ · `🗑️` ลบ · สรุปด้านบนบอกเดือนที่ยังไม่มีบิล
+
+ใช้เฉพาะ **ใบแจ้งค่าไฟฟ้า** — ใบเสร็จรับเงินถูกข้ามอัตโนมัติ · "บิลก่อนติด Solar แบบประมาณ" (ด้านล่างของหน้าต่าง) ใช้เฉพาะเดือนที่ไม่มีบิลจริงก่อนติด
 
 หลักการคำนวณ:
 
 ```text
 Coverage       = วันที่มีข้อมูล inverter ÷ จำนวนวันในรอบบิล
-รอบที่มีบิลจริง : BillRatio = ยอดบิล × Coverage ÷ ค่าไฟที่แอปคำนวณ (เฉพาะวันที่มีข้อมูล)
+รอบที่มีบิลจริง : BillRatio = ยอดบิล × Coverage ÷ ค่าไฟที่แอปคำนวณ (เฉพาะวันเต็มที่มีข้อมูล)
                  ค่าไฟรายวันที่ปรับแล้ว = ค่าไฟรายวัน × BillRatio
-รอบที่ยังไม่มีบิล: K_on = kWh On-peak ในบิล × Coverage ÷ kWh On-peak จาก inverter (K_off, K_normal เช่นกัน)
-                 ใช้ K ล่าสุด หรือค่าเฉลี่ย 3 บิลล่าสุดที่แกว่งไม่เกิน 0.10 — เฉพาะรอบที่ Coverage ≥ 90%
+                 วันไม่เต็มวัน = ยอดบิล × Coverage ÷ จำนวนวันเต็ม (ค่าเฉลี่ยต่อวันของรอบ) → ผลรวมทั้งรอบ = ยอดบิล   (v2.2.20)
+ไฟที่มิเตอร์นับเพิ่ม W = (หน่วยในบิล × Coverage − ไฟซื้อจาก inverter) ÷ ชั่วโมงของวันที่มีข้อมูล   (v2.2.19 · ถ้าติดลบใช้ 0)
+ค่าไฟรายวัน     = (ไฟซื้อจาก inverter + W × ชั่วโมงช่วงนั้น) × อัตรา + Ft + ค่าบริการ, × 1.07
+รอบที่ยังไม่มีบิล: ใช้ W มัธยฐานของ 3 บิลล่าสุดที่ Coverage ≥ 90% (ถ้ายังไม่มีบิลที่มีหน่วย ใช้ K-Factor แบบเดิม)
+ถ้าไม่มี Solar  : ไฟที่บ้านใช้ = load จาก inverter + W × 24 ชม.
 ```
 
 - ค่าเงินที่มี `*` คือค่าที่ปรับแล้ว · ค่า kWh ดิบไม่ถูกแก้
@@ -168,6 +205,7 @@ Solar-Insight/
 ├── deye-sync.ps1            # สคริปต์ดึงข้อมูลจาก Deye Cloud (Windows PowerShell)
 ├── deye-sync.cmd            # ตัวรันสคริปต์ (ดับเบิลคลิก)
 ├── deye-sync-schedule.cmd   # ตั้ง/ยกเลิกการรันอัตโนมัติทุกเช้า
+├── deye-sync-gmail.cmd      # ตั้งค่า Gmail สำหรับดึงบิล MEA (ไม่บังคับ)
 ├── README.md                # คู่มือผู้ใช้และภาพรวม public
 ├── README.ai.md             # technical reference สำหรับ developer/AI
 └── docs/PROJECT_MEMO.md     # note สำหรับ maintainer
@@ -205,11 +243,17 @@ The app is built and tested primarily around Deye hybrid inverters. Other brands
 ## What's New in v2.2
 
 - **Automatic data sync** from DeyeCloud OpenAPI via the `deye-sync` PowerShell helper (Windows), optionally scheduled daily at 07:00. The app imports the downloaded files from the `deye-data` folder (File System Access API, Edge/Chrome).
-- **Bill import from PDF/photo** (pdf.js + Tesseract OCR) with a review step; original bill files are kept and included in backups.
+- **Bill import from PDF/photo** (pdf.js + Tesseract OCR) with a review step; original bill files are kept and included in backups. MEA e-Invoice PDFs are parsed fully (month, units, Ft, total).
+- **Monthly e-mail summary (v2.2.17):** after the latest bill is saved the app writes `deye-data/_outbox/summary_YYYY-MM.html` (needs read-write folder permission once); `deye-sync` e-mails it via Gmail SMTP and moves it to `_outbox/sent`. PR now models each roof face from the string specs.
+- **Insights (v2.2.16):** on-peak energy bought because the battery was empty (morning vs evening, with a suggested night-hold SOC and battery-size estimate), Performance Ratio against real irradiance (Open-Meteo, tilt/azimuth configurable, string-2/string-1 ratio), and Ft taken automatically from the latest bill.
+- **Simpler bill window (v2.2.12):** one list of bills (Normal or TOU per row, missing data highlighted, missing months listed), three ways to add, edit/delete per row, everything saved immediately; MEA receipts are always ignored.
+- **Light / dark mode (v2.2.11):** toggle at the top right; remembered per browser, first visit follows the OS setting.
+- **MEA e-bills from Gmail (v2.2.9, optional):** `deye-sync` downloads bill PDFs from `ebill@mea.or.th` over IMAP (Gmail App Password, stored DPAPI-encrypted) into `deye-data/bills/`; the app queues them for review on the next sync.
 - **Full backup** including all inverter rows (streamed NDJSON + gzip).
 - Same-day imports now **merge** instead of overwrite; one bad file no longer stops a batch.
 - Better ROI: tiered no-solar baseline, real tax refund (deduction × marginal rate), separate discount / tariff-escalation / panel-degradation rates, last ≤365 full days.
 - Logic fixes: yearly heatmap, zero-value inputs, coverage-aware bill calibration, no-recharge (cloudy) battery days, double-counted service fee, simulation column misuse.
+- **v2.2.20 correctness + data-safety release:** Year tab purchase cards no longer show 0 kWh; billed cycles with partial days now add up to the real bill; negative hidden-load W is clamped to 0; per-cycle Ft for history; tiered pre-TOU rate; incomplete days (e.g. today) detected automatically; night-battery alert uses 22:00–06:00; IndexedDB writes wait for commit and failures are shown; backup restore validates the whole file first; folder bills no longer erase stored kWh and unreviewed bills come back; EFC uses nominal capacity; PR labelled as DC; SRI on CDN scripts, no SheetJS 0.18.5 fallback, pdf.js `isEvalSupported:false`; `deye-sync` writes `_status.json`, confirms "no data" days twice, keeps fetching after an empty measure-point group.
 
 ## Key Scope
 
@@ -230,7 +274,7 @@ The app is built and tested primarily around Deye hybrid inverters. Other brands
 1. Open the [live app](https://lioilgame2.github.io/Solar-Insight/) or `app.html` in Edge/Chrome.
 2. Click `ระบบ` (System) and configure dates, system size, battery, tariffs, costs and marginal tax rate.
 3. Import data with `📂 inverter data` (XLSX), or set up automatic sync (below).
-4. Add real bills in `ประวัติบิล` (Bill history) — `📄 Import บิล` reads PDF/photos — then click `บันทึก & คำนวณใหม่`.
+4. Add real bills in `🧾 บิลค่าไฟ` (Bills): from Gmail, from a PDF/photo, or by hand — every change is saved immediately.
 5. Review the daily, monthly and analysis tabs. Make a `Backup ทั้งหมด` (full backup) monthly.
 
 ## Automatic Sync (Windows)
@@ -243,7 +287,9 @@ Browsers block direct calls from the HTML file to DeyeCloud (CORS), so a small P
 4. Run `deye-sync.cmd` once, then `deye-sync-schedule.cmd` once to schedule a daily run.
 5. In the app, pick the `deye-data` folder and click `📁 Sync`.
 
-`deye-sync.config.json` contains your AppSecret and must never be shared or committed. The password is stored only as a SHA-256 hash (as required by the DeyeCloud API).
+Optional: run `deye-sync-gmail.cmd` once (Gmail address + App Password from `myaccount.google.com/apppasswords`) to also download MEA e-bill PDFs; the app shows each new bill for review.
+
+`deye-sync.config.json` contains your AppSecret and must never be shared or committed. The password is stored as a SHA-256 hash (as required by the DeyeCloud API) — but that hash is enough to log in to the API, so treat the file like a password and keep it out of shared folders.
 
 ## Data and Privacy
 
@@ -255,8 +301,9 @@ Browsers block direct calls from the HTML file to DeyeCloud (CORS), so a small P
 
 ```text
 Coverage   = days with inverter data / days in bill cycle
-BillRatio  = bill amount × Coverage / app-estimated cost (days with data)
-K_on/off   = bill kWh × Coverage / inverter kWh (same day type) — used to project unbilled cycles; only cycles with Coverage ≥ 90%
+BillRatio  = bill amount × Coverage / app-estimated cost (full days with data); partial days get the cycle's average full-day cost, so the cycle sums to the bill (v2.2.20)
+HiddenW    = (bill kWh × Coverage − inverter import kWh) / hours with data — constant load the meter sees but the inverter CT does not (v2.2.19);
+             added to daily cost, to projections (median of last 3 cycles with Coverage ≥ 90%, clamped ≥ 0) and to the no-solar baseline
 ```
 
 Adjusted currency values are marked with `*`. Raw kWh values are never changed.
