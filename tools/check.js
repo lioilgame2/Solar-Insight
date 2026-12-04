@@ -356,6 +356,62 @@ test('script: download loop against a fake DeyeCloud (real PowerShell, no intern
   eq([r.code, st.ok, st.failStreak], [0, false, 2], 'failed scheduled run: exit code / ok / fail streak')
   ok(/DeyeCloud replied: .*Service Currently Unavailable/.test(r.out), 'the log must show the DeyeCloud error')
 })
+// ── ⚙ settings window ──
+const fillForm = (A, o) => Object.entries(o).forEach(([id, v]) => { const el = A.ctx.document.getElementById(id); if (typeof v === 'boolean') el.checked = v; else el.value = v })
+test('settings: every field is saved the moment it changes, and survives reopening', async () => {
+  const A = await boot()
+  await A.run('openDeyeModal()')
+  fillForm(A, { dyDc: 'eu', dyAppId: '2026123', dyAppSecret: 'sec', dyLoginType: 'email', dyLogin: 'me@example.com', dyPassword: 'pw1', dyFirstDate: '2026-04-10', dyMode: 'folder', dyAuto: true })
+  await A.run('autoSaveDeyeForm()')                 // what each field's onchange does — no Save button involved
+  const saved = await A.json(`settingsGet('deyeCfg')`)
+  eq([saved.appId, saved.appSecret, saved.login, saved.firstDate, saved.mode, saved.autoSync], ['2026123', 'sec', 'me@example.com', '2026-04-10', 'folder', true], 'stored values')
+  ok(/^[0-9a-f]{64}$/.test(saved.pwHash), 'password stored as a SHA-256 hash')
+  await A.run('openDeyeModal()')                    // reopening shows them again; the password box stays empty by design
+  const v = id => A.ctx.document.getElementById(id).value
+  eq([v('dyAppId'), v('dyLogin'), v('dyPassword')], ['2026123', 'me@example.com', ''], 'form after reopening')
+  await A.run('autoSaveDeyeForm()')
+  eq((await A.json(`settingsGet('deyeCfg')`)).pwHash, saved.pwHash, 'an empty password box keeps the saved password')
+  ok(A.run('deyeSetupState').constructor.name === 'AsyncFunction' && (await A.json('deyeSetupState()')).account === true, 'account step shown as done')
+})
+test('settings: an existing deye-sync.config.json fills the form (nothing to type)', async () => {
+  const A = await boot()
+  const cfg = { dc: 'eu', appId: '2026999', appSecret: 's3', deviceSn: '', startDate: '2026-04-10', outDir: 'deye-data', login: 'me@example.com', loginType: 'email', passwordSha256: 'AB'.repeat(32), gmailUser: 'me@example.com', gmailAppPasswordDpapi: 'xxxx' }
+  A.ctx.__f = H.fakeFile('deye-sync.config.json', '﻿' + JSON.stringify(cfg))      // PowerShell writes it with a BOM
+  await A.run('loadDeyeConfigFile([__f])')
+  const s = await A.json(`settingsGet('deyeCfg')`)
+  eq([s.appId, s.appSecret, s.login, s.loginType, s.pwHash, s.firstDate], ['2026999', 's3', 'me@example.com', 'email', 'ab'.repeat(32), '2026-04-10'], 'values taken from the file')
+  ok(!('gmailAppPasswordDpapi' in s) && !('gmailUser' in s), 'Gmail login must not be copied into the browser')
+  ok(A.run('deyeConfigured()'), 'account complete')
+  eq(A.ctx.document.getElementById('dyAppId').value, '2026999', 'form shows the loaded value')
+  A.ctx.__f = H.fakeFile('other.json', '{"hello":1}')
+  await A.run('loadDeyeConfigFile([__f])')
+  ok(A.alerts.some(m => /ไม่ใช่ไฟล์ตั้งค่า/.test(m)), 'a wrong file is refused with a clear message')
+  eq((await A.json(`settingsGet('deyeCfg')`)).appId, '2026999', 'and changes nothing')
+})
+test('settings: choosing the app folder instead of deye-data still connects the right folder', async () => {
+  const A = await boot()
+  const data = dirOf([H.apiDayFile('2026-09-01')])
+  A.ctx.__parent = H.fakeDir('Solar-Insight', { 'app_v2.2.html': H.fakeFile('app_v2.2.html', 'x'), 'deye-data': data })
+  A.ctx.__data = data
+  eq(await A.run('resolveDataFolder(__parent).then(h=>h.name)'), 'deye-data', 'parent folder → its deye-data sub-folder')
+  eq(await A.run('resolveDataFolder(__data).then(h=>h.name)'), 'deye-data', 'the data folder itself is kept')
+  A.ctx.__other = H.fakeDir('Documents', { 'notes.txt': H.fakeFile('notes.txt', 'x') })
+  eq(await A.run('resolveDataFolder(__other).then(h=>h.name)'), 'Documents', 'an unrelated folder is left alone')
+})
+test('settings: the status line says plainly whether anything is left to do', async () => {
+  const A = await boot('2026-12-04')
+  let s = await A.json('deyeSetupState()')
+  eq([s.ready, s.folder, s.account], [false, null, false], 'fresh app: not ready')
+  const dir = dirOf([H.apiDayFile('2026-09-01'), H.fakeFile('_folder.txt', ['D:/x/deye-data', '2026-12-04 07:00', ''].join('\r\n'))])
+  await A.sync(dir)
+  await A.run(`settingsPut('syncFolder',{name:'deye-data'})`)
+  s = await A.json('deyeSetupState()')
+  eq([s.ready, s.folder, s.scriptLastRun, s.scriptStaleDays], [true, 'deye-data', '2026-12-04 07:00', 0], 'connected folder: ready, script ran today')
+  ok(s.lastImport && s.lastImport.cnt === 1, 'last import remembered: ' + JSON.stringify(s.lastImport))
+  await A.run('openDeyeModal()')
+  const box = A.ctx.document.getElementById('dyStatusBox').innerHTML
+  ok(/พร้อมใช้งาน/.test(box) && /ไม่ต้องตั้งค่า/.test(box), 'status box must say ready: ' + box.slice(0, 120))
+})
 test('backup: restoring an older backup keeps bills entered after it', async () => {
   const A = await boot('2026-11-20')
   await A.sync(dirOf([H.apiDayFile('2026-09-01')]))

@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script>console.log("New Version 2.2.21");</script>
+<script>console.log("New Version 2.2.22");</script>
 <!-- SheetJS 0.20.3 + Chart.js 4.4.0 — integrity (SRI) กันไฟล์บน CDN ถูกแก้ · v2.2.20 เลิก fallback ไป xlsx 0.18.5 (มีช่องโหว่) -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous"></script>
@@ -329,6 +329,20 @@ body{
 .an-row:last-child{border-bottom:none}
 .an-row b{color:var(--text);font-family:var(--font-num);font-weight:600}
 .roi-input{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:.8rem;color:var(--muted)}
+/* ⚙ หน้าตั้งค่าดึงข้อมูล (v2.2.22) */
+.dy-sec{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);margin-top:12px}
+.dy-sec>summary{cursor:pointer;padding:13px 16px;font-weight:700;font-size:.9rem;list-style-position:inside}
+.dy-sub{font-weight:400;font-size:.76rem;color:var(--muted);margin-left:6px}
+.dy-body{padding:2px 16px 14px}
+.dy-step{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
+.dy-step>div{flex:1;min-width:0;font-size:.82rem;line-height:1.6}
+.dy-n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--s3);color:var(--text);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem}
+.dy-n.done{background:var(--solar);color:#062b14}
+.dy-hint{font-size:.72rem;color:var(--muted);line-height:1.5;margin:-7px 0 11px}
+.dy-hint a{color:var(--grid);font-weight:600}
+.dy-step .roi-input label{min-width:108px}
+.dy-ok{color:var(--solar);font-weight:700}
+.dy-warn{color:var(--warn);font-weight:700}
 .roi-input input{
   background:var(--s2);border:1px solid var(--border);color:var(--text);
   border-radius:6px;padding:6px 10px;width:140px;font-size:.88rem;font-family:var(--font-num);
@@ -583,22 +597,21 @@ body{
           <li>ติ๊กยอมรับ 3 ข้อล่าง → กด <b>Create Application</b></li>
           <li>กดปุ่ม copy เก็บ <b>App ID</b> และ <b>App Secret</b> ไว้ — <b>ห้ามกด Update Secret</b> (Secret เดิมจะใช้ไม่ได้)</li>
         </ol>
-        <div class="howto-sub">ขั้น B — ตั้งค่าในแอป</div>
+        <div class="howto-sub">ขั้น B — ตั้งค่าในแอป (หน้า ⚙ บอกสถานะและมีปุ่มของแต่ละขั้นให้ครบ)</div>
         <ol start="7">
-          <li>กดปุ่ม <b>⚙</b> (อยู่ข้างปุ่ม ☁️ ดึงข้อมูล)</li>
-          <li>Data center = <b>EU</b> · ใส่ AppId, AppSecret, Email และ Password (รหัสเดียวกับแอป Deye ในมือถือ)</li>
-          <li>เลือก <b>วิธีดึง = "อ่านจากโฟลเดอร์ (วิธีสำรอง)"</b> และติ๊ก <b>ดึงอัตโนมัติเมื่อเปิดแอป</b> → กด <b>บันทึก &amp; ทดสอบ</b></li>
-          <li>กด <b>⬇️ ไฟล์ตั้งค่าสคริปต์</b> → ย้ายไฟล์ <code class="fn">deye-sync.config.json</code> จากโฟลเดอร์ Downloads ไปไว้ในโฟลเดอร์เดียวกับแอป
-            <ul><li>ถ้าในโฟลเดอร์ยังไม่มี <code class="fn">deye-sync.ps1</code> / <code class="fn">deye-sync.cmd</code> / <code class="fn">deye-sync-schedule.cmd</code> ให้กด <b>⬇️ สคริปต์ deye-sync</b> แล้วย้ายมาไว้ที่เดียวกัน</li></ul></li>
+          <li>กดปุ่ม <b>⚙</b> (อยู่ข้างปุ่ม ☁️ ดึงข้อมูล) → หัวข้อ <b>🧭 ตั้งค่าครั้งแรก</b></li>
+          <li><b>ขั้น 1</b> ใส่ AppId, AppSecret, Email และ Password (รหัสเดียวกับแอป Deye ในมือถือ) — แอป<b>บันทึกให้เองทันที</b>ที่กรอกเสร็จแต่ละช่อง
+            <ul><li>เคยตั้งค่าไว้แล้ว (มีไฟล์ <code class="fn">deye-sync.config.json</code> ข้างไฟล์แอป): กด <b>📂 เติมจากไฟล์</b> ไม่ต้องกรอกเอง</li></ul></li>
+          <li><b>ขั้น 2</b> กด <b>⬇️ ดาวน์โหลด 5 ไฟล์</b> → ย้ายทั้ง 5 ไฟล์จากโฟลเดอร์ Downloads ไปไว้ในโฟลเดอร์เดียวกับแอป</li>
         </ol>
         <div class="howto-sub">ขั้น C — ดึงข้อมูลครั้งแรก และตั้งเวลารันทุกเช้า</div>
-        <ol start="11">
-          <li>ดับเบิลคลิก <code class="fn">deye-sync.cmd</code>
+        <ol start="10">
+          <li><b>ขั้น 3</b> ดับเบิลคลิก <code class="fn">deye-sync.cmd</code>
             <ul><li>ถ้าถาม Email / Password ให้พิมพ์ (ตอนพิมพ์รหัสจะไม่เห็นตัวอักษร = ปกติ)</li><li>ถ้า Windows ขึ้นเตือนสีน้ำเงิน กด <b>More info → Run anyway</b></li><li>รอจนขึ้น <b>Done</b> (ครั้งแรกใช้เวลาหลายนาที)</li></ul></li>
           <li>ดับเบิลคลิก <code class="fn">deye-sync-schedule.cmd</code> 1 ครั้ง → สคริปต์จะรันเองทุกวัน <b>07:00</b> (ถ้าตอนนั้นปิดเครื่อง จะรันหลังเปิดเครื่องและล็อกอิน)</li>
-          <li>กลับมาที่แอป กด <b>⚙</b> → <b>📁 เลือกโฟลเดอร์</b> → เลือกโฟลเดอร์ <code class="fn">deye-data</code> → กดอนุญาต</li>
-          <li>กด <b>📁 Sync โฟลเดอร์ตอนนี้</b> → เสร็จ 🎉</li>
+          <li><b>ขั้น 4</b> กลับมาที่แอป กด <b>📁 เลือกโฟลเดอร์ deye-data</b> → เลือกโฟลเดอร์ <code class="fn">deye-data</code> → กดอนุญาต → แอปนำเข้าข้อมูลให้ทันที และด้านบนของหน้า ⚙ จะขึ้น <b>✅ พร้อมใช้งาน</b> 🎉</li>
         </ol>
+        <div class="howto-note">หลังจากนี้ไม่ต้องเข้าหน้า ⚙ อีก · ถ้าวันหนึ่งกด ☁️ แล้วหน้า ⚙ เด้งขึ้นมาพร้อมคำว่า <b>⚠️ ยังไม่ได้เชื่อมโฟลเดอร์ข้อมูล</b> (เช่น เปลี่ยน browser หรือล้างข้อมูล browser): กด <b>📁 เลือกโฟลเดอร์ deye-data</b> ปุ่มเดียวจบ ไม่ต้องกรอกอะไรใหม่</div>
       </div>
     </details>
 
@@ -720,8 +733,8 @@ body{
       <div class="howto-body">
         <ol>
           <li>เปิดแอป → กด <b>ระบบ</b> → <b>Import backup</b> → เลือกไฟล์ backup → กดยืนยัน</li>
-          <li>กด <b>⚙</b> แล้วตั้งค่าการเชื่อมต่อใหม่ (AppId, AppSecret, Email, Password · วิธีดึง = อ่านจากโฟลเดอร์ · ติ๊กดึงอัตโนมัติ) → <b>บันทึก &amp; ทดสอบ</b></li>
-          <li>ในหน้า ⚙ กด <b>📁 เลือกโฟลเดอร์</b> → เลือก <code class="fn">deye-data</code> → <b>📁 Sync โฟลเดอร์ตอนนี้</b></li>
+          <li>กด <b>⚙</b> — ถ้าขึ้น <b>⚠️ ยังไม่ได้เชื่อมโฟลเดอร์ข้อมูล</b> กด <b>📁 เลือกโฟลเดอร์ deye-data</b> (ไม่ต้องกรอกบัญชี Deye ใหม่ สคริปต์ใช้ไฟล์ตั้งค่าเดิมในโฟลเดอร์อยู่แล้ว) · อยากให้หน้า ⚙ แสดงค่าบัญชีด้วย: หัวข้อ ตั้งค่าครั้งแรก → <b>📂 เติมจากไฟล์</b></li>
+          <li>ในหน้า ⚙ กด <b>📁 เลือกโฟลเดอร์</b> → เลือก <code class="fn">deye-data</code> (แอปนำเข้าให้ทันที)</li>
           <li>ถ้าเป็น<b>เครื่องใหม่</b>: ดับเบิลคลิก <code class="fn">deye-sync-schedule.cmd</code> บนเครื่องใหม่ 1 ครั้งด้วย (การตั้งเวลาเป็นของแต่ละเครื่อง)</li>
         </ol>
       </div>
@@ -735,7 +748,7 @@ body{
           <li>ปิดแท็บแอป แล้วย้าย<b>ทั้งโฟลเดอร์</b> (ควรย้ายไปที่อื่นที่ยังอยู่ใน OneDrive · ไม่ควรย้ายตอน 07:00 ที่สคริปต์อาจกำลังรัน)</li>
           <li>ดับเบิลคลิก <code class="fn">deye-sync-schedule.cmd</code> ในที่ใหม่ (ให้การตั้งเวลาชี้ไปที่ใหม่)</li>
           <li>เปิดแอปจากที่ใหม่ (ถ้าเคย bookmark ไว้ให้ bookmark ใหม่) — ถ้าข้อมูลไม่ขึ้น ให้ทำหัวข้อ <b>♻️ กู้ข้อมูลคืน</b></li>
-          <li>กด <b>⚙</b> → <b>📁 เลือกโฟลเดอร์</b> → เลือก <code class="fn">deye-data</code> ในที่ใหม่ → <b>📁 Sync โฟลเดอร์ตอนนี้</b></li>
+          <li>กด <b>⚙</b> → <b>📁 เลือกโฟลเดอร์</b> → เลือก <code class="fn">deye-data</code> ในที่ใหม่ (แอปนำเข้าให้ทันที)</li>
         </ol>
       </div>
     </details>
@@ -782,7 +795,7 @@ body{
           <li><b>Incorrect password:</b> รหัสผิด หรือบัญชีที่ล็อกอินด้วย Google/Apple ยังไม่มีรหัส → ตั้งรหัสด้วย "ลืมรหัสผ่าน" ในแอป Deye แล้วทำหัวข้อ <b>🔑 เปลี่ยนรหัสผ่าน</b></li>
           <li><b>no data:</b> Deye ให้ข้อมูลย้อนหลังแค่ 90 วัน หรือ inverter ออฟไลน์วันนั้น → วันที่เก่ากว่า 90 วันให้ใช้หัวข้อ <b>📂 นำเข้าไฟล์ XLSX</b> · ถ้าอยากให้ลองขอใหม่ ให้ลบ <code class="fn">deye-data\_nodata.txt</code></li>
           <li><b>Sync โฟลเดอร์ไม่สำเร็จ:</b> มักเกิดจากย้ายหรือเปลี่ยนชื่อโฟลเดอร์ → ⚙ → <b>📁 เลือกโฟลเดอร์</b> ใหม่</li>
-          <li><b>"เชื่อมต่อ Deye Cloud ไม่ได้ (CORS)" ตอนกดบันทึก &amp; ทดสอบ:</b> ปกติ — ตั้ง <b>วิธีดึง = อ่านจากโฟลเดอร์</b> แล้วใช้สคริปต์</li>
+          <li><b>"เชื่อมต่อ Deye Cloud ไม่ได้ (CORS)" ตอนกด ทดสอบเชื่อมต่อ ในหัวข้อขั้นสูง:</b> ปกติเมื่อเปิดแอปจากไฟล์ในเครื่อง — ใช้สคริปต์ + โฟลเดอร์ (ค่าเริ่มต้น) ไม่ต้องแก้อะไร</li>
           <li><b>Could not create the task (ตอนตั้งเวลา):</b> เครื่องนี้ไม่อนุญาตให้ตั้งเวลา (อาจเป็นนโยบายบริษัท) → ดับเบิลคลิก <code class="fn">deye-sync.cmd</code> เองวันละครั้งแทน</li>
           <li><b>MEA e-bill: Gmail login failed:</b> อีเมลหรือ App Password ผิด หรือรหัสถูกลบไปแล้ว → สร้าง App Password ใหม่ แล้วดับเบิลคลิก <code class="fn">deye-sync-gmail.cmd</code></li>
           <li><b>MEA e-bill: Cannot read the saved App Password:</b> ย้ายเครื่องหรือเปลี่ยน Windows user → ดับเบิลคลิก <code class="fn">deye-sync-gmail.cmd</code> ใส่รหัสใหม่</li>
@@ -1755,65 +1768,86 @@ body{
 <div id="deyeModal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeDeyeModal()">
   <div class="modal" style="width:min(760px,94vw)">
     <div class="modal-ttl">
-      <span>☁️ ดึงข้อมูล inverter อัตโนมัติ (Deye Cloud) <button class="btn btn-sec" style="padding:2px 8px;font-size:.72rem;margin-left:6px" onclick="openHowTo('howto-sync')">📖 วิธีใช้ทีละขั้น</button></span>
+      <span>☁️ ดึงข้อมูล inverter อัตโนมัติ <button class="btn btn-sec" style="padding:2px 8px;font-size:.72rem;margin-left:6px" onclick="openHowTo('howto-sync')">📖 วิธีใช้ทีละขั้น</button></span>
       <button class="btn btn-sec" onclick="closeDeyeModal()" style="padding:4px 10px;font-size:.82rem">✕ ปิด</button>
     </div>
     <div class="modal-body">
-      <div class="cfg-bar" style="margin-bottom:12px;display:block;line-height:1.6">
-        <b>ตั้งค่าครั้งเดียว:</b>
-        ① เข้า <b>developer.deyecloud.com</b> ด้วยบัญชีเดียวกับแอป Deye Cloud → เมนู <b>Application</b> → สร้าง App → จะได้ <b>AppId / AppSecret</b>
-        ② กรอกด้านล่าง แล้วกด <b>บันทึก &amp; ทดสอบ</b>
-        ③ หลังจากนี้กดปุ่ม <b>☁️ ดึงข้อมูล</b> ที่แถบบนครั้งเดียว — แอปจะดึงทุกวันที่ยังไม่มี (สูงสุด 60 วันต่อครั้ง) และดึงวันล่าสุดซ้ำเผื่อยังไม่ครบ
-      </div>
-      <div class="an-grid">
-        <div class="an-box">
-          <div class="an-ttl">บัญชี Deye Cloud OpenAPI</div>
-          <div class="roi-input"><label>Data center</label>
-            <select id="dyDc" style="width:230px"><option value="eu">EU (เอเชีย-แปซิฟิก/ไทย ใช้อันนี้)</option><option value="us">US / Americas</option><option value="india">India</option></select>
-          </div>
-          <div class="roi-input"><label>AppId</label><input id="dyAppId" type="text" style="width:230px;text-align:left" autocomplete="off"></div>
-          <div class="roi-input"><label>AppSecret</label><input id="dyAppSecret" type="password" style="width:230px;text-align:left" autocomplete="off"></div>
-          <div class="roi-input"><label>เข้าสู่ระบบด้วย</label>
-            <select id="dyLoginType" style="width:230px"><option value="email">Email</option><option value="username">Username</option></select>
-          </div>
-          <div class="roi-input"><label>Email / Username</label><input id="dyLogin" type="text" style="width:230px;text-align:left" autocomplete="off"></div>
-          <div class="roi-input"><label>Password</label><input id="dyPassword" type="password" style="width:230px;text-align:left" autocomplete="new-password"></div>
+      <!-- บนสุด: บอกสถานะตรง ๆ ว่าพร้อมใช้หรือยัง และเหลือต้องทำอะไร (เติมโดย renderDeyeStatus) -->
+      <div id="dyStatusBox" class="cfg-bar" style="margin-bottom:8px;display:block;line-height:1.7"></div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);margin:0 4px 4px"><input id="dyAuto" type="checkbox" style="width:auto" onchange="autoSaveDeyeForm()"> ดึงข้อมูลเองทุกครั้งที่เปิดแอป</label>
+      <div id="deyeStatus" style="font-size:.8rem;margin:6px 4px 0;white-space:pre-line"></div>
+
+      <details id="dySetup" class="dy-sec">
+        <summary>🧭 ตั้งค่าครั้งแรก / ย้ายเครื่อง<span class="dy-sub">ทำครั้งเดียว 4 ขั้น — ถ้าด้านบนขึ้น ✅ แล้ว ไม่ต้องทำ</span></summary>
+        <div class="dy-body">
+          <div class="dy-step"><span class="dy-n" id="dyTick1">1</span><div>
+            <b>บัญชี Deye</b> <span id="dyAcctState" class="dy-sub"></span>
+            <div style="margin:6px 0 12px;padding:9px 11px;border:1px dashed var(--border);border-radius:8px">
+              เคยตั้งค่าไว้แล้ว? <b>ไม่ต้องกรอกเอง</b> →
+              <button class="btn btn-sec" style="padding:3px 10px;font-size:.78rem" onclick="document.getElementById('dyCfgFile').click()">📂 เติมจากไฟล์ deye-sync.config.json</button>
+              <span class="dy-sub" style="margin-left:0;display:block">ไฟล์นี้อยู่ในโฟลเดอร์เดียวกับไฟล์แอป (สคริปต์ใช้อยู่ทุกวัน)</span>
+              <input id="dyCfgFile" type="file" accept=".json,application/json" style="display:none" onchange="loadDeyeConfigFile(this.files);this.value=''">
+            </div>
+            <div class="roi-input"><label>Data center</label>
+              <select id="dyDc" style="width:230px" onchange="autoSaveDeyeForm()"><option value="eu">EU (เอเชีย-แปซิฟิก/ไทย ใช้อันนี้)</option><option value="us">US / Americas</option><option value="india">India</option></select>
+            </div>
+            <div class="roi-input"><label>AppId</label><input id="dyAppId" type="text" style="width:230px;text-align:left" autocomplete="off" onchange="autoSaveDeyeForm()"></div>
+            <div class="dy-hint">เลขยาว ๆ ในช่อง <b>App ID</b> ที่เว็บ <a tabindex="-1" href="https://developer.deyecloud.com/app" target="_blank" rel="noopener">developer.deyecloud.com</a> → เมนู <b>Application</b> → App ของคุณ · ยังไม่มี App? <a tabindex="-1" href="#" onclick="openHowTo('howto-sync');return false">ดูวิธีสร้าง (ขั้น A)</a></div>
+            <div class="roi-input"><label>AppSecret</label><input id="dyAppSecret" type="password" style="width:230px;text-align:left" autocomplete="off" onchange="autoSaveDeyeForm()"></div>
+            <div class="dy-hint">หน้าเดียวกับ App ID ช่อง <b>App Secret</b> — กดปุ่ม copy แล้ววาง · <b>ห้ามกด Update Secret</b> (ของเดิมจะใช้ไม่ได้)</div>
+            <div class="roi-input"><label>เข้าสู่ระบบด้วย</label>
+              <select id="dyLoginType" style="width:230px" onchange="autoSaveDeyeForm()"><option value="email">Email</option><option value="username">Username</option></select>
+            </div>
+            <div class="roi-input"><label>Email / Username</label><input id="dyLogin" type="text" style="width:230px;text-align:left" autocomplete="off" onchange="autoSaveDeyeForm()"></div>
+            <div class="dy-hint">อีเมลที่ใช้ล็อกอิน<b>แอป Deye Cloud ในมือถือ</b></div>
+            <div class="roi-input"><label>Password</label><input id="dyPassword" type="password" style="width:230px;text-align:left" autocomplete="new-password" onchange="autoSaveDeyeForm()"></div>
+            <div class="dy-hint">รหัสเดียวกับแอป Deye Cloud ในมือถือ · แอปเก็บแบบเข้ารหัส จึง<b>ไม่แสดงซ้ำ</b> — ช่องว่าง = ใช้รหัสที่บันทึกไว้แล้ว</div>
+            <div class="roi-input"><label>เริ่มดึงตั้งแต่</label><input id="dyFirstDate" type="date" onchange="autoSaveDeyeForm()"></div>
+            <div class="dy-hint">วันแรกที่ติด Solar (Deye เก็บข้อมูลละเอียดย้อนหลังได้ราว 90 วัน)</div>
+            <div class="dy-hint" style="margin:0">💾 บันทึกให้เองทันทีที่กรอกเสร็จแต่ละช่อง ไม่ต้องกดปุ่มบันทึก <b id="dySaved" class="dy-ok"></b></div>
+          </div></div>
+
+          <div class="dy-step"><span class="dy-n">2</span><div>
+            <b>ดาวน์โหลดชุดสคริปต์</b><span class="dy-sub">มีไฟล์ deye-sync อยู่ในโฟลเดอร์แล้วและทำงานปกติ → ข้ามขั้นนี้</span><br>
+            <button class="btn btn-sec" style="margin:6px 0" onclick="downloadDeyeBundle()">⬇️ ดาวน์โหลด 5 ไฟล์</button><br>
+            แล้วเปิดโฟลเดอร์ <b>Downloads</b> ย้ายทั้ง 5 ไฟล์ไปไว้ <b>โฟลเดอร์เดียวกับไฟล์แอป</b>
+            <div class="dy-hint" style="margin:4px 0 0">ถ้า browser ถามว่า "อนุญาตให้ดาวน์โหลดหลายไฟล์ไหม" กด อนุญาต · ไฟล์ที่ได้: deye-sync.ps1, deye-sync.cmd, deye-sync-schedule.cmd, deye-sync-gmail.cmd, deye-sync.config.json</div>
+          </div></div>
+
+          <div class="dy-step"><span class="dy-n">3</span><div>
+            <b>รันสคริปต์ครั้งแรก</b> (ในโฟลเดอร์ที่ย้ายไฟล์ไป)<br>
+            ดับเบิลคลิก <code class="fn">deye-sync.cmd</code> → รอจนขึ้น <b>Done</b> · จากนั้นดับเบิลคลิก <code class="fn">deye-sync-schedule.cmd</code> 1 ครั้ง เพื่อให้รันเองทุกเช้า 07:00
+            <div class="dy-hint" style="margin:4px 0 0">ถ้า Windows ขึ้นเตือนสีน้ำเงิน: กด <b>More info → Run anyway</b> · ครั้งแรกใช้เวลาหลายนาที</div>
+          </div></div>
+
+          <div class="dy-step"><span class="dy-n" id="dyTick4">4</span><div>
+            <b>เชื่อมโฟลเดอร์กับแอป</b> <span class="dy-sub">ตอนนี้: <b id="dyFolderName">ยังไม่ได้เลือก</b></span><br>
+            <button class="btn btn-primary" style="margin:6px 0" onclick="pickFolderAndSync()">📁 เลือกโฟลเดอร์ deye-data</button><br>
+            เลือกโฟลเดอร์ <code class="fn">deye-data</code> (อยู่ข้างไฟล์แอป) → กด <b>อนุญาต</b> → แอปนำเข้าข้อมูลให้ทันที
+            <div class="dy-hint" style="margin:4px 0 0">เลือกโฟลเดอร์ของแอป (ที่มี deye-data อยู่ข้างใน) ก็ได้ แอปจะหา deye-data ให้เอง · อยากได้บิลค่าไฟจาก Gmail ด้วย: <a tabindex="-1" href="#" onclick="closeDeyeModal();openHowTo('howto-gmail');return false">ดูวิธีตั้ง</a></div>
+          </div></div>
         </div>
-        <div class="an-box">
-          <div class="an-ttl">การดึงข้อมูล</div>
-          <div class="roi-input"><label>Inverter SN</label><input id="dySn" type="text" style="width:230px;text-align:left" placeholder="เว้นว่าง = หาให้อัตโนมัติ"></div>
-          <div class="roi-input"><label>เริ่มดึงตั้งแต่</label><input id="dyFirstDate" type="date"></div>
+      </details>
+
+      <details class="dy-sec">
+        <summary>⚙️ ขั้นสูง<span class="dy-sub">ปกติไม่ต้องแตะ</span></summary>
+        <div class="dy-body" style="padding-top:10px">
+          <div class="roi-input"><label>Inverter SN</label><input id="dySn" type="text" style="width:230px;text-align:left" placeholder="เว้นว่าง = หาให้อัตโนมัติ" onchange="autoSaveDeyeForm()"></div>
           <div class="roi-input"><label>วิธีดึง</label>
-            <select id="dyMode" style="width:230px"><option value="api">ดึงตรงจาก Deye Cloud (แนะนำ)</option><option value="folder">อ่านจากโฟลเดอร์ (วิธีสำรอง)</option></select>
+            <select id="dyMode" style="width:300px" onchange="autoSaveDeyeForm()"><option value="folder">อ่านจากโฟลเดอร์ที่สคริปต์ดึงไว้ (แนะนำ)</option><option value="api">ดึงตรงจาก Deye Cloud (ใช้ได้เมื่อเปิดแอปผ่านเว็บ)</option></select>
           </div>
-          <div class="roi-input"><label>ดึงอัตโนมัติเมื่อเปิดแอป</label><input id="dyAuto" type="checkbox" style="width:auto"></div>
-          <div class="an-row"><span>ดึงล่าสุด</span><b id="dyLastSync">—</b></div>
+          <div class="dy-hint">เปิดแอปจากไฟล์ในเครื่อง browser จะไม่ยอมให้เรียก Deye Cloud ตรง ๆ จึงต้องใช้สคริปต์ + โฟลเดอร์</div>
+          <div class="an-row"><span>ดึงตรงจาก Deye Cloud ล่าสุด</span><b id="dyLastSync">—</b></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-            <button class="btn btn-primary" onclick="saveDeyeSettings(true)">บันทึก &amp; ทดสอบ</button>
-            <button class="btn btn-sec" onclick="saveDeyeSettings(false).then(()=>oneClickSync())">☁️ ดึงข้อมูลตอนนี้</button>
+            <button class="btn btn-sec" onclick="saveDeyeSettings(true)">ทดสอบเชื่อมต่อ Deye Cloud</button>
+            <button class="btn btn-sec" onclick="downloadDeyeScriptConfig()">⬇️ เฉพาะไฟล์ตั้งค่าสคริปต์</button>
+            <button class="btn btn-sec" onclick="downloadDeyeScript()">⬇️ เฉพาะสคริปต์</button>
+            <button class="btn btn-sec" onclick="downloadDeyeSample()" title="ใช้ส่งให้ผู้พัฒนาเมื่อชื่อข้อมูลจาก API ไม่ตรง">⬇️ ตัวอย่างข้อมูล API</button>
             <button class="btn btn-danger" onclick="clearDeyeSettings()">ล้างการเชื่อมต่อ</button>
           </div>
-          <div id="deyeStatus" style="font-size:.8rem;margin-top:10px;white-space:pre-line"></div>
         </div>
-      </div>
-      <div class="an-box" style="margin-top:12px">
-        <div class="an-ttl">🛟 วิธีสำรอง — ถ้า browser ไม่ยอมให้ไฟล์ HTML เรียก Deye Cloud โดยตรง</div>
-        <div style="font-size:.8rem;color:var(--muted);line-height:1.6">
-          ① ดาวน์โหลด <b>สคริปต์</b> และ <b>ไฟล์ตั้งค่า</b> ไปไว้ในโฟลเดอร์เดียวกับแอป (เช่น โฟลเดอร์ Solar-Insight ใน OneDrive)
-          ② ดับเบิลคลิก <b>deye-sync.cmd</b> — สคริปต์จะบันทึกไฟล์รายวันไว้ในโฟลเดอร์ <b>deye-data</b> · อยากให้รันเองทุกเช้า: ดับเบิลคลิก <b>deye-sync-schedule.cmd</b> ครั้งเดียว
-          ③ ในแอปเลือกโฟลเดอร์นั้นครั้งเดียว จากนั้นปุ่ม <b>☁️ ดึงข้อมูล</b> จะนำเข้าไฟล์ใหม่ให้อัตโนมัติ (วางไฟล์ XLSX ที่ export จาก Deye ไว้ในโฟลเดอร์นี้ก็ได้)
-          ④ (ไม่บังคับ) ให้สคริปต์ดึง<b>บิลค่าไฟ MEA จาก Gmail</b> มาให้ตรวจในแอปด้วย — ดูวิธีตั้งในหัวข้อ <a href="#" onclick="closeDeyeModal();openHowTo('howto-gmail');return false" style="color:var(--grid);font-weight:700">📧 ดึงบิลจาก Gmail</a>
-        </div>
-        <div class="an-row" style="margin-top:8px"><span>โฟลเดอร์ข้อมูล</span><b id="dyFolderName">ยังไม่ได้เลือก</b></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-          <button class="btn btn-sec" onclick="downloadDeyeScript()">⬇️ สคริปต์ deye-sync</button>
-          <button class="btn btn-sec" onclick="downloadDeyeScriptConfig()">⬇️ ไฟล์ตั้งค่าสคริปต์</button>
-          <button class="btn btn-sec" onclick="pickSyncFolder()">📁 เลือกโฟลเดอร์</button>
-          <button class="btn btn-sec" onclick="folderSync()">📁 Sync โฟลเดอร์ตอนนี้</button>
-          <button class="btn btn-sec" onclick="downloadDeyeSample()" title="ใช้ส่งให้ผู้พัฒนาเมื่อชื่อข้อมูลจาก API ไม่ตรง">⬇️ ตัวอย่างข้อมูล API</button>
-        </div>
-      </div>
-      <div class="sys-note" style="font-size:.74rem;color:var(--muted);margin-top:10px">🔒 รหัสผ่านถูกเก็บเป็น SHA-256 (ตามที่ Deye API กำหนด) ไม่เก็บรหัสจริง · AppSecret และ token เก็บเฉพาะใน browser เครื่องนี้ และ<b>ไม่</b>ถูกรวมในไฟล์ backup · ไฟล์ตั้งค่าสคริปต์มี AppSecret — เก็บไว้ในโฟลเดอร์ส่วนตัวเท่านั้น</div>
+      </details>
+      <div class="sys-note" style="font-size:.74rem;color:var(--muted);margin-top:10px">🔒 รหัสผ่านถูกเก็บเป็น SHA-256 (ตามที่ Deye API กำหนด) ไม่เก็บรหัสจริง · AppSecret เก็บเฉพาะใน browser เครื่องนี้ และ<b>ไม่</b>ถูกรวมในไฟล์ backup — ถ้าค่าหาย กด "เติมจากไฟล์" ในขั้น 1 ได้เสมอ · ไฟล์ตั้งค่าสคริปต์มี AppSecret — เก็บไว้ในโฟลเดอร์ส่วนตัวเท่านั้น</div>
     </div>
   </div>
 </div>
@@ -1861,7 +1895,7 @@ body{
 <!-- Helper script template (ดาวน์โหลดจากหน้าตั้งค่า Deye) -->
 <script type="text/plain" id="deyeSyncPs1">
 <#
-  deye-sync.ps1  -  Solar Insight helper (v2.2.21)
+  deye-sync.ps1  -  Solar Insight helper (v2.2.22)
   Pulls daily inverter data from DeyeCloud OpenAPI and saves one JSON file per day
   into the "deye-data" folder next to this script. Then click the cloud button in the app.
   Needs: deye-sync.config.json in the same folder (download it from the app: Deye Cloud settings).
@@ -2535,7 +2569,7 @@ Write-RunStatus $true ('Done: ' + $saved + ' day(s) saved')
 
 <script>
 // เลขเวอร์ชันของแอป — แสดงที่มุมขวาบน · tools/check.js ตรวจให้ตรงกับบรรทัด console.log ด้านบนและหัวไฟล์ deye-sync.ps1
-const APP_VERSION='2.2.21'
+const APP_VERSION='2.2.22'
 
 // ── Sensor colors (hex — CSS vars don't work in Canvas) ──────────────────────
 const CLR={solar:'#4ade80',load:'#fb923c',batt:'#818cf8',grid:'#38bdf8',soc:'#c084fc',
@@ -6910,13 +6944,112 @@ async function openDeyeModal(){
   set('dyDc',deyeCfg.dc||'eu');set('dyAppId',deyeCfg.appId);set('dyAppSecret',deyeCfg.appSecret)
   set('dyLoginType',deyeCfg.loginType||'email');set('dyLogin',deyeCfg.login);set('dyPassword','')
   set('dySn',deyeCfg.deviceSn);set('dyFirstDate',deyeCfg.firstDate||CFG.startDate);set('dyAuto',deyeCfg.autoSync)
-  set('dyMode',deyeCfg.mode||'api')
+  set('dyMode',deyeCfg.mode||defaultDeyeMode())
   const pw=document.getElementById('dyPassword');if(pw)pw.placeholder=deyeCfg.pwHash?'•••••• (บันทึกไว้แล้ว — เว้นว่างถ้าไม่เปลี่ยน)':'รหัสผ่าน Deye Cloud'
-  const h=await settingsGet('syncFolder').catch(()=>null)
-  const fEl=document.getElementById('dyFolderName');if(fEl)fEl.textContent=h&&h.name?h.name:'ยังไม่ได้เลือก'
   const last=document.getElementById('dyLastSync');if(last)last.textContent=deyeCfg.lastSync?new Date(deyeCfg.lastSync).toLocaleString('th-TH'):'—'
   setSyncStatus('')
+  const st=await renderDeyeStatus()
+  // ยังไม่ได้เชื่อมโฟลเดอร์ → กางขั้นตอนตั้งค่าให้เลย · พร้อมแล้ว → พับไว้ ไม่ให้ดูเหมือนยังมีงานค้าง
+  const setup=document.getElementById('dySetup');if(setup)setup.open=!st.ready
   document.getElementById('deyeModal').style.display='flex'
+}
+// เปิดแอปจากไฟล์ในเครื่อง (file://) browser บล็อกการเรียก Deye Cloud ตรง ๆ เสมอ → ค่าเริ่มต้นต้องเป็น "โฟลเดอร์"
+function defaultDeyeMode(){return typeof location!=='undefined'&&/^https?:$/.test(location.protocol||'')&&!/^(localhost|127\.)/.test(location.hostname||'')?'api':'folder'}
+// สถานะการตั้งค่า — ใช้ทั้งกล่องสถานะบนสุดและเครื่องหมาย ✓ ของแต่ละขั้น
+async function deyeSetupState(){
+  const h=await settingsGet('syncFolder').catch(()=>null)
+  const info=(await settingsGet('syncFolderInfo').catch(()=>null))||{}
+  const lastImport=await settingsGet('syncFolderLast').catch(()=>null)
+  const folder=h&&h.name?h.name:null
+  const account=deyeConfigured()
+  const direct=account&&(deyeCfg.mode||defaultDeyeMode())==='api'&&defaultDeyeMode()==='api'
+  let stale=null
+  if(info.lastRun){const t=new Date(String(info.lastRun).replace(' ','T')).getTime();if(Number.isFinite(t))stale=Math.max(0,Math.floor((Date.now()-t)/86400000))}
+  return {ready:!!folder||direct,folder,account,direct,scriptLastRun:info.lastRun||null,scriptStaleDays:stale,lastImport:lastImport||null}
+}
+async function renderDeyeStatus(){
+  const st=await deyeSetupState()
+  const box=document.getElementById('dyStatusBox')
+  const when=iso=>{try{return new Date(iso).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})}catch(e){return iso}}
+  if(box){
+    if(st.folder){
+      const stale=st.scriptStaleDays!=null&&st.scriptStaleDays>=3
+      box.innerHTML=`<div style="font-size:1rem" class="dy-ok">✅ พร้อมใช้งาน — ไม่ต้องตั้งค่าอะไรเพิ่ม</div>
+        <div>📁 โฟลเดอร์ข้อมูล: <b>${esc(st.folder)}</b>${st.lastImport&&st.lastImport.at?` · ดึงเข้าแอปล่าสุด <b>${esc(when(st.lastImport.at))}</b>`:''}</div>
+        <div>${st.scriptLastRun?(stale?`<span class="dy-warn">⚠️ สคริปต์ไม่ได้รันมา ${st.scriptStaleDays} วัน</span> (ล่าสุด ${esc(st.scriptLastRun)}) — ดับเบิลคลิก <b>deye-sync.cmd</b> แล้ว <b>deye-sync-schedule.cmd</b>`:`🕖 สคริปต์รันล่าสุด: <b>${esc(st.scriptLastRun)}</b> (รันเองทุกเช้า 07:00)`):'🕖 ยังไม่เห็นผลการรันของสคริปต์ — กด ดึงข้อมูลตอนนี้ 1 ครั้ง'}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button class="btn btn-primary" onclick="oneClickSync()">☁️ ดึงข้อมูลตอนนี้</button>
+          <button class="btn btn-sec" onclick="pickFolderAndSync()">📁 เปลี่ยนโฟลเดอร์</button>
+        </div>`
+    }else if(st.direct){
+      box.innerHTML=`<div style="font-size:1rem" class="dy-ok">✅ พร้อมใช้งาน — ดึงตรงจาก Deye Cloud</div>
+        <div style="margin-top:8px"><button class="btn btn-primary" onclick="oneClickSync()">☁️ ดึงข้อมูลตอนนี้</button></div>`
+    }else{
+      box.innerHTML=`<div style="font-size:1rem" class="dy-warn">⚠️ ยังไม่ได้เชื่อมโฟลเดอร์ข้อมูล — เหลือทำ 1 อย่าง</div>
+        <div>• <b>มีโฟลเดอร์ deye-data อยู่แล้ว</b> (เคยติดตั้งสคริปต์ / สคริปต์รันทุกเช้าอยู่): กดปุ่มนี้ ขั้นเดียวจบ ไม่ต้องกรอกอะไร</div>
+        <div style="margin:6px 0"><button class="btn btn-primary" onclick="pickFolderAndSync()">📁 เลือกโฟลเดอร์ deye-data</button></div>
+        <div>• <b>ยังไม่เคยติดตั้ง</b>: ทำ 4 ขั้นในหัวข้อ "ตั้งค่าครั้งแรก" ด้านล่าง</div>`
+    }
+  }
+  const fEl=document.getElementById('dyFolderName');if(fEl)fEl.textContent=st.folder||'ยังไม่ได้เลือก'
+  const tick=(id,done,n)=>{const el=document.getElementById(id);if(el){el.textContent=done?'✓':n;if(el.classList)el.classList.toggle('done',!!done)}}
+  tick('dyTick1',st.account,'1');tick('dyTick4',!!st.folder,'4')
+  const ac=document.getElementById('dyAcctState');if(ac)ac.textContent=st.account?'✓ บันทึกครบแล้ว':'ยังไม่ครบ (ต้องมี AppId, AppSecret, Email, Password)'
+  return st
+}
+// v2.2.22: บันทึกทันทีเมื่อแก้แต่ละช่อง — เดิมต้องกด "บันทึก & ทดสอบ" ถ้าปิดหน้าต่างเลยค่าที่กรอกหายหมด
+async function autoSaveDeyeForm(){
+  await readDeyeForm()
+  await saveDeyeCfg();updateSyncButton()
+  const pw=document.getElementById('dyPassword');if(pw&&pw.value){pw.value='';pw.placeholder='•••••• (บันทึกไว้แล้ว — เว้นว่างถ้าไม่เปลี่ยน)'}
+  const el=document.getElementById('dySaved');if(el){el.textContent='✓ บันทึกแล้ว';setTimeout(()=>{el.textContent=''},2500)}
+  await renderDeyeStatus()
+}
+// เติมฟอร์มจากไฟล์ deye-sync.config.json ที่สคริปต์ใช้อยู่ — ไม่ต้องจำว่าแต่ละช่องเอามาจากไหน
+// (ค่าพวกนี้ไม่อยู่ในไฟล์ backup โดยตั้งใจ เพราะมี AppSecret · ข้อมูลล็อกอิน Gmail ในไฟล์ไม่ถูกนำเข้ามาใน browser)
+async function loadDeyeConfigFile(files){
+  const f=files&&files[0];if(!f)return
+  try{
+    let j=null
+    try{j=JSON.parse((await f.text()).replace(/^\ufeff/,''))}catch(e){}
+    if(!j||typeof j!=='object'||!j.appId||!(j.login||j.appSecret))throw new Error('ไฟล์นี้ไม่ใช่ไฟล์ตั้งค่าของสคริปต์ (ต้องเป็น deye-sync.config.json ที่อยู่ข้างไฟล์แอป)')
+    await loadDeyeCfg()
+    deyeCfg.dc=j.dc||deyeCfg.dc||'eu'
+    deyeCfg.appId=String(j.appId)
+    if(j.appSecret)deyeCfg.appSecret=String(j.appSecret)
+    if(j.login){deyeCfg.login=String(j.login);deyeCfg.loginType=j.loginType||(/@/.test(j.login)?'email':'username')}
+    if(j.passwordSha256)deyeCfg.pwHash=String(j.passwordSha256).toLowerCase()
+    if(j.deviceSn)deyeCfg.deviceSn=String(j.deviceSn)
+    if(/^\d{4}-\d{2}-\d{2}$/.test(j.startDate||''))deyeCfg.firstDate=j.startDate
+    deyeCfg.token=null;deyeCfg.tokenExp=0
+    await saveDeyeCfg()
+    await openDeyeModal()
+    const setup=document.getElementById('dySetup');if(setup)setup.open=true
+    setSyncStatus('✅ เติมค่าจากไฟล์ตั้งค่าแล้ว — ไม่ต้องกรอกเอง')
+  }catch(e){alert('อ่านไฟล์ตั้งค่าไม่สำเร็จ: '+e.message)}
+}
+// ขั้น 2: ดาวน์โหลดครบชุดในปุ่มเดียว (สคริปต์ 4 ไฟล์ + ไฟล์ตั้งค่า)
+async function downloadDeyeBundle(){
+  await readDeyeForm();await saveDeyeCfg()
+  if(!deyeConfigured()){alert('กรอกขั้น 1 ให้ครบก่อน (AppId, AppSecret, Email, Password)\nหรือกด "เติมจากไฟล์ deye-sync.config.json" ถ้าเคยตั้งค่าไว้แล้ว');return}
+  await downloadDeyeScript()
+  setTimeout(()=>downloadDeyeScriptConfig(),1700)
+}
+// ผู้ใช้เลือกโฟลเดอร์ของแอป (ที่มี deye-data อยู่ข้างใน) แทน deye-data เอง → ใช้ deye-data ให้
+// ไม่งั้นแอปจะหาไฟล์สถานะของสคริปต์ไม่เจอ และ backup อัตโนมัติจะไปอยู่ผิดที่
+async function resolveDataFolder(h){
+  try{
+    if(!h||String(h.name).toLowerCase()==='deye-data')return h
+    for await(const [name,entry] of h.entries())if(entry.kind==='file'&&(/^deye_\d{4}-\d{2}-\d{2}\.json$/.test(name)||name==='_folder.txt'))return h
+    return await h.getDirectoryHandle('deye-data')
+  }catch(e){return h}
+}
+// ปุ่ม "เลือกโฟลเดอร์": เลือกเสร็จ นำเข้าข้อมูลต่อทันที ไม่ต้องกดอีกปุ่ม
+async function pickFolderAndSync(){
+  const h=await pickSyncFolder();if(!h)return
+  await renderDeyeStatus()
+  await folderSync({handle:h})
+  await renderDeyeStatus()
 }
 function closeDeyeModal(){document.getElementById('deyeModal').style.display='none'}
 async function readDeyeForm(){
@@ -6935,7 +7068,7 @@ async function readDeyeForm(){
 }
 async function saveDeyeSettings(test=true){
   await readDeyeForm()
-  await saveDeyeCfg();updateSyncButton()
+  await saveDeyeCfg();updateSyncButton();await renderDeyeStatus()
   if(!test){setSyncStatus('บันทึกแล้ว');return}
   if(deyeCfg.mode==='folder'){setSyncStatus('บันทึกแล้ว (โหมดโฟลเดอร์)');return}
   if(!deyeConfigured()){setSyncStatus('กรอก AppId, AppSecret, Email/Username และ Password ให้ครบ',true);return}
@@ -6979,7 +7112,7 @@ async function pickSyncFolder(){
   if(!window.showDirectoryPicker){alert('browser นี้ไม่รองรับการเลือกโฟลเดอร์ — ใช้ Microsoft Edge หรือ Google Chrome');return null}
   if(!hasStore('settings')){alert('ต้องใช้ IndexedDB จึงจะจำโฟลเดอร์ได้ (ตอนนี้ฐานข้อมูลอยู่ในโหมดสำรอง)');return null}
   try{
-    const h=await window.showDirectoryPicker({id:'solarInsightData',mode:'read'})
+    const h=await resolveDataFolder(await window.showDirectoryPicker({id:'solarInsightData',mode:'read'}))
     await settingsPut('syncFolder',h)
     const fEl=document.getElementById('dyFolderName');if(fEl)fEl.textContent=h.name
     return h
@@ -7065,6 +7198,7 @@ async function folderSync({silent=false,auto=false,handle=null}={}){
       }catch(e){errs.push(f.name+': '+e.message)}
     }
     await settingsPut('syncFolderSeen',seen)
+    await settingsPut('syncFolderLast',{at:new Date().toISOString(),cnt,files:files.length}).catch(()=>{})
     if(cnt)await refresh()
     const nb=bills.length?await queueFolderBills(bills,seen,errs):{queued:0,attached:0}
     const msg=(cnt?`อัปเดตแล้ว ${cnt} วัน`:'ไม่มีข้อมูลวันใหม่')+(nb.queued?` · บิลใหม่ ${nb.queued} ใบ (รอตรวจ)`:'')

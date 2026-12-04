@@ -47,7 +47,7 @@ app.html
 │   ├── system settings modal (tariffs incl. tiers, tax rate, ROI rates, backups)
 │   ├── bill history modal (draft editing, 📄 import, 📎 stored files)
 │   ├── bill review modal (parsed values from PDF/OCR)
-│   ├── Deye Cloud modal (credentials, mode, folder, script downloads)
+│   ├── Sync settings modal (status box, 4-step first-time setup, advanced)
 │   ├── file manager modal
 │   ├── first-run welcome modal
 │   └── <script type="text/plain" id="deyeSyncPs1"> — PowerShell helper template
@@ -198,6 +198,7 @@ Date strings must be parsed with `toDate()` (local time). Do not use `new Date('
 | `syncFolder` | `FileSystemDirectoryHandle` of the picked `deye-data` folder |
 | `syncFolderSeen` | `{ relativePath: 'size:lastModified' }` already-imported files (bill PDFs: marked when saved or skipped one by one — `markBillSeen`) |
 | `ui:welcomeDismissed`, `ui:welcomeHide` | Welcome modal flags |
+| `syncFolderInfo`, `syncFolderLast` | `{ path, lastRun }` from the script's `_folder.txt`; `{ at, cnt, files }` of the last `folderSync` — both feed the status box of the settings modal |
 | `autoBackup` | `{ at, file, days, size }` last automatic backup written to `deye-data/_backup` |
 | `manualBackup` | `{ at, days }` last "Backup ทั้งหมด" download |
 | `summaryQueued` | `{ 'YYYY-MM': isoTime }` bill months whose monthly e-mail was already queued automatically (`autoQueueSummaryOnce`) |
@@ -358,6 +359,16 @@ Observed API behaviour (keep these workarounds):
   - Processed mails: `deye-data/bills/_fetched.txt` (`UIDVALIDITY:UID` per line).
 - Uses `InvariantCulture` for dates (Thai Windows uses the Buddhist calendar).
 - Edit `deye-sync.ps1` only, then run `node tools/embed-ps1.js` (or `release.cmd`), which copies it into the embedded template `#deyeSyncPs1` in `app.html`. `tools/check.js` fails when the two differ. Keep the script plain ASCII (Windows PowerShell 5.1).
+
+### Sync settings modal (v2.2.22)
+
+`openDeyeModal` → `renderDeyeStatus` → `deyeSetupState()` = `{ ready, folder, account, direct, scriptLastRun, scriptStaleDays, lastImport }`. The status box at the top is the whole UI for a set-up user ("ready — nothing to do" + sync button); the 4-step first-time setup (`<details id="dySetup">`) opens by itself only when no folder is connected. Rules:
+
+- Every field has `onchange="autoSaveDeyeForm()"` (read form → `saveDeyeCfg`). There is no Save button; the password box is cleared after hashing and an empty box keeps the stored hash.
+- `loadDeyeConfigFile(files)` fills `deyeCfg` from the script's `deye-sync.config.json` (BOM tolerated; Gmail keys are never copied into the browser). This is the recovery path for `deyeCfg`, which is deliberately not in backups.
+- `defaultDeyeMode()` is `folder` unless the app is served over http(s) from a non-local host: from `file://` the browser blocks direct DeyeCloud calls, so "direct" must not be offered as the recommended way.
+- `pickSyncFolder` → `resolveDataFolder(h)`: if the user picks the app folder, its `deye-data` sub-folder is used. `pickFolderAndSync` (the button) runs `folderSync` right after picking.
+- Element ids `dyDc dyAppId dyAppSecret dyLoginType dyLogin dyPassword dySn dyFirstDate dyMode dyAuto` must all exist in the DOM at all times: `readDeyeForm` reads every one and a missing checkbox would be saved as `false`.
 
 ### Folder sync (`folderSync`)
 

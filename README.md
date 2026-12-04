@@ -11,6 +11,11 @@ Deye Solar Insight เป็น dashboard สำหรับวิเครา�
 
 ## มีอะไรใหม่ใน v2.2
 
+- **⚙ v2.2.22 — หน้าตั้งค่าดึงข้อมูลแบบใหม่ (ง่ายขึ้น)**
+  - บนสุดบอกตรง ๆ ว่า **✅ พร้อมใช้งาน — ไม่ต้องตั้งค่าอะไรเพิ่ม** หรือ **⚠️ เหลือทำ 1 อย่าง** พร้อมปุ่มของสิ่งนั้น
+  - ทุกช่อง**บันทึกเองทันที**ที่กรอกเสร็จ (เดิมต้องกดปุ่มบันทึก ปิดหน้าต่างแล้วค่าหาย) · ใต้แต่ละช่องบอกว่าเอาค่ามาจากไหน
+  - ปุ่ม **📂 เติมจากไฟล์ deye-sync.config.json** — เคยตั้งค่าแล้วไม่ต้องกรอกใหม่ · ปุ่มเดียวดาวน์โหลดชุดสคริปต์ครบ 5 ไฟล์
+  - เลือกโฟลเดอร์แล้วแอปนำเข้าข้อมูลต่อทันที · เลือกโฟลเดอร์ของแอปแทน `deye-data` ก็ได้ แอปหาให้เอง
 - **🛟 v2.2.21 — กันข้อมูลหาย + ดูแลง่ายขึ้น** (ตัวเลขเดิมไม่เปลี่ยน: ตรวจเทียบกับข้อมูลจริง 239 วันแล้วเท่าเดิมทุกค่า)
   - **Backup อัตโนมัติ** ทุก 7 วันลง `deye-data/_backup` ตอนกด ☁️ ดึงข้อมูล (เก็บ 3 ไฟล์ล่าสุด) · มุมขวาบนแสดงเลขเวอร์ชันและอายุของ backup ล่าสุด
   - Import backup ไม่ลบบิลที่กรอกหลังวันที่ทำ backup · backup เก็บค่า Ft อัตโนมัติและตำแหน่ง/มุมแผงด้วย
@@ -75,15 +80,15 @@ Deye Solar Insight เป็น dashboard สำหรับวิเครา�
 
 **ขั้น B — ตั้งค่าในแอป**
 
-6. กดปุ่ม `⚙` ข้างปุ่ม `☁️ ดึงข้อมูล` → Data center = `EU` → ใส่ AppId, AppSecret, Email, Password
-7. วิธีดึง = `อ่านจากโฟลเดอร์ (วิธีสำรอง)` และติ๊ก `ดึงอัตโนมัติเมื่อเปิดแอป` → `บันทึก & ทดสอบ`
-8. กด `⬇️ ไฟล์ตั้งค่าสคริปต์` แล้ววาง `deye-sync.config.json` ไว้โฟลเดอร์เดียวกับ `deye-sync.ps1`, `deye-sync.cmd`, `deye-sync-schedule.cmd` (ไม่มีสคริปต์? กด `⬇️ สคริปต์ deye-sync`)
+6. กดปุ่ม `⚙` ข้างปุ่ม `☁️ ดึงข้อมูล` → หัวข้อ `🧭 ตั้งค่าครั้งแรก`
+7. **ขั้น 1** ใส่ AppId, AppSecret, Email, Password — บันทึกเองทันที (เคยตั้งค่าแล้ว: กด `📂 เติมจากไฟล์ deye-sync.config.json`)
+8. **ขั้น 2** กด `⬇️ ดาวน์โหลด 5 ไฟล์` แล้วย้ายทั้ง 5 ไฟล์จาก Downloads ไปไว้โฟลเดอร์เดียวกับแอป
 
 **ขั้น C — ดึงครั้งแรกและตั้งเวลา**
 
 9. ดับเบิลคลิก `deye-sync.cmd` (ถ้าถาม Email/Password ให้พิมพ์ · ถ้า Windows เตือนให้กด More info → Run anyway) รอจนขึ้น `Done`
 10. ดับเบิลคลิก `deye-sync-schedule.cmd` 1 ครั้ง → รันเองทุกวัน 07:00 (ถ้าปิดเครื่องอยู่ จะรันหลังเปิดเครื่อง)
-11. ในแอป `⚙` → `📁 เลือกโฟลเดอร์` → เลือก `deye-data` → `📁 Sync โฟลเดอร์ตอนนี้`
+11. **ขั้น 4** ในแอป กด `📁 เลือกโฟลเดอร์ deye-data` → เลือก `deye-data` → อนุญาต — แอปนำเข้าให้ทันที และหน้า `⚙` ขึ้น `✅ พร้อมใช้งาน`
 
 **ใช้ประจำวัน:** เปิดแอป ข้อมูลเข้าเอง · ถ้าแอปขอสิทธิ์อ่านโฟลเดอร์ ให้กด `☁️ ดึงข้อมูล` แล้วอนุญาต · ถ้าสคริปต์รอบเช้าล้มเหลว แอปจะเตือนตอน sync (อ่านจาก `deye-data/_status.json`)
 
@@ -262,6 +267,7 @@ The app is built and tested primarily around Deye hybrid inverters. Other brands
 - Same-day imports now **merge** instead of overwrite; one bad file no longer stops a batch.
 - Better ROI: tiered no-solar baseline, real tax refund (deduction × marginal rate), separate discount / tariff-escalation / panel-degradation rates, last ≤365 full days.
 - Logic fixes: yearly heatmap, zero-value inputs, coverage-aware bill calibration, no-recharge (cloudy) battery days, double-counted service fee, simulation column misuse.
+- **v2.2.22 settings window redesign:** status first ("ready — nothing to set up" or the one thing left to do), every field saves on change, per-field hints on where each value comes from, one-click fill from an existing `deye-sync.config.json`, one button downloads the 5 script files, picking the folder imports immediately and accepts the app folder as well as `deye-data`.
 - **v2.2.21 data-safety + maintainability release** (no calculated number changes on the reference data set: 239 days compared before/after): weekly automatic backup into `deye-data/_backup` (3 newest kept), version and backup age in the header, restore keeps bills entered after the backup, backups now carry Ft-auto and PV site; a re-download missing a measure-point group no longer wipes that column for the day; failed IndexedDB saves are retried on the next sync; deleting a day lets the folder re-import it; problem heatmaps no longer depend on the last day viewed; end-of-cycle projection ignores the unfinished day; monthly e-mail queued once per bill month; pre-TOU billed cycles with meter > inverter now sum to the bill; provisional 2027 off-peak holidays (flagged until MEA publishes); `deye-sync` re-downloads half-day files, e-mails after 2 failed scheduled runs, has `-Plan`; the app warns when the script has not run for 3 days. Maintainers: `release.cmd` = checks (`tools/check.js`) + before/after comparison on real data + install.
 - **v2.2.20 correctness + data-safety release:** Year tab purchase cards no longer show 0 kWh; billed cycles with partial days now add up to the real bill; negative hidden-load W is clamped to 0; per-cycle Ft for history; tiered pre-TOU rate; incomplete days (e.g. today) detected automatically; night-battery alert uses 22:00–06:00; IndexedDB writes wait for commit and failures are shown; backup restore validates the whole file first; folder bills no longer erase stored kWh and unreviewed bills come back; EFC uses nominal capacity; PR labelled as DC; SRI on CDN scripts, no SheetJS 0.18.5 fallback, pdf.js `isEvalSupported:false`; `deye-sync` writes `_status.json`, confirms "no data" days twice, keeps fetching after an empty measure-point group.
 
