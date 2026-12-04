@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script>console.log("New Version 2.2.22");</script>
+<script>console.log("New Version 2.2.23");</script>
 <!-- SheetJS 0.20.3 + Chart.js 4.4.0 — integrity (SRI) กันไฟล์บน CDN ถูกแก้ · v2.2.20 เลิก fallback ไป xlsx 0.18.5 (มีช่องโหว่) -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous"></script>
@@ -1895,7 +1895,7 @@ body{
 <!-- Helper script template (ดาวน์โหลดจากหน้าตั้งค่า Deye) -->
 <script type="text/plain" id="deyeSyncPs1">
 <#
-  deye-sync.ps1  -  Solar Insight helper (v2.2.22)
+  deye-sync.ps1  -  Solar Insight helper (v2.2.23)
   Pulls daily inverter data from DeyeCloud OpenAPI and saves one JSON file per day
   into the "deye-data" folder next to this script. Then click the cloud button in the app.
   Needs: deye-sync.config.json in the same folder (download it from the app: Deye Cloud settings).
@@ -2569,7 +2569,7 @@ Write-RunStatus $true ('Done: ' + $saved + ' day(s) saved')
 
 <script>
 // เลขเวอร์ชันของแอป — แสดงที่มุมขวาบน · tools/check.js ตรวจให้ตรงกับบรรทัด console.log ด้านบนและหัวไฟล์ deye-sync.ps1
-const APP_VERSION='2.2.22'
+const APP_VERSION='2.2.23'
 
 // ── Sensor colors (hex — CSS vars don't work in Canvas) ──────────────────────
 const CLR={solar:'#4ade80',load:'#fb923c',batt:'#818cf8',grid:'#38bdf8',soc:'#c084fc',
@@ -7222,7 +7222,7 @@ async function folderSync({silent=false,auto=false,handle=null}={}){
 
 // บิล PDF จากโฟลเดอร์ deye-data\bills (สคริปต์ดึงจาก Gmail) → อ่านค่า → เข้าคิวให้ตรวจก่อนบันทึก
 // บิลที่ตรงกับบิลเดิม (เดือนเดียวกัน ยอดเท่ากัน) → แค่แนบไฟล์ ไม่ถามซ้ำ
-const BILL_SEEN_VER='#v4'   // เปลี่ยนเมื่อปรับตัวอ่านบิล → บิลในโฟลเดอร์จะถูกอ่านใหม่ 1 ครั้ง
+const BILL_SEEN_VER='#v5'   // เปลี่ยนเมื่อปรับตัวอ่านบิล → บิลในโฟลเดอร์จะถูกอ่านใหม่ 1 ครั้ง
 async function queueFolderBills(bills,seen,errs){
   await loadBillFileIndex()
   const read=[]
@@ -7256,6 +7256,7 @@ async function queueFolderBills(bills,seen,errs){
         if(touFull&&!normFull)want.normalKwh=undefined
         else if(normFull&&!touFull){want.onPeakKwh=undefined;want.offPeakKwh=undefined}
         if(p.ft!=null)want.ft=p.ft
+        ;['sellKwh','sellAmt','sellWht'].forEach(k=>{if(p[k]!=null&&isFinite(+p[k]))want[k]=+p[k]})
         let changed=false
         for(const [fk,fv] of Object.entries(want)){
           const cur=ex[fk]==null||ex[fk]===''?undefined:+ex[fk]
@@ -7367,6 +7368,37 @@ function parseBillText(raw){
   const out={found:[]}
   const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
   const num=s=>parseFloat(String(s).replace(/,/g,''))
+  // หนังสือรับรองการหักภาษี ณ ที่จ่าย (แนบมากับบิลเดือนที่ขายไฟได้) — ไม่ใช่บิล · pdf.js อ่านสระอาในไฟล์นี้ไม่ออก จึงจับจากคำที่ยังอ่านได้
+  if(/50\s*ทวิ/.test(text)&&/ภ\s*\.\s*ง\s*\.\s*ด/.test(text)){out.kind='receipt-other';return out}
+  // v2.2.23: ใบแจ้งค่าไฟ MEA แบบ "ซื้อ/ขายไฟฟ้า" (ผู้ใช้ไฟที่ลงทะเบียนขายไฟจาก Solar) — หน้าตาต่างจากใบแจ้งปกติ:
+  //   ไม่มีคำว่า "ใบแจ้งค่าไฟฟ้า" แต่มีชื่อแผนก "…จัดเตรียมใบเสร็จรับเงิน" ท้ายกระดาษ → เดิมถูกมองเป็นใบเสร็จแล้วข้ามทั้งใบ
+  //   หน่วยซื้ออยู่ในบรรทัดก่อน "( หน่วยเข้า )" เช่น "0 226 - On : 27 / Off : 199" · หน่วยขายอยู่ก่อน "( หน่วยออก )" เช่น "0 74 - 74"
+  //   ยอดบิล = "รวมค่าไฟฟ้าเดือนปัจจุบัน" (ค่าซื้อไฟเดือนนี้รวม VAT) — ไม่ใช่ "ยอดรวมค่าซื้อไฟฟ้า" (รวมยอดค้างชำระเดือนก่อน) และไม่ใช่ยอดหลังหักกลบค่าขายไฟ
+  if(/รายการซื้อไฟฟ้าจาก\s*กฟน/.test(text)&&/หน่วยเข้า/.test(text)){
+    out.kind='bill-netting'
+    const before=re=>{const i=lines.findIndex(l=>re.test(l));return i>0?lines[i-1]:''}
+    const mm=text.match(/ประจำเดือน\s*:?\s*(\d{1,2})\s*\/\s*(25\d{2}|20\d{2}|\d{2})(?!\d)/)
+    if(mm&&+mm[1]>=1&&+mm[1]<=12&&yearFromToken(mm[2])){out.y=yearFromToken(mm[2]);out.m=+mm[1];out.found.push('เดือนบิล')}
+    const inv=text.match(/ใบแจ้งเลขที่\s*(\d{8,13})/);if(inv)out.invoiceNo=inv[1]
+    const units=l=>{   // คืน {on,off} หรือ {n} จากบรรทัดหน่วย
+      const t=l.match(/On\s*:\s*([\d,]+(?:\.\d+)?)\s*\/\s*Off\s*:\s*([\d,]+(?:\.\d+)?)/i)
+      if(t)return {on:num(t[1]),off:num(t[2])}
+      const a=lineNumbers(l.replace(/\s-\s/g,' ')).filter(x=>x.v>=0)
+      return a.length?{n:a[a.length-1].v}:null
+    }
+    const buy=units(before(/^\(\s*หน่วยเข้า\s*\)/))
+    if(buy&&buy.on!=null){out.onPeakKwh=buy.on;out.offPeakKwh=buy.off;out.found.push('On-Peak','Off-Peak')}
+    else if(buy&&buy.n!=null){out.normalKwh=buy.n;out.found.push('หน่วยไฟ')}
+    const sell=units(before(/^\(\s*หน่วยออก\s*\)/))
+    if(sell)out.sellKwh=sell.on!=null?+(sell.on+sell.off).toFixed(2):sell.n
+    const ft=text.match(/\(\s*Ft\s*\)\s*(-?\d+\.\d{2,})\s*บาท/i);if(ft){out.ft=+ft[1];out.found.push('Ft')}
+    const money=re=>{const m=text.match(re);return m?num(m[1]):null}
+    const cost=money(/รวมค่าไฟฟ้าเดือนปัจจุบัน\s+([\d,]+\.\d{2})/)
+    if(cost!=null){out.cost=cost;out.found.push('ยอดเงิน')}
+    const sa=money(/รวมค่าไฟฟ้าก่อนภาษี(?!มูลค่าเพิ่ม)\s+([\d,]+\.\d{2})/);if(sa!=null)out.sellAmt=sa          // ค่าขายไฟก่อนหักภาษี ณ ที่จ่าย
+    const sw=money(/หักภาษี\s*ณ\s*ที่จ่าย\s*\d+(?:\.\d+)?\s*%\s*-?\s*([\d,]+\.\d{2})/);if(sw!=null)out.sellWht=sw
+    return out
+  }
   // ใบเสร็จรับเงิน MEA (ส่งมาทางอีเมลหลังตัดบัตร) — ข้อมูลซ้ำกับใบแจ้งค่าไฟ
   // แถว: วันที่จด เลขที่ใบแจ้ง หน่วย ค่าไฟ VAT จำนวนเงิน [วันปรับ เบี้ยปรับ] Ft
   if(/ใบเสร็จรับเงิน|Receipt\s*\/\s*Tax\s*Invoice/i.test(text)&&!/ใบแจ้งค่าไฟฟ้า|Electricity\s*Bills?/i.test(text)){
@@ -7476,7 +7508,7 @@ async function readBillFile(file){
     text=t;method='PDF text'
     const p=parseBillText(text)
     // PDF ภาษาไทยบางไฟล์ฝังฟอนต์แบบอ่าน text ไม่ได้ → render หน้าแรกแล้ว OCR แทน
-    if(p.found.length<2){
+    if(p.found.length<2&&!p.kind){
       setBillStatus('PDF นี้อ่านเป็นข้อความไม่ได้ — กำลัง OCR หน้าแรก...')
       try{text=await ocrSource(await pdfPageToCanvas(pdf,1));method='PDF → OCR'}catch(e){console.warn(e)}
     }
@@ -7618,6 +7650,8 @@ async function confirmBillReview(){
   const b={...base,y,m}
   delete b.kwh;delete b.serviceFee
   Object.entries(fields).forEach(([k,v])=>{if(v===undefined||(typeof v==='number'&&isNaN(v)))delete b[k];else b[k]=v})
+  // ค่าขายไฟจากบิลแบบซื้อ/ขาย (อ่านจากไฟล์ ไม่มีช่องให้แก้) — เก็บไว้กับบิลเดือนนั้น
+  if(r.mode!=='edit'&&r.parsed)['sellKwh','sellAmt','sellWht'].forEach(k=>{if(r.parsed[k]!=null&&isFinite(+r.parsed[k]))b[k]=+r.parsed[k];else delete b[k]})
   actualBills.push(b)
   actualBills.sort((a,c)=>c.y!==a.y?c.y-a.y:c.m-a.m)
   if(origKey&&origKey!==key&&billFileIndex.includes(origKey)){
@@ -7865,9 +7899,11 @@ async function openHistModal(){
 function closeHistModal(){document.getElementById('histModal').style.display='none'}
 function billKwhText(b){
   const n=v=>v!=null&&v!==''&&isFinite(+v)
+  // บิลแบบซื้อ/ขายไฟ: แสดงหน่วยที่ขายให้ กฟน. ต่อท้าย (ยอดบิลในแอป = ค่าซื้อไฟของเดือนนั้น ยังไม่หักค่าขาย)
+  const sold=n(b.sellKwh)&&+b.sellKwh>0?` <span class="bill-tou" title="ขายไฟให้ กฟน. ${fn(+b.sellKwh,0)} kWh${n(b.sellAmt)?' = ฿'+fn(+b.sellAmt,2):''}${n(b.sellWht)?' (หักภาษี ณ ที่จ่าย ฿'+fn(+b.sellWht,2)+')':''}">· ขาย <b>${fn(+b.sellKwh,0)}</b></span>`:''
   if(n(b.onPeakKwh)||n(b.offPeakKwh)){
     const on=+b.onPeakKwh||0,off=+b.offPeakKwh||0
-    return `<span class="bill-type tou">TOU</span> On <b>${fn(on,0)}</b> · Off <b>${fn(off,0)}</b> <span class="bill-tou">(รวม ${fn(on+off,0)})</span>`
+    return `<span class="bill-type tou">TOU</span> On <b>${fn(on,0)}</b> · Off <b>${fn(off,0)}</b> <span class="bill-tou">(รวม ${fn(on+off,0)})</span>${sold}`
   }
   if(n(b.normalKwh))return `<span class="bill-type">ปกติ</span> <b>${fn(+b.normalKwh,0)}</b>`
   return '<span class="bill-miss">⚠️ ไม่มี</span>'

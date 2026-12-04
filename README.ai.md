@@ -190,7 +190,7 @@ Date strings must be parsed with `toDate()` (local time). Do not use `new Date('
 | `systemInfo` | System settings from the system modal |
 | `tariff` | Raw tariff form values (`tariffFormValues()`) — not `getP()`, so a manual Ft survives turning Ft-auto off |
 | `histBills` | Pre-solar baseline bills `[{ m, kwh, cost }]` |
-| `actualBills` | Real bills `[{ y, m, cost, normalKwh, onPeakKwh, offPeakKwh, ft }]` (`m` = cycle-end month) |
+| `actualBills` | Real bills `[{ y, m, cost, normalKwh, onPeakKwh, offPeakKwh, ft, sellKwh?, sellAmt?, sellWht? }]` (`m` = cycle-end month; `cost` = purchase from the grid incl. VAT; `sell*` only from buy/sell bills: kWh sold, baht before withholding tax, tax withheld) |
 | `billFileIndex` | `['YYYY-MM', …]` months that have a stored bill file |
 | `billFile:YYYY-MM` | `{ name, type, size, dataUrl, importedAt, method, parsed }` — only PDF / PNG / JPEG / WebP / GIF data URLs are restored or opened (`SAFE_BILL_TYPE`, `safeBillBlob`) |
 | `deyeCfg` | `{ dc, appId, appSecret, loginType, login, pwHash, deviceSn, stationTz, measurePoints, token, tokenExp, firstDate, autoSync, mode, lastSync, chunk, endMode, emptyDays }` |
@@ -375,6 +375,15 @@ Observed API behaviour (keep these workarounds):
 Uses `showDirectoryPicker` (Edge/Chrome). The handle is stored in IndexedDB; permission may need re-granting per browser session (`requestPermission` on a user click). Reads `.json` and `.xlsx` in the folder and one sub-level, skips `config`/`backup` names, tracks imported files in `syncFolderSeen`. PDFs inside a `bills/` sub-folder (up to two levels) go to `queueFolderBills`: each is parsed with `readBillFile`; if `actualBills` already has the same month with the same total (±0.01) the PDF is only attached (`billFile:YYYY-MM`, silent), otherwise it is queued for the review modal, oldest month first. A queued bill is marked seen only when it is saved or skipped individually (`markBillSeen`); closing the page or "skip all" leaves it to be offered again on the next sync. Not marked when pdf.js could not load (offline). Duplicates in one batch (same month + total) are asked once. `folderSync({handle})` accepts a handle directly (used by tests).
 
 ## 12. Bill Import
+
+**MEA buy/sell layout (v2.2.23)** — bills for customers registered to sell solar power (`parseBillText` → `kind:'bill-netting'`, checked before the receipt test because the page footer contains the word "ใบเสร็จรับเงิน" in a department name and the title is "ใบแจ้งเลขที่", not "ใบแจ้งค่าไฟฟ้า"):
+
+- recognised by `รายการซื้อไฟฟ้าจาก กฟน` + `หน่วยเข้า`; month from `ประจำเดือน MM/YY`
+- purchased kWh = the line before `( หน่วยเข้า )`: `<prev> <now> - On : 27 / Off : 199` (or a single number for a non-TOU rate); sold kWh = the line before `( หน่วยออก )`
+- `cost` = first amount after `รวมค่าไฟฟ้าเดือนปัจจุบัน`. Never `ยอดรวมค่าซื้อไฟฟ้าจาก กฟน.` (adds unpaid previous bills) and never the netting row (purchase − sale): calibration compares `cost` with grid import, so it must be the purchase side only
+- two columns are merged on one text line (purchase left, sale right), so amounts are taken by position after their label, not "last number on the line"
+- the withholding-tax certificate (`*_WHT.pdf`, "50 ทวิ" + "ภ.ง.ด.") is `receipt-other`. A document already identified by its text (`p.kind` set) is not sent to OCR
+- sanitized copies of both variants (no sale / sale + arrears) are the fixtures in `tools/check.js`; when MEA changes the layout again, capture the text with `pdfLines`, replace every name, number and amount, and add it there before touching the parser
 
 - `📄 จากไฟล์ PDF / รูป` → `importBillFiles` (receipts are skipped with a status message) → `readBillFile`: PDF text via pdf.js 3.11.174 (lines rebuilt by y-position); if fewer than 2 fields are found, page 1 is rendered and OCR'd with Tesseract.js 5.1.1 (`tha+eng`). Images go straight to OCR. Libraries load on demand from jsDelivr.
 - `normBillText` also repairs MEA PDF text: `ำา`/`ํา` → `ำ` and duplicated Thai combining marks (pdf.js output of MEA bills).

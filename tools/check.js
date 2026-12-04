@@ -412,6 +412,87 @@ test('settings: the status line says plainly whether anything is left to do', as
   const box = A.ctx.document.getElementById('dyStatusBox').innerHTML
   ok(/พร้อมใช้งาน/.test(box) && /ไม่ต้องตั้งค่า/.test(box), 'status box must say ready: ' + box.slice(0, 120))
 })
+// ── MEA bill for customers who also sell to the grid (layout since the user's Oct 2026 bill) ──
+const meaNetBill = o => [
+  'การไฟฟ้านครหลวง เขตตัวอย่าง ใบแจ้งเลขที่ 12345678901',
+  'วันที่จัดทำใบแจ้ง 14/' + o.mm + '/2569',
+  'ผู้ใช้ไฟฟ้า นายทดสอบ ระบบ',
+  'สถานที่ใช้ไฟฟ้า 1/1 ซ . ตัวอย่าง ถ . ตัวอย่าง แขวงตัวอย่าง เขตตัวอย่าง กรุงเทพมหานคร',
+  'บัญชีแสดงสัญญา รหัสเครื่องวัดฯ วันที่จดเลขอ่าน 15/' + o.mm + '/69 ประเภทอัตรา 1.3.2 ประจำเดือน ' + o.mm + '/69',
+  '123456789 11223344 เลขอ่านครั้งก่อน เลขอ่านครั้งหลัง ตัวคูณ จำนวนหน่วย',
+  'รายการซื้อไฟฟ้าจาก กฟน .',
+  o.buy,
+  '( หน่วยเข้า )',
+  'รายการขายไฟฟ้าให้ กฟน .',
+  o.sell,
+  '( หน่วยออก )',
+  'รายการซื้อไฟฟ้าจาก กฟน . ( หน่วยเข้า ) รายการขายไฟฟ้าให้ กฟน . ( หน่วยออก )',
+  'ประวัติการซื้อไฟฟ้า ประวัติการขายไฟฟ้า',
+  'วันที่จดเลขอ่าน วันที่จดเลขอ่าน',
+  '15/07/69 15/08/69 15/09/69 15/07/69 15/08/69 15/09/69',
+  'Meter Reading Date Meter Reading Date',
+  'จำนวนหน่วย จำนวนหน่วย',
+  '174 188 197 0 0 0',
+  'kWh kWh',
+  'รายการ จำนวนเงิน ( บาท ) รายการ จำนวนเงิน ( บาท )',
+  'Description Amount (Baht) Description Amount (Baht)',
+  ...o.money,
+  'รายการหักกลบลบหนี้ ค่าซื้อ / ค่าขายไฟฟ้า',
+  'ยอดรวมค่าซื้อไฟฟ้าจาก กฟน . ยอดรวมค่าขายไฟฟ้าให้ กฟน . ผู้ใช้ไฟฟ้าชำระค่าไฟฟ้าให้ กฟน . กฟน . จ่ายค่าไฟฟ้าให้ผู้ใช้ไฟฟ้า',
+  '( บาท ) ( บาท ) ( บาท ) ( บาท )',
+  o.net,
+  'หมายเหตุ',
+  '1. กรณีผู้ใช้ไฟฟ้าชำระค่าไฟฟ้าให้ กฟน . ผู้ใช้ไฟฟ้าสามารถชำระเงินให้ กฟน . ได้ ผ่านทุกช่องทางการชำระเงินได้ภายในวันที่ 30/11/69',
+  'หรือสอบถามกรณีไม่ได้รับหนังสือรับรองการหักภาษี ณ ที่จ่าย แผนกบริหารทั่วไป',
+  'แผนกประมวลผลข้อมูลและจัดเตรียมใบเสร็จรับเงิน',       // this department name is why the app used to call the bill a receipt
+  'โทร . 0-2792-3208',
+].join('\n')
+// 40 on-peak + 150 off-peak kWh: 40×5.7982 + 150×2.6369 = 627.46 · Ft 190×0.1623 = 30.84 · +24.62 = 682.92 · VAT 47.80 → 730.72
+const NET_BILL_NO_SALE = meaNetBill({ mm: '10', buy: '815 0 - On : 40 / Off : 150', sell: '0 0 - 0', net: '730.72 0.00 730.72 -', money: [
+  'ค่าพลังงานไฟฟ้า 627.46 ค่าพลังงานไฟฟ้า (2.2000 บาท / หน่วย ) 0.00', 'ค่าบริการ 24.62', 'ค่าไฟฟ้าผันแปร (Ft) 0.1623 บาท / หน่วย 30.84',
+  'รวมค่าไฟฟ้าก่อนภาษีมูลค่าเพิ่ม 682.92 รวมค่าไฟฟ้าก่อนภาษี 0.00', 'ภาษีมูลค่าเพิ่ม 7% 47.80', 'รวมค่าไฟฟ้าเดือนปัจจุบัน 730.72',
+  'ยอดรวมค่าซื้อไฟฟ้าจาก กฟน . 730.72 ยอดรวมค่าขายไฟฟ้าให้ กฟน . 0.00'] })
+// 20 + 180 kWh bought (693.03), 60 kWh sold at 2.20 = 132.00 less 1% withholding 1.32, and last month's bill still unpaid
+const NET_BILL_WITH_SALE = meaNetBill({ mm: '11', buy: '0 200 - On : 20 / Off : 180', sell: '0 60 - 60', net: '1,423.75 130.68 562.35 -', money: [
+  'ค่าพลังงานไฟฟ้า 590.61 ค่าพลังงานไฟฟ้า (2.2000 บาท / หน่วย ) 132.00', 'ค่าบริการ 24.62', 'ค่าไฟฟ้าผันแปร (Ft) 0.1623 บาท / หน่วย 32.46',
+  'รวมค่าไฟฟ้าก่อนภาษีมูลค่าเพิ่ม 647.69 รวมค่าไฟฟ้าก่อนภาษี 132.00', 'ภาษีมูลค่าเพิ่ม 7% 45.34 หักภาษี ณ ที่จ่าย 1% - 1.32', 'รวมค่าไฟฟ้าเดือนปัจจุบัน 693.03',
+  'ค่าไฟฟ้าค้างชำระเดือนก่อน 1 ฉบับ 730.72', 'ยอดรวมค่าซื้อไฟฟ้าจาก กฟน . 1,423.75 ยอดรวมค่าขายไฟฟ้าให้ กฟน . 130.68'] })
+// withholding-tax certificate that comes with a sale: pdf.js drops some vowels, exactly like this
+const WHT_CERT = ['ฉบับที่ 1 ( สำ \u0001 หรับผู้ถูกหักภ \u0001 ษี ณ ที่จ่ \u0001 ย ใช้แนบพร้อมกับแบบแสดงร \u0001 ยก \u0001 รภ \u0001 ษี )',
+  '(1) ภ . ง . ด . 1 ก . (2) ภ . ง . ด .1 ก . พิเศษ (3) ภ . ง . ด . 2 X (4) ภ . ง . ด . 3', 'ค่ \u0001 ซื้อ 16 พ . ย . 2569 132 00 1 32',
+  'ฝ่ \u0001 ฝืนไม่ปฏิบัติต \u0001 มม \u0001 ตร \u0001 50 ทวิ แห่งประมวล'].join('\n')
+const parseBill = async txt => { const A = await boot(); A.ctx.__txt = txt; return JSON.parse(A.run('JSON.stringify(parseBillText(__txt))')) }
+test('bill reader: MEA buy/sell layout is read as a bill, not skipped as a receipt', async () => {
+  const p = await parseBill(NET_BILL_NO_SALE)
+  ok(!p.kind || !/receipt/.test(p.kind), 'must not be classed as a receipt (kind=' + p.kind + ')')
+  eq([p.y, p.m, p.onPeakKwh, p.offPeakKwh, p.ft, p.cost], [2026, 10, 40, 150, 0.1623, 730.72], 'month / on-peak / off-peak / Ft / amount')
+  eq([p.invoiceNo, p.sellKwh, p.sellAmt], ['12345678901', 0, 0], 'invoice number / sold kWh / sold baht')
+  ok(p.found.length >= 4, 'enough fields found from the PDF text so no OCR is needed: ' + p.found)
+})
+test('bill reader: with a sale and an unpaid previous bill, the amount is this month\'s purchase only', async () => {
+  const p = await parseBill(NET_BILL_WITH_SALE)
+  eq([p.y, p.m, p.onPeakKwh, p.offPeakKwh, p.ft], [2026, 11, 20, 180, 0.1623], 'month / on-peak / off-peak / Ft')
+  eq(p.cost, 693.03, 'amount = "รวมค่าไฟฟ้าเดือนปัจจุบัน", not the total with arrears (1,423.75) or the netted payment (562.35)')
+  eq([p.sellKwh, p.sellAmt, p.sellWht], [60, 132, 1.32], 'sold kWh / baht before tax / withholding tax')
+})
+test('bill reader: a withholding-tax certificate is not a bill', async () => {
+  const p = await parseBill(WHT_CERT)
+  eq(p.kind, 'receipt-other', 'kind'); ok(p.cost == null && p.y == null, 'no bill fields taken from it')
+})
+test('bill reader: a buy/sell bill from the folder is queued for review and keeps the sale figures when saved', async () => {
+  const A = await boot('2026-12-04')
+  A.ctx.__nb = NET_BILL_WITH_SALE
+  A.run(String.raw`readBillFile=async f=>({text:__nb,method:'PDF text',parsed:parseBillText(__nb)});fileToDataUrl=async()=>'data:application/pdf;base64,AAAA'`)
+  const dir = dirOf([H.apiDayFile('2026-11-01')])
+  dir.put('bills', H.fakeDir('bills', { 'SIGN_1.pdf': H.fakeFile('SIGN_1.pdf', '%PDF-test') }))
+  const r = await A.sync(dir)
+  eq([r.queued, r.skipped], [1, 0], 'queued / skipped')
+  await A.run(String.raw`(async()=>{billReviewCur=billReviewCur||billReviewQueue.shift();const p=billReviewCur.parsed,set=(id,v)=>{document.getElementById(id).value=v==null?'':String(v)}
+    set('brYM',p.y+'-'+pad2(p.m));set('brOn',p.onPeakKwh);set('brOff',p.offPeakKwh);set('brFt',p.ft);set('brC',p.cost)
+    getBillType=()=>'tou';await confirmBillReview()})()`)
+  const b = (await A.json('actualBills')).find(x => x.y === 2026 && x.m === 11)
+  ok(b, 'bill saved'); eq([+b.cost, b.onPeakKwh, b.offPeakKwh, b.sellKwh, b.sellAmt, b.sellWht], [693.03, 20, 180, 60, 132, 1.32], 'saved bill')
+})
 test('backup: restoring an older backup keeps bills entered after it', async () => {
   const A = await boot('2026-11-20')
   await A.sync(dirOf([H.apiDayFile('2026-09-01')]))
