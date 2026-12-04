@@ -1,5 +1,5 @@
 ﻿<#
-  deye-sync.ps1  -  Solar Insight helper (v2.2.20)
+  deye-sync.ps1  -  Solar Insight helper (v2.2.21)
   Pulls daily inverter data from DeyeCloud OpenAPI and saves one JSON file per day
   into the "deye-data" folder next to this script. Then click the cloud button in the app.
   Needs: deye-sync.config.json in the same folder (download it from the app: Deye Cloud settings).
@@ -8,13 +8,16 @@
   Bills: optional - also downloads MEA e-bill PDFs from Gmail into deye-data\bills  (set up / change: double-click deye-sync-gmail.cmd)
          and e-mails the monthly summary the app prepares in deye-data\_outbox (to config 'summaryTo', default = the Gmail address)
   Status: every run writes deye-data\_status.json (ok / error message) - the app shows a warning when the last run failed.
+          When the scheduled run fails 2 days in a row it e-mails a warning (needs the Gmail login; config "alertOnFail": false turns it off).
+  Check:  deye-sync.cmd -Plan   lists the days the next run would download, without connecting to anything.
 #>
 param(
   [string]$Config = (Join-Path $PSScriptRoot 'deye-sync.config.json'),
   [switch]$Auto,       # scheduled run: no questions, log to deye-data\_sync.log
   [switch]$Install,    # create the daily Windows task
   [switch]$Uninstall,  # remove the daily Windows task
-  [switch]$Gmail       # set up / change the Gmail login for MEA e-bills, download bills, then stop
+  [switch]$Gmail,      # set up / change the Gmail login for MEA e-bills, download bills, then stop
+  [switch]$Plan        # only list the days the next run would download (no network), then stop
 )
 $ErrorActionPreference = 'Stop'
 $inv = [Globalization.CultureInfo]::InvariantCulture   # Gregorian dates even on Thai (Buddhist calendar) Windows
@@ -49,16 +52,22 @@ $cfg = Get-Content -Raw -Encoding UTF8 -Path $Config | ConvertFrom-Json
 $bases = @{ eu = 'https://eu1-developer.deyecloud.com'; us = 'https://us1-developer.deyecloud.com'; india = 'https://india-developer.deyecloud.com' }
 $base = $bases[[string]$cfg.dc]
 if (-not $base) { $base = $bases['eu'] }
+if ($cfg.apiBase) { $base = [string]$cfg.apiBase }   # only for tools\check.js (a fake DeyeCloud on this PC) - leave it out of a real config
 $outName = 'deye-data'
 if ($cfg.outDir) { $outName = [string]$cfg.outDir }
 if ([IO.Path]::IsPathRooted($outName)) { $outDir = $outName } else { $outDir = Join-Path $PSScriptRoot $outName }
-New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-# tell the app which folder this is and when the script last ran (shown in the app's bill window)
-try { [IO.File]::WriteAllText((Join-Path $outDir '_folder.txt'), ($outDir + "`r`n" + (Get-Date).ToString('yyyy-MM-dd HH:mm', $inv) + "`r`n"), (New-Object Text.UTF8Encoding($false))) } catch { }
+if (-not $Plan) { New-Item -ItemType Directory -Force -Path $outDir | Out-Null }
+# tell the app which folder this is and when the script last ran (shown in the app's bill window) - not for -Plan, which must change nothing
+if (-not $Plan) { try { [IO.File]::WriteAllText((Join-Path $outDir '_folder.txt'), ($outDir + "`r`n" + (Get-Date).ToString('yyyy-MM-dd HH:mm', $inv) + "`r`n"), (New-Object Text.UTF8Encoding($false))) } catch { } }
 if ($Auto) {
   try { Start-Transcript -Path (Join-Path $outDir '_sync.log') -Append | Out-Null } catch { }
   Write-Host ('=== scheduled run ' + (Get-Date).ToString('yyyy-MM-dd HH:mm', $inv) + ' ===')
 }
+$noDataFile = Join-Path $outDir '_nodata.txt'      # days DeyeCloud has no data for (inverter offline) - not asked again
+$pendFile = Join-Path $outDir '_nodata_pending.txt'
+# failed runs in a row before this one (from the previous _status.json) - used to decide when to e-mail a warning
+$script:prevFail = 0
+try { $prevSt = Get-Content -Raw -Encoding UTF8 -Path (Join-Path $outDir '_status.json') -ErrorAction Stop | ConvertFrom-Json; if ($prevSt.failStreak) { $script:prevFail = [int]$prevSt.failStreak } } catch { }
 # how many days one run may download (enough for > 1 year). Old configs had "maxDays": 60 - ignored now.
 $maxDays = 400
 if ($cfg.maxDaysPerRun) { $maxDays = [int]$cfg.maxDaysPerRun }
@@ -340,11 +349,79 @@ function Send-Summaries {
 # result of this run for the app (deye-data\_status.json) - a scheduled run has no window, so failures were silent before
 $script:warn = New-Object Collections.ArrayList
 $script:runSaved = 0
-function Write-RunStatus([bool]$Ok, [string]$Msg) {
+function Send-FailAlert([string]$Msg, [int]$Streak) {
+  # A scheduled run has no window, and DeyeCloud keeps detailed history only about 90 days: a failure nobody notices loses data for good.
+  if ((-not $cfg.gmailUser) -or (-not $cfg.gmailAppPasswordDpapi) -or ($cfg.alertOnFail -eq $false)) { return }
+  $pw = (Get-Plain (ConvertTo-SecureString ([string]$cfg.gmailAppPasswordDpapi))) -replace '\s', ''
+  $to = [string]$cfg.summaryTo
+  if (-not $to) { $to = [string]$cfg.gmailUser }
+  $smtp = New-Object Net.Mail.SmtpClient('smtp.gmail.com', 587)
+  $smtp.EnableSsl = $true
+  $smtp.Credentials = New-Object Net.NetworkCredential([string]$cfg.gmailUser, $pw)
+  $mail = New-Object Net.Mail.MailMessage([string]$cfg.gmailUser, $to)
   try {
-    $st = [ordered]@{ time = (Get-Date).ToString('yyyy-MM-dd HH:mm', $inv); ok = $Ok; auto = [bool]$Auto; saved = $script:runSaved; message = $Msg; warnings = @($script:warn) }
+    $mail.Subject = 'Solar Insight - daily data download is failing (' + $Streak + ' runs in a row)'
+    $mail.Body = ('The daily download from DeyeCloud failed ' + $Streak + ' runs in a row.' + "`r`n" +
+      'Last error: ' + $Msg + "`r`n`r`n" +
+      'DeyeCloud keeps detailed history for about 90 days. Days older than that cannot be downloaded again.' + "`r`n" +
+      'To fix: double-click deye-sync.cmd in the Solar-Insight folder and follow the message on screen.' + "`r`n" +
+      'Log file: ' + (Join-Path $outDir '_sync.log') + "`r`n")
+    $smtp.Send($mail)
+    Write-Host ('  warning e-mailed to ' + $to)
+  } finally { $mail.Dispose(); $smtp.Dispose(); $pw = $null }
+}
+function Write-RunStatus([bool]$Ok, [string]$Msg) {
+  # failStreak counts failed SCHEDULED runs in a row. A run by hand does not add to it (the person saw the error); only a full successful run clears it.
+  $streak = $script:prevFail
+  if ($Ok -and (-not $Gmail)) { $streak = 0 }
+  elseif ((-not $Ok) -and $Auto) { $streak = $script:prevFail + 1 }
+  # e-mail on the 2nd failed scheduled run in a row (one bad morning is usually DeyeCloud itself), then once a week while it lasts
+  if ($Auto -and (-not $Ok) -and ($streak -ge 2) -and ((($streak - 2) % 7) -eq 0)) {
+    try { Send-FailAlert $Msg $streak } catch { Write-Host ('Warning e-mail: ' + $_.Exception.Message) -ForegroundColor Yellow; [void]$script:warn.Add('Warning e-mail: ' + $_.Exception.Message) }
+  }
+  try {
+    $st = [ordered]@{ time = (Get-Date).ToString('yyyy-MM-dd HH:mm', $inv); ok = $Ok; auto = [bool]$Auto; saved = $script:runSaved; failStreak = $streak; message = $Msg; warnings = @($script:warn) }
     [IO.File]::WriteAllText((Join-Path $outDir '_status.json'), ($st | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false)))
   } catch { }
+}
+function Test-PartialFile([string]$Path, [string]$Day) {
+  # every day file starts with {"type":"deye-history","date":"...","deviceSn":"...","tz":"...","savedAt":"2026-12-04T07:00:15",...
+  # saved on (or before) its own date = downloaded while that day was still running, so the afternoon and evening are missing
+  try {
+    $fs = [IO.File]::OpenRead($Path)
+    try { $buf = New-Object byte[] 400; $n = $fs.Read($buf, 0, 400) } finally { $fs.Close() }
+    $head = [Text.Encoding]::UTF8.GetString($buf, 0, $n)
+    if ($head -match '"savedAt":"(\d{4}-\d{2}-\d{2})') { return ($Matches[1] -le $Day) }
+  } catch { }
+  return $false
+}
+# Days to download: every missing day since startDate, the newest day again, and any recent day whose file is only part of the day.
+# (Before v2.2.21 only the newest file was re-checked: if "yesterday" failed once while "today" worked, yesterday stayed half a day for ever.)
+function Get-DaysToFetch {
+  $have = @{}
+  foreach ($f in @(Get-ChildItem -Path $outDir -Filter 'deye_*.json' -ErrorAction SilentlyContinue)) { $have[$f.BaseName.Substring(5)] = $f.FullName }
+  $lastHave = ''
+  if ($have.Count -gt 0) { $lastHave = @($have.Keys | Sort-Object)[-1] }
+  $noData = @{}
+  if (Test-Path $noDataFile) { foreach ($l in (Get-Content -Path $noDataFile)) { if ($l) { $noData[$l.Trim()] = $true } } }
+  $start = [datetime]::ParseExact([string]$cfg.startDate, 'yyyy-MM-dd', $inv)
+  $today = (Get-Date).Date
+  $recent = $today.AddDays(-80).ToString('yyyy-MM-dd', $inv)   # older days are no longer on DeyeCloud (about 90 days) - asking again cannot help
+  $days = New-Object System.Collections.Generic.List[string]
+  for ($d = $start; $d -le $today; $d = $d.AddDays(1)) {
+    $k = $d.ToString('yyyy-MM-dd', $inv)
+    $want = ((-not $have.ContainsKey($k)) -and (-not $noData.ContainsKey($k))) -or ($lastHave -and ($k -ge $lastHave))
+    if ((-not $want) -and $have.ContainsKey($k) -and ($k -ge $recent) -and (-not $noData.ContainsKey($k)) -and (Test-PartialFile $have[$k] $k)) { $want = $true }
+    if ($want) { $days.Add($k) }
+  }
+  return ,$days
+}
+if ($Plan) {
+  if (-not $cfg.startDate) { Write-Host 'The config has no "startDate" (yyyy-MM-dd) - download the config from the app again.' -ForegroundColor Red; exit 1 }
+  $planDays = Get-DaysToFetch
+  foreach ($d in $planDays) { Write-Host ('PLAN ' + $d) }
+  Write-Host ('Days the next run would download: ' + $planDays.Count)
+  exit 0
 }
 try {
 $doBills = $false
@@ -416,7 +493,10 @@ $skip = '^gen|generat|totalgen|micro|limit|pv3|pv4|cumulative|totalcharg|totaldi
 $mpUse = @($mp | Where-Object { $k = ([string]$_ -replace '[^A-Za-z0-9]', '').ToLower(); ($k -match $want) -and ($k -notmatch $skip) })
 if ($mpUse.Count -lt 5) { $mpUse = @($mp) }
 Write-Host ('Measure points: using ' + $mpUse.Count + ' of ' + $mp.Count)
-$script:chunk = 20
+# measure points per request. DeyeCloud refuses longer lists ("list too long") - 5 is what it accepts in practice.
+# (Before v2.2.21 every run started at 20 and halved twice; those two refused calls were the "TerminatingError" lines in the log of every healthy run.)
+$script:chunk = 5
+if ($cfg.chunk) { $script:chunk = [int][Math]::Max(1, [int]$cfg.chunk) }
 $script:endMode = ''
 
 function Get-DayParts([string]$Day, [string]$EndAt) {
@@ -445,27 +525,14 @@ function Get-DayParts([string]$Day, [string]$EndAt) {
   return @{ raws = $raws; rows = $rows }
 }
 
-# Fill EVERY missing day since startDate (not only after the newest file), and re-check the newest day.
-$have = @{}
-foreach ($f in @(Get-ChildItem -Path $outDir -Filter 'deye_*.json' -ErrorAction SilentlyContinue)) { $have[$f.BaseName.Substring(5)] = $true }
-$lastHave = ''
-if ($have.Count -gt 0) { $lastHave = @($have.Keys | Sort-Object)[-1] }
-$noDataFile = Join-Path $outDir '_nodata.txt'      # days DeyeCloud has no data for (inverter offline) - not asked again
-$noData = @{}
-if (Test-Path $noDataFile) { foreach ($l in (Get-Content -Path $noDataFile)) { if ($l) { $noData[$l.Trim()] = $true } } }
 # a day goes into _nodata.txt only after 2 runs (on different dates) both got "no data" - one empty reply can be a DeyeCloud hiccup
-$pendFile = Join-Path $outDir '_nodata_pending.txt'
 $pend = @{}
 if (Test-Path $pendFile) { foreach ($l in (Get-Content -Path $pendFile)) { $p = ([string]$l).Trim() -split '\s+'; if ($p.Count -ge 2) { $pend[$p[0]] = $p[1] } } }
 $runDay = (Get-Date).ToString('yyyy-MM-dd', $inv)
-$start = [datetime]::ParseExact([string]$cfg.startDate, 'yyyy-MM-dd', $inv)
 $today = (Get-Date).Date
-$days = New-Object System.Collections.Generic.List[string]
-for ($d = $start; $d -le $today; $d = $d.AddDays(1)) {
-  $k = $d.ToString('yyyy-MM-dd', $inv)
-  if (((-not $have.ContainsKey($k)) -and (-not $noData.ContainsKey($k))) -or ($lastHave -and ($k -ge $lastHave))) { $days.Add($k) }
-}
+$days = Get-DaysToFetch
 $oldNoData = $today.AddDays(-2).ToString('yyyy-MM-dd', $inv)
+$keepFrom = $today.AddDays(-7).ToString('yyyy-MM-dd', $inv)
 Write-Host ('Days to download: ' + $days.Count + '  (about ' + [Math]::Ceiling($days.Count * 4 / 60) + ' min - you can leave it running)')
 if ($days.Count -gt $maxDays) { $days = $days.GetRange($days.Count - $maxDays, $maxDays) }
 
@@ -510,6 +577,17 @@ foreach ($day in $days) {
   if ($pend.ContainsKey($day)) { $pend.Remove($day) }
   $wrap = '{"type":"deye-history","date":"' + $day + '","deviceSn":"' + $sn + '","tz":"' + $tz + '","savedAt":"' + (Get-Date).ToString('s', $inv) + '","parts":[' + (@($res.raws) -join ',') + ']}'
   $path = Join-Path $outDir ('deye_' + $day + '.json')
+  # A re-download can come back with fewer measure-point groups than the file already holds (DeyeCloud answered one group empty).
+  # For a recent day keep the existing file - it is tried again on the next run - rather than swap good columns for nothing.
+  if (($day -ge $keepFrom) -and (Test-Path $path)) {
+    $oldParts = 0
+    try { $oldParts = ([regex]::Matches([IO.File]::ReadAllText($path), '"dataList":\[')).Count } catch { }
+    if ($res.raws.Count -lt $oldParts) {
+      Write-Host (' incomplete reply (' + $res.raws.Count + ' of ' + $oldParts + ' groups) - kept the existing file')
+      [void]$script:warn.Add($day + ': DeyeCloud reply was incomplete - kept the existing file, it is tried again on the next run')
+      continue
+    }
+  }
   [IO.File]::WriteAllText($path, $wrap, (New-Object Text.UTF8Encoding($false)))
   Write-Host (' saved (' + $res.raws.Count + ' part)')
   $saved++

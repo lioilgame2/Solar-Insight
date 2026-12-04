@@ -22,6 +22,21 @@ git status -sb
 
 ถ้าอยู่ในโฟลเดอร์ซ้อนชื่อ `Solar-Insight/` ให้ระวัง เพราะในเครื่องนี้โฟลเดอร์นั้นเป็นไฟล์/ข้อมูลที่ Git มองเป็น untracked ไม่ใช่ source หลักของแอป
 
+## ปล่อยเวอร์ชันใหม่ (v2.2.21 เป็นต้นไป) — ดับเบิลคลิก `release.cmd`
+
+คำสั่งเดียวทำ 4 ขั้น และหยุดทันทีถ้าขั้นไหนไม่ผ่าน (ยังไม่มีอะไรถูกคัดลอก):
+
+1. ฝัง `deye-sync.ps1` เข้า `app.html` (แก้สคริปต์ที่ไฟล์ `.ps1` ที่เดียว)
+2. รัน `tools/check.js` — ไฟล์ตรงกันไหม (สคริปต์ที่ฝัง, เลขเวอร์ชัน 3 จุด, ตารางวันหยุด) + เทสต์สูตรค่าไฟ/การนำเข้า/backup
+3. เทียบ "แอปที่ติดตั้งอยู่" กับ "แอปใหม่" บนข้อมูลจริง (backup ล่าสุด + โฟลเดอร์ `deye-data`) แล้วแสดงทุกตัวเลขที่เปลี่ยน — ต้องอธิบายได้ทุกจุดก่อนกด y
+4. คัดลอกเข้าโฟลเดอร์ใช้งาน (แอปเดิมเก็บไว้ใน `_archive\app_v<เวอร์ชันเดิม>.html` สำหรับถอยกลับ)
+
+- โฟลเดอร์ใช้งานอ่านจาก `release.local.json` ที่ repo root (ไม่ขึ้น Git): `{ "target": "…\\Solar-Insight", "appName": "app_v2.2.html" }`
+- `release.cmd /check` = รันเฉพาะขั้น 1–2
+- เปลี่ยนเลขเวอร์ชัน 3 จุดให้ตรงกัน: `const APP_VERSION` และ `console.log("New Version …")` ใน `app.html`, หัวไฟล์ `deye-sync.ps1` (เช็กให้อัตโนมัติ)
+- หลังติดตั้ง: เปิดแอป กด Ctrl+F5 แล้วดูเลขเวอร์ชันมุมขวาบน · จะขึ้น GitHub ค่อย commit แล้วใช้ `push-to-github.cmd`
+- ถอยกลับ: คัดลอก `_archive\app_v<เดิม>.html` ทับ `app_v2.2.html` (ข้อมูลใน browser ไม่ถูกแตะ)
+
 ## ก่อนบอกว่า "เรียบร้อยแล้ว"
 
 ต้องเช็คอย่างน้อย:
@@ -31,20 +46,13 @@ git status -sb
 git log --oneline --decorate -5
 ```
 
-ถ้าแก้ `app.html` ให้เช็ค script inline:
+ถ้าแก้ `app.html` หรือ `deye-sync.ps1` ให้รันชุดตรวจ (รวม syntax ของ script inline แล้ว):
 
 ```powershell
-@'
-const fs=require('fs');
-const vm=require('vm');
-const html=fs.readFileSync('app.html','utf8');
-const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
-scripts.forEach((src,i)=>new vm.Script(src,{filename:'inline-'+(i+1)+'.js'}));
-console.log('SCRIPT_OK scripts='+scripts.length);
-'@ | node
+node tools/check.js
 ```
 
-และเช็ค whitespace:
+ต้องขึ้น `ALL CHECKS PASSED` · และเช็ค whitespace:
 
 ```powershell
 git diff --check
@@ -168,7 +176,9 @@ Raw GitHub อาจอัปเดตก่อน แต่ Pages ยังเ�
 ```text
 [ ] อยู่ repo root ถูกต้อง
 [ ] git status ไม่มี tracked change ที่หลงเหลือ
-[ ] ถ้าแก้ app.html: SCRIPT_OK
+[ ] release.cmd ผ่านครบ 4 ขั้น (หรืออย่างน้อย node tools/check.js = ALL CHECKS PASSED)
+[ ] ตัวเลขที่เปลี่ยนบนข้อมูลจริง (ขั้น 3) อธิบายได้ทุกจุด
+[ ] เปิดแอปจริงใน Edge/Chrome: เลขเวอร์ชันมุมขวาบนถูก ไม่มี error ใน console
 [ ] git diff --check ผ่าน
 [ ] commit message ชัด
 [ ] push แล้ว
@@ -198,7 +208,8 @@ Raw GitHub อาจอัปเดตก่อน แต่ Pages ยังเ�
 
 ### 11. สคริปต์ที่ฝังในแอปต้องตรงกับไฟล์ใน repo
 
-- `deye-sync.ps1` ใน repo = template ใน `app.html` (`<script type="text/plain" id="deyeSyncPs1">`) ทุกตัวอักษร แก้ที่หนึ่งต้องแก้อีกที่
+- `deye-sync.ps1` ใน repo = template ใน `app.html` (`<script type="text/plain" id="deyeSyncPs1">`) ทุกตัวอักษร
+- v2.2.21: แก้ที่ `deye-sync.ps1` ที่เดียว แล้วรัน `node tools/embed-ps1.js` (หรือ `release.cmd`) — `tools/check.js` จะ fail ถ้าสองที่ไม่ตรงกัน
 
 ### 12. บิล MEA จาก Gmail (v2.2.9)
 
@@ -217,3 +228,16 @@ Raw GitHub อาจอัปเดตก่อน แต่ Pages ยังเ�
 - **Restore:** อ่าน + ตรวจทั้งไฟล์ก่อนเขียนทับ settings
 - **ใช้ `isPartialDay(date)`** แทน `CFG.partialDays.includes` (รวมวันที่ข้อมูลไม่ถึงสิ้นวันจาก `INCOMPLETE_DAYS`)
 - วิธีตรวจที่ใช้: serve สำเนา app เก่า/ใหม่จาก scratch folder, import backup จริงผ่าน `importSettingsBackup`, เทียบผลรวมรอบบิลกับ `actualBills` และการ์ดแท็บปี — ห้ามวางไฟล์ backup/ข้อมูลบ้านไว้ใน repo
+
+### 14. รีวิว v2.2.21 — ทำให้ "ถูกต้อง" ตรวจได้ด้วยคำสั่งเดียว
+
+- **ข้อความใน memo ไม่กัน bug ซ้ำ ต้องเป็นเทสต์:** ข้อ 11 (สคริปต์ที่ฝังต้องตรงกัน) และ checklist เดิมเป็นแค่ข้อความ → ตอนนี้ `tools/check.js` ตรวจให้ และ `release.cmd` ไม่ยอมติดตั้งถ้าไม่ผ่าน
+- **แก้ bug = เขียนเทสต์ที่ล้มก่อน** (ข้อมูลจำลอง, ตัวเลขคาดหวังคิดแยกในเทสต์ ไม่เรียกสูตรของแอป) แล้วค่อยแก้ — เทสต์ 13 ตัวล้มบน v2.2.20 ตามที่รีวิวเจอ
+- **ตัวแปรกลาง `C` (ชื่อคอลัมน์ของวันล่าสุดที่คำนวณ):** โค้ดที่ดูแถวของ "วันใดก็ได้" ต้องใช้ `colsOf(day)` — heatmap วันมีปัญหาเคยเปลี่ยนตามวันที่เปิดดูล่าสุด เพราะ XLSX ใช้ `BMS SOC(%)` แต่ API ใช้ `SOC(%)`
+- **"จำว่าอ่านไฟล์แล้ว" (`syncFolderSeen`) ต้องเดินคู่กับฐานข้อมูลเสมอ:** บันทึกไม่สำเร็จ → ห้ามจำ · ลบวัน → ต้องลืม
+- **รวมข้อมูลวันเดิมทีละช่อง ไม่ใช่ทีละแถว:** DeyeCloud ตอบไม่ครบกลุ่มได้ ไฟล์ที่ดึงซ้ำอาจมีคอลัมน์น้อยกว่าเดิม
+- **สองฝั่งของ calibration ต้องใช้สูตรเดียวกันทุกตัวอักษร** (`computeCycleCalibrations` ↔ `applyCalibration`) — ต่างกันนิดเดียวผลรวมรอบ ≠ บิล (เจอที่วันก่อน TOU + ไฟแฝง)
+- **ข้อมูลที่หมดอายุตามปฏิทิน** (ตารางวันหยุด) ต้องมีเทสต์ที่ fail ล่วงหน้า (ตั้งแต่ ต.ค. ถ้าปีหน้ายังไม่มีรายการ) · ปีที่ยังไม่มีประกาศ กฟน. ใส่ใน `TOU_HOLIDAYS_PROVISIONAL` + แถบเตือน ดีกว่าปล่อยให้วันหยุดทั้งปีเป็น On-Peak
+- **Harness มองไม่เห็น:** หน้าจอจริง, กราฟ, pdf.js, หน้าต่างขอสิทธิ์ของ browser → ส่วนนี้ยังต้องเปิด Edge/Chrome ดูเอง
+- วิธีตรวจที่ใช้: `tools/snapshot.js take` บนแอปก่อน/หลังแก้ ด้วย backup จริง + โฟลเดอร์ `deye-data` จริง แล้ว `diff` — v2.2.21 ได้ 0 จุดต่างจาก 239 วัน (การแก้กระทบเฉพาะกรณีที่ชุดข้อมูลนี้ยังไม่เจอ)
+- **พิสูจน์สมมติฐานกับของจริงก่อนแก้ลำดับการเรียก API:** ตอนทำ v2.2.21 เคยเข้าใจว่าบรรทัด `TerminatingError` ใน log มาจากการลอง `endAt` วันเดียวกัน จึงสลับลำดับ — รันจริงแล้วพบว่ามาจากการลดขนาดกลุ่ม measure point (20 → 10 → 5) ทุกรอบ จึงคืนลำดับ `endAt` เดิมและแก้ที่ต้นเหตุ (เริ่มที่ 5) · เทสต์สคริปต์ใช้ DeyeCloud จำลอง (`apiBase`) ซึ่งจำลองได้เท่าที่เรารู้ — พฤติกรรมที่ไม่แน่ใจต้องเทสต์ทั้งสองแบบ และยืนยันด้วยการรันจริง 1 รอบหลังติดตั้ง

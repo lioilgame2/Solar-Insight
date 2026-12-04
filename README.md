@@ -11,6 +11,15 @@ Deye Solar Insight เป็น dashboard สำหรับวิเครา�
 
 ## มีอะไรใหม่ใน v2.2
 
+- **🛟 v2.2.21 — กันข้อมูลหาย + ดูแลง่ายขึ้น** (ตัวเลขเดิมไม่เปลี่ยน: ตรวจเทียบกับข้อมูลจริง 239 วันแล้วเท่าเดิมทุกค่า)
+  - **Backup อัตโนมัติ** ทุก 7 วันลง `deye-data/_backup` ตอนกด ☁️ ดึงข้อมูล (เก็บ 3 ไฟล์ล่าสุด) · มุมขวาบนแสดงเลขเวอร์ชันและอายุของ backup ล่าสุด
+  - Import backup ไม่ลบบิลที่กรอกหลังวันที่ทำ backup · backup เก็บค่า Ft อัตโนมัติและตำแหน่ง/มุมแผงด้วย
+  - ดึงไฟล์วันเดิมซ้ำแล้วข้อมูลขาดบางกลุ่ม → ไม่ทำให้คอลัมน์ของทั้งวันหาย · บันทึกลงเครื่องไม่สำเร็จ → ลองใหม่รอบหน้า (เดิมหายเงียบ) · ลบวันแล้วกด ☁️ นำเข้าใหม่ได้
+  - Heatmap "วันมีปัญหา" ไม่เปลี่ยนตามวันที่เปิดดูล่าสุดอีก · คาดการณ์ค่าไฟสิ้นรอบไม่นับวันนี้ที่ข้อมูลยังไม่ครบ · อีเมลสรุปรายเดือนส่งครั้งเดียวต่อเดือนบิล และยอด On-Peak ตรงกับในแอป
+  - รอบบิลก่อนติด TOU ที่มิเตอร์นับมากกว่า inverter: ผลรวมรายวัน = ยอดบิล (เดิมคลาด 1–3%)
+  - **วันหยุด Off-Peak ปี 2570** ใส่เป็นรายการชั่วคราว (จากกติกา TOU + ปฏิทินวันหยุด) มีแถบเตือนจนกว่า กฟน. จะประกาศ · ช่องวันหยุดเพิ่มเติมรับปี พ.ศ. ได้
+  - สคริปต์ `deye-sync`: วันที่ได้ข้อมูลครึ่งวันจะถูกดึงซ้ำจนครบ · รอบเช้าล้มเหลว 2 วันติด → อีเมลเตือน · `deye-sync.cmd -Plan` ดูว่ารอบหน้าจะดึงวันไหน · log ไม่มีบรรทัด error หลอกแล้ว
+  - แอปเตือนเมื่อสคริปต์ไม่ได้รันเกิน 3 วัน และเมื่อเดือนไหนมีแต่ใบเสร็จ (ไม่มีใบแจ้งค่าไฟ)
 - **🛠️ v2.2.20 — แก้ความถูกต้องของตัวเลข + ความปลอดภัยข้อมูล**
   - แท็บรายปี: การ์ดซื้อไฟ On-peak / Off-peak / รวม แสดงเป็น 0 kWh → แก้แล้ว · pie Off-peak รายปีไม่นับ On-peak ซ้ำ
   - รอบบิลที่มีวันไม่เต็มวัน: เดิมผลรวมรายวันต่ำกว่าบิลจริง (เช่น ฿685 จากบิล ฿733) → วันไม่เต็มวันได้ค่าไฟเฉลี่ยของรอบ ผลรวม = บิลจริง
@@ -253,6 +262,7 @@ The app is built and tested primarily around Deye hybrid inverters. Other brands
 - Same-day imports now **merge** instead of overwrite; one bad file no longer stops a batch.
 - Better ROI: tiered no-solar baseline, real tax refund (deduction × marginal rate), separate discount / tariff-escalation / panel-degradation rates, last ≤365 full days.
 - Logic fixes: yearly heatmap, zero-value inputs, coverage-aware bill calibration, no-recharge (cloudy) battery days, double-counted service fee, simulation column misuse.
+- **v2.2.21 data-safety + maintainability release** (no calculated number changes on the reference data set: 239 days compared before/after): weekly automatic backup into `deye-data/_backup` (3 newest kept), version and backup age in the header, restore keeps bills entered after the backup, backups now carry Ft-auto and PV site; a re-download missing a measure-point group no longer wipes that column for the day; failed IndexedDB saves are retried on the next sync; deleting a day lets the folder re-import it; problem heatmaps no longer depend on the last day viewed; end-of-cycle projection ignores the unfinished day; monthly e-mail queued once per bill month; pre-TOU billed cycles with meter > inverter now sum to the bill; provisional 2027 off-peak holidays (flagged until MEA publishes); `deye-sync` re-downloads half-day files, e-mails after 2 failed scheduled runs, has `-Plan`; the app warns when the script has not run for 3 days. Maintainers: `release.cmd` = checks (`tools/check.js`) + before/after comparison on real data + install.
 - **v2.2.20 correctness + data-safety release:** Year tab purchase cards no longer show 0 kWh; billed cycles with partial days now add up to the real bill; negative hidden-load W is clamped to 0; per-cycle Ft for history; tiered pre-TOU rate; incomplete days (e.g. today) detected automatically; night-battery alert uses 22:00–06:00; IndexedDB writes wait for commit and failures are shown; backup restore validates the whole file first; folder bills no longer erase stored kWh and unreviewed bills come back; EFC uses nominal capacity; PR labelled as DC; SRI on CDN scripts, no SheetJS 0.18.5 fallback, pdf.js `isEvalSupported:false`; `deye-sync` writes `_status.json`, confirms "no data" days twice, keeps fetching after an empty measure-point group.
 
 ## Key Scope

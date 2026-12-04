@@ -1,0 +1,382 @@
+#!/usr/bin/env node
+// Release gate for Solar Insight:  node tools/check.js [--app app.html] [--only <text>]
+// Part 1 checks the files agree with each other. Part 2 runs the app's real code on synthetic days
+// and compares against numbers worked out here by hand (tariff constants are repeated on purpose:
+// the test must not borrow the app's own arithmetic).
+'use strict'
+const fs = require('fs'), path = require('path'), vm = require('vm')
+const H = require('./lib/harness')
+
+const args = process.argv.slice(2)
+const opt = n => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : null }
+const ROOT = path.join(__dirname, '..')
+const APP = path.resolve(opt('app') || path.join(ROOT, 'app.html'))
+const PS1 = path.resolve(opt('ps1') || path.join(ROOT, 'deye-sync.ps1'))
+const ONLY = opt('only')
+
+const tests = []
+const test = (name, fn) => tests.push({ name, fn })
+const near = (a, b, tol, msg) => { if (!(Math.abs(a - b) <= tol)) throw new Error(`${msg}: got ${a}, expected ${b} (±${tol})`) }
+const eq = (a, b, msg) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${msg}: got ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`) }
+const ok = (c, msg) => { if (!c) throw new Error(msg) }
+
+// MEA TOU residential (1.2.2) and tiered (1.1.2) rates the app ships with, baht/kWh before VAT
+const T = { on: 5.7982, off: 2.6369, ft: 0.0972, srv: 24.62, vat: 1.07, t1: 3.2484, t2: 4.2218, t3: 4.4217 }
+
+async function boot(today = '2026-12-01') {
+  const A = H.loadApp(APP, { today })
+  await A.run('loadHistBills()')
+  A.sync = async dir => { A.ctx.__dir = dir; return JSON.parse(await A.run('folderSync({silent:true,handle:__dir}).then(r=>JSON.stringify(r||null))')) }
+  A.day = async date => JSON.parse(await A.run(`(async()=>{await refresh();const d=allDaysSummary.find(x=>x.date===${JSON.stringify(date)});return JSON.stringify(d?{rows:d.rows.length,cols:d.cols,s:d.s,incomplete:INCOMPLETE_DAYS.has(d.date)}:null)})()`))
+  A.json = async code => JSON.parse(await A.run(`(async()=>JSON.stringify(await (${code})))()`))
+  return A
+}
+const dirOf = (files) => { const d = H.fakeDir('deye-data'); files.forEach(f => d.put(f.name, f)); return d }
+const datesFrom = (start, n) => { const out = [], [y, m, d] = start.split('-').map(Number); for (let i = 0; i < n; i++) { const x = new Date(Date.UTC(y, m - 1, d + i)); out.push(x.toISOString().slice(0, 10)) } return out }
+
+// ───────────────────────── Part 1: files agree ─────────────────────────
+test('files: every inline <script> parses', () => {
+  const { blocks } = H.readApp(APP)
+  blocks.filter(b => !/\bsrc=|type="text\/plain"/.test(b.attrs)).forEach((b, i) => new vm.Script(b.src, { filename: `inline-${i + 1}.js` }))
+})
+test('files: sync script embedded in the app is identical to deye-sync.ps1', () => {
+  const norm = s => s.replace(/^﻿/, '').replace(/\r\n/g, '\n').trim()
+  const emb = H.readApp(APP).embeddedPs1
+  ok(emb != null, 'app has no <script id="deyeSyncPs1">')
+  const a = norm(emb).split('\n'), b = norm(fs.readFileSync(PS1, 'utf8')).split('\n')
+  for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i] !== b[i]) throw new Error(`differs at line ${i + 1}:\n  app : ${a[i]}\n  ps1 : ${b[i]}`)
+})
+test('files: deye-sync.ps1 is plain ASCII (Windows PowerShell 5.1 misreads other characters)', () => {
+  const m = fs.readFileSync(PS1, 'utf8').replace(/^﻿/, '').match(/[^\x00-\x7F]/)
+  ok(!m, 'non-ASCII character found: ' + (m && JSON.stringify(m[0])))
+})
+test('files: one version number everywhere', () => {
+  const { html, main } = H.readApp(APP)
+  const v = (main.match(/const APP_VERSION='([\d.]+)'/) || [])[1]
+  ok(v, "const APP_VERSION='x.y.z' not found in the app")
+  eq((html.match(/console\.log\("New Version ([\d.]+)"\)/) || [])[1], v, 'console.log version at the top of app.html')
+  eq((fs.readFileSync(PS1, 'utf8').match(/Solar Insight helper \(v([\d.]+)\)/) || [])[1], v, 'version in the deye-sync.ps1 header')
+})
+test('files: Off-Peak holiday table covers this year, and next year from October on', () => {
+  const A = H.loadApp(APP)
+  const now = new Date(), y = now.getFullYear()
+  ok(A.run(`!!(TOU_HOLIDAYS_BY_YEAR[${y}]||TOU_HOLIDAYS_PROVISIONAL[${y}])`), `no holiday list for ${y}`)
+  if (now.getMonth() >= 9) ok(A.run(`!!(TOU_HOLIDAYS_BY_YEAR[${y + 1}]||TOU_HOLIDAYS_PROVISIONAL[${y + 1}])`), `no holiday list for ${y + 1} — add it before the year turns`)
+})
+
+// ───────────────────────── Part 2: behaviour ─────────────────────────
+test('cost: TOU weekday splits on/off-peak at 09:00 and 22:00', async () => {
+  const A = await boot(), date = '2026-09-01'   // Tuesday, cycle 15 Aug–14 Sep = 31 days
+  await A.sync(dirOf([H.apiDayFile(date)]))
+  const d = await A.day(date), imp = H.purchaseAt(1439), on = H.purchaseAt(1320) - H.purchaseAt(540)
+  near(d.s.imp, imp, 1e-9, 'grid import kWh'); near(d.s.onPeakImp, on, 1e-9, 'on-peak kWh'); near(d.s.offPeakImp, imp - on, 1e-9, 'off-peak kWh')
+  near(on, 0.9, 1e-9, 'oracle sanity')
+  near(d.s.costOn, on * (T.on + T.ft) * T.vat, 0.005, 'on-peak baht')
+  near(d.s.costOff, ((imp - on) * (T.off + T.ft) + T.srv / 31) * T.vat, 0.005, 'off-peak baht')
+  near(d.s.costTotal, d.s.costOn + d.s.costOff, 0.005, 'total baht')
+})
+test('cost: Saturday and an MEA holiday are off-peak all day; the day after is not', async () => {
+  const A = await boot()
+  await A.sync(dirOf(['2026-09-05', '2026-08-12', '2026-08-13'].map(d => H.apiDayFile(d))))
+  for (const date of ['2026-09-05', '2026-08-12']) {
+    const d = await A.day(date)
+    eq(d.s.onPeakImp, 0, date + ' on-peak kWh'); near(d.s.offPeakImp, H.purchaseAt(1439), 1e-9, date + ' off-peak kWh'); eq(d.s.costOn, 0, date + ' on-peak baht')
+  }
+  near((await A.day('2026-08-13')).s.onPeakImp, 0.9, 1e-9, 'Thursday after the holiday is a normal on-peak day')
+})
+test('cost: day before the TOU meter uses the tiered rate', async () => {
+  const A = await boot(), date = '2026-04-21'   // before touStart 2026-05-05, cycle 15 Apr–14 May = 30 days
+  await A.sync(dirOf([H.apiDayFile(date)]))
+  const d = await A.day(date), imp = H.purchaseAt(1439)
+  eq(d.s.onPeakImp, 0, 'no on-peak before TOU')
+  near(d.s.costTotal, (imp * (T.t1 + T.ft) + T.srv / 30) * T.vat, 0.005, 'flat baht (75 kWh/month sits in tier 1)')
+  near(A.run('tieredEnergyCost(150,getP())'), 150 * T.t1, 1e-6, 'tier edge 150')
+  near(A.run('tieredEnergyCost(400,getP())'), 150 * T.t1 + 250 * T.t2, 1e-6, 'tier edge 400')
+  near(A.run('tieredEnergyCost(500,getP())'), 150 * T.t1 + 250 * T.t2 + 100 * T.t3, 1e-6, 'above 400')
+})
+test('holidays: 2027 list (provisional) and Buddhist-era input', async () => {
+  const A = await boot()
+  ok(A.run(`isOffPeakHoliday('2027-01-01')&&isOffPeakHoliday('2027-05-20')&&isOffPeakHoliday('2027-07-19')`), '2027 regular holidays must be off-peak')
+  ok(!A.run(`isOffPeakHoliday('2027-02-22')||isOffPeakHoliday('2027-12-06')`), 'substitute holidays stay on-peak')
+  ok(!A.run('holidayYearVerified(2027)'), '2027 must still be flagged as not confirmed by MEA')
+  ok(A.run('TOU_HOLIDAYS_BY_YEAR[2026].length===19'), '2026 list must keep its 19 dates')
+  A.run(`applySystemInfo({customHolidays:['2570-05-21','2027-08-13','bad']})`)
+  eq(JSON.parse(A.run('JSON.stringify(customHolidays)')), ['2027-05-21', '2027-08-13'], 'B.E. year converted, junk dropped')
+  A.els.set('sysCustomHolidays', Object.assign(A.ctx.document.getElementById('sysCustomHolidays'), { value: '2570-05-21\n2027-08-13 , 2027-10-25' }))
+  eq(JSON.parse(A.run('JSON.stringify(readSystemInfoForm().customHolidays)')), ['2027-05-21', '2027-08-13', '2027-10-25'], 'comma, space or new line all separate dates')
+})
+test('import: morning partial file is replaced by the full day', async () => {
+  const A = await boot('2026-09-01'), date = '2026-09-01'
+  await A.sync(dirOf([H.apiDayFile(date, { untilMin: 420 }, 1)]))
+  let d = await A.day(date); eq(d.rows, 140, 'rows after the 07:00 file'); ok(d.incomplete, 'partial day must be flagged incomplete')
+  const r = await A.sync(dirOf([H.apiDayFile(date, {}, 2)]))
+  d = await A.day(date); eq(r.cnt, 1, 'days imported'); eq(d.rows, 480, 'rows after the full file'); ok(!d.incomplete, 'full day must not be flagged')
+  near(d.s.imp, H.purchaseAt(1439), 1e-9, 'import kWh after the full file')
+})
+test('import: re-download with one group missing keeps the columns it lacks', async () => {
+  const A = await boot(), date = '2026-09-01'
+  await A.sync(dirOf([H.apiDayFile(date, {}, 1)]))
+  const before = await A.day(date)
+  await A.sync(dirOf([H.apiDayFile(date, { dropParts: [5] }, 2)]))   // DailyConsumption + temperatures missing
+  const after = await A.day(date)
+  ok(after.cols.loadK, 'load column name was wiped')
+  near(after.s.load, before.s.load, 1e-9, 'daily load kWh'); near(after.s.acT.max, before.s.acT.max, 1e-9, 'AC temperature')
+  eq(after.rows, 480, 'rows')
+})
+test('import: a day that could not be saved is retried on the next sync', async () => {
+  const A = await boot(), dir = dirOf([H.apiDayFile('2026-09-01')])
+  A.run('db={}')                                    // every IndexedDB write now fails
+  const r1 = await A.sync(dir)
+  ok(r1.errs.length > 0, 'failed save must be reported')
+  eq(await A.json(`settingsGet('syncFolderSeen')`), {}, 'file must not be remembered as read')
+  A.run('db=null')
+  eq((await A.sync(dir)).cnt, 1, 'second sync imports it again')
+})
+test('import: deleting a day (or all days) lets the folder bring it back', async () => {
+  const A = await boot(), dir = dirOf(['2026-09-01', '2026-09-02'].map(d => H.apiDayFile(d)))
+  eq((await A.sync(dir)).cnt, 2, 'first import')
+  await A.run(`deleteDay('2026-09-01')`)
+  ok(!(await A.day('2026-09-01')), 'day is gone after delete')
+  eq((await A.sync(dir)).cnt, 1, 're-import after deleting one day')
+  await A.run('deleteAllData()')
+  eq((await A.sync(dir)).cnt, 2, 're-import after deleting everything')
+})
+test('import: a day holding only the 00:00 row of the next file counts as incomplete', async () => {
+  const A = await boot()
+  ok(A.run(`dayIsIncomplete({rows:[{Time:'2026/09/02 00:00:20'}],cols:{time:'Time'}})`), 'one-row day must be incomplete')
+})
+test('alerts: problems of a day do not depend on which day was opened last', async () => {
+  const A = await boot()
+  const night = t => Math.round(H.lin(t, [[0, 80], [360, 30], [780, 100], [1080, 100], [1440, 40]]))
+  A.put('__x', H.xlsxRows('2026-06-10', { socFn: night }))
+  await A.run(`(async()=>{detectC(__x[0]);await saveDayRows('2026-06-10',__x,JSON.parse(JSON.stringify(C)),'xlsx')})()`)
+  await A.sync(dirOf([H.apiDayFile('2026-09-01')]))
+  const probs = last => A.json(`(async()=>{const x=await dbGet('2026-06-10'),o=await dbGet(${JSON.stringify(last)});await refresh();Object.assign(C,o.cols);return getDayProblems(getSum(x),x.rows,x.date,x.cols)})()`)
+  const afterApi = await probs('2026-09-01'), afterSelf = await probs('2026-06-10')
+  eq(afterApi, afterSelf, 'same day, same problems')
+  ok(afterSelf.includes('ใช้แบตกลางคืนสูง'), 'night battery use (80→30 and 60→40) must be flagged')
+})
+const cycleFiles = (o = {}) => datesFrom('2026-08-15', 31).map(d => H.apiDayFile(d, d === o.partial ? { untilMin: 600 } : {}))
+const cycleSum = A => A.json(`(async()=>{await refresh();const k=billCycleStartStr(2026,9);const ds=allDaysSummary.filter(d=>billPeriodKey(d.date)===k);return {n:ds.length,sum:ds.reduce((a,d)=>a+d.s.costTotal,0),kwhSame:ds.every(d=>d.s.imp===d.s._orig.imp),hiddenW:CYCLE_CALIBRATION['2026-09'].hiddenW}})()`)
+test('bill: daily costs of a billed TOU cycle add up to the bill, kWh untouched', async () => {
+  const A = await boot()
+  await A.sync(dirOf(cycleFiles({ partial: '2026-08-20' })))
+  A.put('__b', [{ y: 2026, m: 9, cost: 900, onPeakKwh: 30, offPeakKwh: 55, ft: 0.1 }])
+  A.run('actualBills=__b')
+  const r = await cycleSum(A)
+  eq(r.n, 31, 'days in cycle'); ok(r.hiddenW > 0, 'bill kWh above inverter kWh must give a positive hidden load')
+  near(r.sum, 900, 0.01, 'sum of daily costs'); ok(r.kwhSame, 'inverter kWh must not be altered')
+})
+test('bill: same when the cycle is before the TOU meter and the meter reads more than the inverter', async () => {
+  const A = await boot()
+  A.run(`applySystemInfo({touStart:'2026-12-31'})`)
+  await A.sync(dirOf(cycleFiles()))
+  A.put('__b', [{ y: 2026, m: 9, cost: 500, normalKwh: 110, ft: 0.1 }])
+  A.run('actualBills=__b')
+  const r = await cycleSum(A)
+  ok(r.hiddenW > 20, 'hidden load expected (110 kWh billed vs 77 kWh seen)')
+  near(r.sum, 500, 0.01, 'sum of daily costs')
+})
+test('projection: end-of-cycle estimate ignores the unfinished day', async () => {
+  const A = await boot('2026-08-25'), days = datesFrom('2026-08-15', 11)
+  await A.sync(dirOf(days.map(d => H.apiDayFile(d, d === '2026-08-25' ? { untilMin: 420 } : {}))))
+  const r = await A.json(`(async()=>{await refresh();const k=billPeriodKey('2026-08-25'),ds=allDaysSummary.filter(d=>billPeriodKey(d.date)===k)
+    const full=ds.filter(d=>!isPartialDay(d.date)),tot=ds.reduce((a,d)=>a+d.s.costTotal,0)
+    return {n:ds.length,nFull:full.length,avgFull:full.reduce((a,d)=>a+d.s.costTotal,0)/full.length,p:projectBillingCycle(billCycleDays(k),ds,tot)}})()`)
+  eq([r.n, r.nFull], [11, 10], 'days / full days')
+  near(r.p.projectedCost, r.avgFull * 31, 0.01, 'projected cost = average full day × 31')
+})
+test('e-mail: the monthly summary is queued once per bill month', async () => {
+  const A = await boot('2026-09-20'), dir = dirOf(cycleFiles())
+  await A.sync(dir)
+  dir.rw = 'granted'
+  A.put('__b', [{ y: 2026, m: 9, cost: 900, onPeakKwh: 30, offPeakKwh: 55, ft: 0.1 }])
+  await A.run(`(async()=>{actualBills=__b;await refresh()})()`)
+  const first = await A.json('autoQueueSummaryOnce(2026,9,{handle:__dir})')
+  ok(first === true, 'first call must write the summary')
+  const outbox = dir._map.get('_outbox'); ok(outbox && outbox._map.has('summary_2026-09.html'), 'summary file written')
+  outbox._map.clear()                                // the sync script moves sent files away
+  ok((await A.json('autoQueueSummaryOnce(2026,9,{handle:__dir})')) === false, 'second call must not queue again')
+  eq(outbox._map.size, 0, 'nothing written the second time')
+})
+test('e-mail: summary queued right after saving a bill already uses that bill', async () => {
+  const A = await boot('2026-09-20'), dir = dirOf(cycleFiles())
+  await A.sync(dir)
+  dir.rw = 'granted'
+  const before = await A.json(`(async()=>{await refresh();return cycleDaysOf(2026,9).reduce((a,d)=>a+d.s.costOn,0)})()`)
+  const set = (id, v) => { A.ctx.document.getElementById(id).value = v }
+  set('brYM', '2026-09'); set('brC', '900'); set('brFt', '0.1')
+  A.run(`{const q=queueMonthlySummary;queueMonthlySummary=(y,m,o)=>q(y,m,{...o,handle:__dir})};billReviewCur={mode:'new'}`)
+  await A.run('confirmBillReview()')
+  const after = await A.json(`cycleDaysOf(2026,9).reduce((a,d)=>a+d.s.costOn,0)`)
+  ok(Math.abs(after - before) > 50, 'test needs the bill to change the on-peak cost (before ' + before + ', after ' + after + ')')
+  const html = await dir._map.get('_outbox')._map.get('summary_2026-09.html').text()
+  const money = v => '฿' + Number(v).toLocaleString('th-TH', { maximumFractionDigits: 0 })
+  ok(html.includes('>' + money(after) + '<'), 'summary must show the calibrated on-peak cost ' + money(after))
+  ok(!html.includes('>' + money(before) + '<'), 'summary still shows the cost from before the bill: ' + money(before))
+})
+test('sync: one click raises one permission prompt, and refusing write access still syncs', async () => {
+  const mk = (o) => Object.assign(dirOf([H.apiDayFile('2026-09-01')]), { permission: 'prompt' }, o)
+  let A = await boot(), dir = mk({ onRequest: 'granted' })
+  eq((await A.sync(dir)).cnt, 1, 'sync when the user allows read+write'); eq(dir.requests, ['readwrite'], 'prompts raised')
+  await A.run('_autoBackupRun'); ok(dir._map.has('_backup'), 'backup written in the same click')
+  A = await boot(); dir = mk({ onRequest: 'denied' })
+  eq((await A.sync(dir)).cnt, 1, 'sync when the user refuses write access'); eq(dir.requests, ['readwrite', 'read'], 'falls back to a read prompt')
+  A = await boot(); dir = mk({ permission: 'granted', onRequest: 'denied' })
+  await A.sync(dir); await A.sync(dir)
+  eq(dir.requests, ['readwrite'], 'write access is asked once per app session, not on every click')
+})
+test('backup: weekly automatic backup into the data folder restores everything', async () => {
+  const dir = dirOf(['2026-09-01', '2026-09-02', '2026-09-03'].map(d => H.apiDayFile(d)))
+  const A = await boot('2026-09-10')
+  await A.sync(dir)
+  A.put('__b', [{ y: 2026, m: 9, cost: 900, onPeakKwh: 30, offPeakKwh: 55, ft: 0.1 }])
+  await A.run(`(async()=>{actualBills=__b;await settingsPut('actualBills',actualBills);FT_AUTO=false;await settingsPut('ftAuto',false)})()`)
+  eq((await A.json('autoBackupToFolder(__dir)')).why, 'no-permission', 'no backup until the user allows writing to the folder')
+  dir.rw = 'granted'
+  const r1 = await A.json('autoBackupToFolder(__dir)')
+  ok(r1 && r1.written, 'first backup must be written: ' + JSON.stringify(r1))
+  const bdir = dir._map.get('_backup'); eq([...bdir._map.keys()], ['solar-insight-auto-backup-2026-09-10.ndjson.gz'], 'backup file')
+  ok(!(await A.json('autoBackupToFolder(__dir)')).written, 'not due again the same day')
+  const B = await boot('2026-09-11')                 // a different browser, empty
+  B.ctx.__f = bdir._map.get('solar-insight-auto-backup-2026-09-10.ndjson.gz'); B.ctx.__f.name = 'solar-insight-auto-backup-2026-09-10.ndjson.gz'
+  await B.run('importSettingsBackup([__f])')
+  ok(!B.alerts.some(m => /ไม่สำเร็จ/.test(m)), 'restore failed: ' + B.alerts.join(' | '))
+  eq(await B.json(`(async()=>{await refresh();return {days:dates,bills:actualBills.map(b=>[b.y,b.m,+b.cost]),ftAuto:FT_AUTO}})()`),
+    { days: ['2026-09-01', '2026-09-02', '2026-09-03'], bills: [[2026, 9, 900]], ftAuto: false }, 'restored state')
+  for (const day of ['2026-09-18', '2026-09-26', '2026-10-04']) {                      // 8 days apart → 3 more backups
+    const C = await boot(day); await C.sync(dir); await C.run('_autoBackupRun')   // the cloud button itself makes the backup
+  }
+  eq(bdir._map.size, 3, 'only the 3 newest automatic backups are kept')
+  ok(!bdir._map.has('solar-insight-auto-backup-2026-09-10.ndjson.gz'), 'oldest one removed')
+})
+test('sync: warns when the script has not run for days, and when a month has only a receipt', async () => {
+  const A = await boot('2026-12-04')
+  A.run(`readBillFile=async f=>({text:'',method:'test',parsed:{kind:'receipt',y:2026,m:10,cost:500,found:[]}})`)
+  const dir = dirOf([H.apiDayFile('2026-09-01'), H.fakeFile('_status.json', JSON.stringify({ time: '2026-11-28 07:00', ok: true, warnings: [] }))])
+  dir.put('bills', H.fakeDir('bills', { 'SIGN_1.pdf': H.fakeFile('SIGN_1.pdf', '%PDF-test') }))
+  const r = await A.sync(dir)
+  ok(r.errs.some(e => /ไม่ได้รันมา 6 วัน/.test(e)), 'stale script warning missing: ' + JSON.stringify(r.errs))
+  ok(r.errs.some(e => /ต\.ค\. 69.*ใบเสร็จ/.test(e)), 'receipt-only month notice missing: ' + JSON.stringify(r.errs))
+  eq((await A.sync(dir)).errs.filter(e => /ใบเสร็จ/.test(e)).length, 0, 'receipt notice is shown once')
+})
+test('script: -Plan lists missing days, the newest day, and half-day files', () => {
+  if (process.platform !== 'win32') return
+  const { spawnSync } = require('child_process'), os = require('os')
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'solar-check-')), data = path.join(tmp, 'deye-data')
+  fs.mkdirSync(data)
+  const day = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+  const put = (n, savedN) => fs.writeFileSync(path.join(data, `deye_${day(n)}.json`), `{"type":"deye-history","date":"${day(n)}","deviceSn":"T","tz":"Asia/Bangkok","savedAt":"${day(savedN)}T07:00:15","parts":[]}`)
+  put(5, 4)          // complete: saved the morning after
+  put(4, 4)          // half a day: saved on its own date, and never re-downloaded
+  put(3, 2)          // complete
+  /* day 2 missing */
+  put(1, 1)          // newest file
+  fs.writeFileSync(path.join(tmp, 'cfg.json'), JSON.stringify({ dc: 'eu', startDate: day(5), outDir: data }))
+  const r = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', PS1, '-Config', path.join(tmp, 'cfg.json'), '-Plan'], { encoding: 'utf8' })
+  const got = (r.stdout.match(/^PLAN (\S+)/gm) || []).map(l => l.slice(5))
+  const touched = fs.existsSync(path.join(data, '_folder.txt'))
+  fs.rmSync(tmp, { recursive: true, force: true })
+  ok(!touched, '-Plan must not write _folder.txt (the app reads it as "script last ran")')
+  eq(r.status, 0, 'exit code (stderr: ' + r.stderr.slice(0, 300) + ')')
+  eq(got, [day(4), day(2), day(1), day(0)], 'days planned')
+})
+// A tiny stand-in for the DeyeCloud OpenAPI on 127.0.0.1, so the real download loop of deye-sync.ps1 can run offline.
+function fakeDeyeCloud(rule) {
+  const http = require('http'), log = []
+  const srv = http.createServer((req, res) => {
+    let body = ''
+    req.on('data', d => { body += d })
+    req.on('end', () => {
+      const b = body ? JSON.parse(body) : {}, p = req.url.split('?')[0]
+      let out
+      if (p === '/v1.0/account/token') out = { success: true, accessToken: 'test-token' }
+      else if (p === '/v1.0/station/listWithDevice') out = { success: true, stationList: [{ regionTimezone: 'Asia/Bangkok', deviceListItems: [{ deviceType: 'INVERTER', deviceSn: 'TEST000001' }] }] }
+      else if (p === '/v1.0/device/measurePoints') out = { success: true, measurePoints: Array.from({ length: 25 }, (_, i) => 'DailyEnergy' + String(i + 1).padStart(2, '0')) }
+      else if (p === '/v1.0/device/history') {
+        log.push({ day: b.startAt, endAt: b.endAt, points: b.measurePoints.length })
+        const r = rule(b)
+        if (r === 'fail') out = { code: '2101019', msg: 'Service Currently Unavailable', success: false }
+        else if (b.measurePoints.length > 5) out = { code: '2101017', msg: 'measurePoints list too long', success: false }
+        else out = { code: '1000000', msg: 'success', success: true, dataList: r === 'empty' ? [] : [1, 2, 3].map(i => ({ time: String(1796230000 + i * 180), itemList: b.measurePoints.map(k => ({ key: k, unit: 'kWh', value: '1.00' })) })) }
+      } else out = { success: false, msg: 'unknown path ' + p }
+      res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(out))
+    })
+  })
+  return new Promise(resolve => srv.listen(0, '127.0.0.1', () => resolve({ port: srv.address().port, log, close: () => new Promise(r => srv.close(r)) })))
+}
+function runSyncScript(cfgPath) {
+  const { spawn } = require('child_process')
+  return new Promise(resolve => {
+    const p = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', PS1, '-Config', cfgPath, '-Auto'])
+    let out = ''
+    p.stdout.on('data', d => { out += d }); p.stderr.on('data', d => { out += d })
+    p.on('close', code => resolve({ code, out }))
+  })
+}
+test('script: download loop against a fake DeyeCloud (real PowerShell, no internet)', async () => {
+  if (process.platform !== 'win32') return
+  const os = require('os')
+  const day = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+  const setup = (cloud, extra = {}) => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'solar-check-')), data = path.join(tmp, 'deye-data')
+    fs.mkdirSync(data)
+    fs.writeFileSync(path.join(tmp, 'cfg.json'), JSON.stringify({ dc: 'eu', apiBase: 'http://127.0.0.1:' + cloud.port, appId: '1', appSecret: 's', login: 'tester', loginType: 'username', passwordSha256: 'x', deviceSn: '', startDate: day(3), outDir: data, gmailUser: '', ...extra }))
+    return { tmp, data, cfg: path.join(tmp, 'cfg.json'), status: () => JSON.parse(fs.readFileSync(path.join(data, '_status.json'), 'utf8')) }
+  }
+  // run 1: a healthy morning with one half-day file, one day DeyeCloud answers incompletely, one day without data
+  // (whether DeyeCloud answers the same-day endAt with data or with nothing is not known for sure, so both are run)
+  const rule1 = sameDayEmpty => b => (sameDayEmpty && b.endAt === b.startAt) || b.startAt === day(1) ? 'empty' : (b.startAt === day(3) && b.measurePoints.includes('DailyEnergy21') ? 'empty' : 'data')
+  let cloud = await fakeDeyeCloud(rule1(false))
+  let S = setup(cloud)
+  const halfDay = `{"type":"deye-history","date":"${day(3)}","deviceSn":"T","tz":"Asia/Bangkok","savedAt":"${day(3)}T07:00:15","parts":[${Array(5).fill('{"dataList":[{"time":"1"}]}').join(',')}]}`
+  fs.writeFileSync(path.join(S.data, `deye_${day(3)}.json`), halfDay)
+  let r = await runSyncScript(S.cfg), st = S.status(), files = fs.readdirSync(S.data).filter(f => /^deye_/.test(f)).sort()
+  const kept = fs.readFileSync(path.join(S.data, `deye_${day(3)}.json`), 'utf8'), newDay = JSON.parse(fs.readFileSync(path.join(S.data, `deye_${day(2)}.json`), 'utf8'))
+  await cloud.close(); fs.rmSync(S.tmp, { recursive: true, force: true })
+  eq([r.code, st.ok, st.saved, st.failStreak], [0, true, 2, 0], 'exit code / ok / days saved / fail streak — output:\n' + r.out.slice(-600))
+  eq(files, [day(3), day(2), day(0)].map(d => `deye_${d}.json`), 'day files (the day without data gets none)')
+  eq(kept, halfDay, 'incomplete re-download must not replace the existing file')
+  ok(st.warnings.length === 1 && /incomplete/.test(st.warnings[0]), 'incomplete reply must be reported: ' + JSON.stringify(st.warnings))
+  eq(newDay.parts.length, 5, 'all 5 measure-point groups saved for a normal day')
+  ok(cloud.log.every(q => q.points <= 5), 'requests must start at 5 points, not at a size DeyeCloud refuses')
+  ok(!/TerminatingError|too long/.test(r.out), 'no error lines in the log of a healthy run')
+  // same morning, but DeyeCloud answers the same-day endAt with nothing: the script must fall through to endAt = next day
+  cloud = await fakeDeyeCloud(rule1(true)); S = setup(cloud)
+  r = await runSyncScript(S.cfg); st = S.status(); files = fs.readdirSync(S.data).filter(f => /^deye_/.test(f)).sort()
+  await cloud.close(); fs.rmSync(S.tmp, { recursive: true, force: true })
+  eq([st.ok, st.saved], [true, 3], 'ok / days saved when only endAt = next day returns data')
+  eq(files, [day(3), day(2), day(0)].map(d => `deye_${d}.json`), 'day files with the next-day endAt')
+  // run 2: DeyeCloud down on the second scheduled morning in a row
+  cloud = await fakeDeyeCloud(() => 'fail')
+  S = setup(cloud)
+  fs.writeFileSync(path.join(S.data, '_status.json'), JSON.stringify({ time: day(1) + ' 07:00', ok: false, failStreak: 1 }))
+  r = await runSyncScript(S.cfg); st = S.status()
+  await cloud.close(); fs.rmSync(S.tmp, { recursive: true, force: true })
+  eq([r.code, st.ok, st.failStreak], [0, false, 2], 'failed scheduled run: exit code / ok / fail streak')
+  ok(/DeyeCloud replied: .*Service Currently Unavailable/.test(r.out), 'the log must show the DeyeCloud error')
+})
+test('backup: restoring an older backup keeps bills entered after it', async () => {
+  const A = await boot('2026-11-20')
+  await A.sync(dirOf([H.apiDayFile('2026-09-01')]))
+  A.put('__b', [{ y: 2026, m: 9, cost: 900 }])
+  await A.run(`(async()=>{actualBills=__b;await settingsPut('actualBills',actualBills)})()`)
+  const blob = await A.run('buildFullBackup().then(r=>r.blob)')
+  const file = H.fakeFile('old.ndjson.gz', Buffer.from(await blob.arrayBuffer()))
+  A.put('__b', [{ y: 2026, m: 10, cost: 700 }, { y: 2026, m: 9, cost: 901 }])
+  await A.run(`(async()=>{actualBills=__b;await settingsPut('actualBills',actualBills)})()`)
+  A.ctx.__f = file
+  await A.run('importSettingsBackup([__f])')
+  eq(await A.json('actualBills.map(b=>[b.y,b.m,+b.cost])'), [[2026, 10, 700], [2026, 9, 900]], 'October kept, September taken from the backup')
+})
+
+;(async () => {
+  let failed = 0
+  for (const t of tests) {
+    if (ONLY && !t.name.includes(ONLY)) continue
+    try { await t.fn(); console.log('  ok    ' + t.name) }
+    catch (e) { failed++; console.log('  FAIL  ' + t.name + '\n        ' + String(e.message).split('\n').join('\n        ')) }
+  }
+  console.log(failed ? `\n${failed} check(s) FAILED` : '\nALL CHECKS PASSED')
+  process.exit(failed ? 1 : 0)
+})()

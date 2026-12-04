@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script>console.log("New Version 2.2.20");</script>
+<script>console.log("New Version 2.2.21");</script>
 <!-- SheetJS 0.20.3 + Chart.js 4.4.0 — integrity (SRI) กันไฟล์บน CDN ถูกแก้ · v2.2.20 เลิก fallback ไป xlsx 0.18.5 (มีช่องโหว่) -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous"></script>
@@ -449,6 +449,8 @@ body{
     </div>
   </div>
   <div class="nav-right">
+    <span style="font-size:.7rem;color:var(--muted);opacity:.75" id="appVersion" title="เวอร์ชันของแอป"></span>
+    <span style="font-size:.7rem;color:var(--muted)" id="backupStatus"></span>
     <span style="font-size:.76rem;color:var(--muted)" id="db-status">ไม่มีข้อมูล</span>
     <span style="font-size:.76rem;color:var(--muted)" id="importStatus"></span>
     <button class="btn btn-sec" onclick="openSystemInfo()">ระบบ</button>
@@ -691,8 +693,14 @@ body{
     </details>
 
     <details class="howto" id="howto-backup">
-      <summary>💾 สำรองข้อมูล (แนะนำเดือนละครั้ง) <span class="howto-tag seq">🔢 ทำตามลำดับ</span></summary>
+      <summary>💾 สำรองข้อมูล (อัตโนมัติทุก 7 วัน · ทำเองได้ทุกเมื่อ) <span class="howto-tag seq">🔢 ทำตามลำดับ</span></summary>
       <div class="howto-body">
+        <div class="howto-note">
+          <b>อัตโนมัติ (v2.2.21):</b> ถ้าใช้โฟลเดอร์ <code class="fn">deye-data</code> — ทุก 7 วัน ตอนกด <b>☁️ ดึงข้อมูล</b> แอปจะเขียน backup ลง <code class="fn">deye-data\_backup</code> ให้เอง (เก็บ 3 ไฟล์ล่าสุด)<br>
+          • ครั้งแรก browser จะถามว่า "อนุญาตให้แก้ไขไฟล์ในโฟลเดอร์นี้ไหม" → กด <b>อนุญาต</b> (ถ้าไม่อนุญาต แอปยังดึงข้อมูลได้ตามปกติ แต่จะไม่มี backup อัตโนมัติ)<br>
+          • มุมขวาบนบอกว่า backup ล่าสุดกี่วันก่อน — ขึ้นสีแดงเมื่อเกิน 30 วันหรือยังไม่เคย backup
+        </div>
+        <div style="margin-top:6px"><b>ทำเอง:</b></div>
         <ol>
           <li>กดปุ่ม <b>ระบบ</b></li>
           <li>กด <b>Backup ทั้งหมด</b> → จะได้ไฟล์ <code class="fn">solar-insight-full-backup-วันที่.ndjson.gz</code> ในโฟลเดอร์ Downloads</li>
@@ -701,7 +709,8 @@ body{
         <div class="howto-note">
           • <b>Backup ทั้งหมด</b> = ข้อมูล inverter ทุกวัน + ข้อมูลระบบ + อัตราค่าไฟ + บิล + ไฟล์บิล<br>
           • <b>Export backup</b> = เฉพาะข้อมูลระบบ อัตราค่าไฟ และบิล (ไฟล์เล็ก ไม่มีข้อมูล inverter)<br>
-          • การเชื่อมต่อ Deye (AppSecret / รหัส) <b>ไม่</b> อยู่ใน backup เพื่อความปลอดภัย
+          • การเชื่อมต่อ Deye (AppSecret / รหัส) <b>ไม่</b> อยู่ใน backup เพื่อความปลอดภัย<br>
+          • <b>Import backup</b>: บิลของเดือนที่อยู่ในไฟล์จะถูกแทนด้วยค่าจากไฟล์ · บิลเดือนอื่นที่กรอกไว้แล้วยังอยู่ครบ
         </div>
       </div>
     </details>
@@ -756,7 +765,8 @@ body{
           <tr><td><code class="fn">deye-sync.config.json</code></td><td>ข้อมูลล็อกอินของสคริปต์ (มี AppSecret — <b>อย่าแชร์ให้ใคร</b>)</td><td>❌</td></tr>
           <tr><td><code class="fn">deye-data</code></td><td>คลังข้อมูลรายวัน (Deye เก็บให้แค่ 90 วัน)</td><td>❌ ห้ามลบเด็ดขาด</td></tr>
           <tr><td><code class="fn">deye-data\_sync.log</code></td><td>บันทึกผลการรันอัตโนมัติตอนเช้า</td><td>ลบได้</td></tr>
-          <tr><td><code class="fn">deye-data\_status.json</code></td><td>ผลการรันสคริปต์รอบล่าสุด (สำเร็จ/ผิดพลาด) — แอปเตือนเมื่อรอบล่าสุดมีปัญหา</td><td>ลบได้</td></tr>
+          <tr><td><code class="fn">deye-data\_status.json</code></td><td>ผลการรันสคริปต์รอบล่าสุด (สำเร็จ/ผิดพลาด) — แอปเตือนเมื่อรอบล่าสุดมีปัญหา หรือสคริปต์ไม่ได้รันเกิน 3 วัน · ถ้ารอบเช้าล้มเหลว 2 วันติด สคริปต์ส่งอีเมลเตือนให้ (เมื่อตั้งค่า Gmail ไว้)</td><td>ลบได้</td></tr>
+          <tr><td><code class="fn">deye-data\_backup</code></td><td>backup อัตโนมัติของแอป (3 ไฟล์ล่าสุด) — ใช้กู้ข้อมูลด้วยปุ่ม ระบบ → Import backup</td><td>❌ แนะนำให้เก็บ</td></tr>
           <tr><td><code class="fn">deye-data\_nodata.txt</code></td><td>วันที่ Deye ไม่มีข้อมูล (จะไม่ขอซ้ำ) — บันทึกเมื่อ 2 รอบในคนละวันตอบว่าไม่มีข้อมูล (รอยืนยันอยู่ใน <code class="fn">_nodata_pending.txt</code>)</td><td>ลบได้ = ให้ลองขอใหม่</td></tr>
           <tr><td><code class="fn">deye-data\bills</code></td><td>ไฟล์ PDF บิลค่าไฟที่ดึงจาก Gmail</td><td>ลบได้ (แอปเก็บสำเนาไว้แล้ว) แต่แนะนำให้เก็บ</td></tr>
           <tr><td><code class="fn">deye-data\bills\_fetched.txt</code></td><td>รายการอีเมลบิลที่ดึงแล้ว (จะไม่ดึงซ้ำ)</td><td>ลบได้ = ให้ดึงบิลทั้งหมดใหม่</td></tr>
@@ -1668,13 +1678,13 @@ body{
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn btn-primary" onclick="saveSystemInfo()">บันทึกข้อมูลระบบ</button>
             <button class="btn btn-sec" onclick="exportSettingsBackup()" title="ข้อมูลระบบ + ค่าไฟ + บิลค่าไฟ + ไฟล์บิล">Export backup</button>
-            <button class="btn btn-sec" onclick="exportFullBackup()" title="รวมข้อมูล inverter ทุกวันด้วย (ไฟล์ .json.gz)">Backup ทั้งหมด</button>
+            <button class="btn btn-sec" onclick="exportFullBackup()" title="รวมข้อมูล inverter ทุกวันด้วย (ไฟล์ .ndjson.gz) — แอปยังเก็บ backup อัตโนมัติทุก 7 วันไว้ใน deye-data\_backup ตอนกด ☁️ ดึงข้อมูล">Backup ทั้งหมด</button>
             <button class="btn btn-sec" onclick="document.getElementById('settingsBackupFile').click()">Import backup</button>
             <button class="btn btn-sec" onclick="resetSystemInfoForm()">รีเซ็ตฟอร์ม</button>
             <button class="btn btn-danger" onclick="clearSystemInfo()">ล้างข้อมูลระบบ</button>
             <input id="settingsBackupFile" type="file" accept="application/json,.json,.gz,.ndjson" style="display:none" onchange="importSettingsBackup(this.files)">
           </div>
-          <div class="sys-note" style="grid-column:1 / -1;font-size:.74rem;color:var(--muted)">Export backup = ข้อมูลระบบ อัตราค่าไฟ บิลค่าไฟ และไฟล์บิลที่ import · Backup ทั้งหมด = รวมข้อมูล inverter ทุกวันด้วย (.json.gz) · Import backup รับได้ทั้งสองแบบ · ข้อมูลเชื่อมต่อ Deye Cloud ไม่ถูกรวมใน backup</div>
+          <div class="sys-note" style="grid-column:1 / -1;font-size:.74rem;color:var(--muted)">Export backup = ข้อมูลระบบ อัตราค่าไฟ บิลค่าไฟ และไฟล์บิลที่ import · Backup ทั้งหมด = รวมข้อมูล inverter ทุกวันด้วย (.ndjson.gz) · Import backup รับได้ทั้งสองแบบ · ข้อมูลเชื่อมต่อ Deye Cloud ไม่ถูกรวมใน backup</div>
         </div>
       </div>
     </div>
@@ -1851,7 +1861,7 @@ body{
 <!-- Helper script template (ดาวน์โหลดจากหน้าตั้งค่า Deye) -->
 <script type="text/plain" id="deyeSyncPs1">
 <#
-  deye-sync.ps1  -  Solar Insight helper (v2.2.20)
+  deye-sync.ps1  -  Solar Insight helper (v2.2.21)
   Pulls daily inverter data from DeyeCloud OpenAPI and saves one JSON file per day
   into the "deye-data" folder next to this script. Then click the cloud button in the app.
   Needs: deye-sync.config.json in the same folder (download it from the app: Deye Cloud settings).
@@ -1860,13 +1870,16 @@ body{
   Bills: optional - also downloads MEA e-bill PDFs from Gmail into deye-data\bills  (set up / change: double-click deye-sync-gmail.cmd)
          and e-mails the monthly summary the app prepares in deye-data\_outbox (to config 'summaryTo', default = the Gmail address)
   Status: every run writes deye-data\_status.json (ok / error message) - the app shows a warning when the last run failed.
+          When the scheduled run fails 2 days in a row it e-mails a warning (needs the Gmail login; config "alertOnFail": false turns it off).
+  Check:  deye-sync.cmd -Plan   lists the days the next run would download, without connecting to anything.
 #>
 param(
   [string]$Config = (Join-Path $PSScriptRoot 'deye-sync.config.json'),
   [switch]$Auto,       # scheduled run: no questions, log to deye-data\_sync.log
   [switch]$Install,    # create the daily Windows task
   [switch]$Uninstall,  # remove the daily Windows task
-  [switch]$Gmail       # set up / change the Gmail login for MEA e-bills, download bills, then stop
+  [switch]$Gmail,      # set up / change the Gmail login for MEA e-bills, download bills, then stop
+  [switch]$Plan        # only list the days the next run would download (no network), then stop
 )
 $ErrorActionPreference = 'Stop'
 $inv = [Globalization.CultureInfo]::InvariantCulture   # Gregorian dates even on Thai (Buddhist calendar) Windows
@@ -1901,16 +1914,22 @@ $cfg = Get-Content -Raw -Encoding UTF8 -Path $Config | ConvertFrom-Json
 $bases = @{ eu = 'https://eu1-developer.deyecloud.com'; us = 'https://us1-developer.deyecloud.com'; india = 'https://india-developer.deyecloud.com' }
 $base = $bases[[string]$cfg.dc]
 if (-not $base) { $base = $bases['eu'] }
+if ($cfg.apiBase) { $base = [string]$cfg.apiBase }   # only for tools\check.js (a fake DeyeCloud on this PC) - leave it out of a real config
 $outName = 'deye-data'
 if ($cfg.outDir) { $outName = [string]$cfg.outDir }
 if ([IO.Path]::IsPathRooted($outName)) { $outDir = $outName } else { $outDir = Join-Path $PSScriptRoot $outName }
-New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-# tell the app which folder this is and when the script last ran (shown in the app's bill window)
-try { [IO.File]::WriteAllText((Join-Path $outDir '_folder.txt'), ($outDir + "`r`n" + (Get-Date).ToString('yyyy-MM-dd HH:mm', $inv) + "`r`n"), (New-Object Text.UTF8Encoding($false))) } catch { }
+if (-not $Plan) { New-Item -ItemType Directory -Force -Path $outDir | Out-Null }
+# tell the app which folder this is and when the script last ran (shown in the app's bill window) - not for -Plan, which must change nothing
+if (-not $Plan) { try { [IO.File]::WriteAllText((Join-Path $outDir '_folder.txt'), ($outDir + "`r`n" + (Get-Date).ToString('yyyy-MM-dd HH:mm', $inv) + "`r`n"), (New-Object Text.UTF8Encoding($false))) } catch { } }
 if ($Auto) {
   try { Start-Transcript -Path (Join-Path $outDir '_sync.log') -Append | Out-Null } catch { }
   Write-Host ('=== scheduled run ' + (Get-Date).ToString('yyyy-MM-dd HH:mm', $inv) + ' ===')
 }
+$noDataFile = Join-Path $outDir '_nodata.txt'      # days DeyeCloud has no data for (inverter offline) - not asked again
+$pendFile = Join-Path $outDir '_nodata_pending.txt'
+# failed runs in a row before this one (from the previous _status.json) - used to decide when to e-mail a warning
+$script:prevFail = 0
+try { $prevSt = Get-Content -Raw -Encoding UTF8 -Path (Join-Path $outDir '_status.json') -ErrorAction Stop | ConvertFrom-Json; if ($prevSt.failStreak) { $script:prevFail = [int]$prevSt.failStreak } } catch { }
 # how many days one run may download (enough for > 1 year). Old configs had "maxDays": 60 - ignored now.
 $maxDays = 400
 if ($cfg.maxDaysPerRun) { $maxDays = [int]$cfg.maxDaysPerRun }
@@ -2192,11 +2211,79 @@ function Send-Summaries {
 # result of this run for the app (deye-data\_status.json) - a scheduled run has no window, so failures were silent before
 $script:warn = New-Object Collections.ArrayList
 $script:runSaved = 0
-function Write-RunStatus([bool]$Ok, [string]$Msg) {
+function Send-FailAlert([string]$Msg, [int]$Streak) {
+  # A scheduled run has no window, and DeyeCloud keeps detailed history only about 90 days: a failure nobody notices loses data for good.
+  if ((-not $cfg.gmailUser) -or (-not $cfg.gmailAppPasswordDpapi) -or ($cfg.alertOnFail -eq $false)) { return }
+  $pw = (Get-Plain (ConvertTo-SecureString ([string]$cfg.gmailAppPasswordDpapi))) -replace '\s', ''
+  $to = [string]$cfg.summaryTo
+  if (-not $to) { $to = [string]$cfg.gmailUser }
+  $smtp = New-Object Net.Mail.SmtpClient('smtp.gmail.com', 587)
+  $smtp.EnableSsl = $true
+  $smtp.Credentials = New-Object Net.NetworkCredential([string]$cfg.gmailUser, $pw)
+  $mail = New-Object Net.Mail.MailMessage([string]$cfg.gmailUser, $to)
   try {
-    $st = [ordered]@{ time = (Get-Date).ToString('yyyy-MM-dd HH:mm', $inv); ok = $Ok; auto = [bool]$Auto; saved = $script:runSaved; message = $Msg; warnings = @($script:warn) }
+    $mail.Subject = 'Solar Insight - daily data download is failing (' + $Streak + ' runs in a row)'
+    $mail.Body = ('The daily download from DeyeCloud failed ' + $Streak + ' runs in a row.' + "`r`n" +
+      'Last error: ' + $Msg + "`r`n`r`n" +
+      'DeyeCloud keeps detailed history for about 90 days. Days older than that cannot be downloaded again.' + "`r`n" +
+      'To fix: double-click deye-sync.cmd in the Solar-Insight folder and follow the message on screen.' + "`r`n" +
+      'Log file: ' + (Join-Path $outDir '_sync.log') + "`r`n")
+    $smtp.Send($mail)
+    Write-Host ('  warning e-mailed to ' + $to)
+  } finally { $mail.Dispose(); $smtp.Dispose(); $pw = $null }
+}
+function Write-RunStatus([bool]$Ok, [string]$Msg) {
+  # failStreak counts failed SCHEDULED runs in a row. A run by hand does not add to it (the person saw the error); only a full successful run clears it.
+  $streak = $script:prevFail
+  if ($Ok -and (-not $Gmail)) { $streak = 0 }
+  elseif ((-not $Ok) -and $Auto) { $streak = $script:prevFail + 1 }
+  # e-mail on the 2nd failed scheduled run in a row (one bad morning is usually DeyeCloud itself), then once a week while it lasts
+  if ($Auto -and (-not $Ok) -and ($streak -ge 2) -and ((($streak - 2) % 7) -eq 0)) {
+    try { Send-FailAlert $Msg $streak } catch { Write-Host ('Warning e-mail: ' + $_.Exception.Message) -ForegroundColor Yellow; [void]$script:warn.Add('Warning e-mail: ' + $_.Exception.Message) }
+  }
+  try {
+    $st = [ordered]@{ time = (Get-Date).ToString('yyyy-MM-dd HH:mm', $inv); ok = $Ok; auto = [bool]$Auto; saved = $script:runSaved; failStreak = $streak; message = $Msg; warnings = @($script:warn) }
     [IO.File]::WriteAllText((Join-Path $outDir '_status.json'), ($st | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false)))
   } catch { }
+}
+function Test-PartialFile([string]$Path, [string]$Day) {
+  # every day file starts with {"type":"deye-history","date":"...","deviceSn":"...","tz":"...","savedAt":"2026-12-04T07:00:15",...
+  # saved on (or before) its own date = downloaded while that day was still running, so the afternoon and evening are missing
+  try {
+    $fs = [IO.File]::OpenRead($Path)
+    try { $buf = New-Object byte[] 400; $n = $fs.Read($buf, 0, 400) } finally { $fs.Close() }
+    $head = [Text.Encoding]::UTF8.GetString($buf, 0, $n)
+    if ($head -match '"savedAt":"(\d{4}-\d{2}-\d{2})') { return ($Matches[1] -le $Day) }
+  } catch { }
+  return $false
+}
+# Days to download: every missing day since startDate, the newest day again, and any recent day whose file is only part of the day.
+# (Before v2.2.21 only the newest file was re-checked: if "yesterday" failed once while "today" worked, yesterday stayed half a day for ever.)
+function Get-DaysToFetch {
+  $have = @{}
+  foreach ($f in @(Get-ChildItem -Path $outDir -Filter 'deye_*.json' -ErrorAction SilentlyContinue)) { $have[$f.BaseName.Substring(5)] = $f.FullName }
+  $lastHave = ''
+  if ($have.Count -gt 0) { $lastHave = @($have.Keys | Sort-Object)[-1] }
+  $noData = @{}
+  if (Test-Path $noDataFile) { foreach ($l in (Get-Content -Path $noDataFile)) { if ($l) { $noData[$l.Trim()] = $true } } }
+  $start = [datetime]::ParseExact([string]$cfg.startDate, 'yyyy-MM-dd', $inv)
+  $today = (Get-Date).Date
+  $recent = $today.AddDays(-80).ToString('yyyy-MM-dd', $inv)   # older days are no longer on DeyeCloud (about 90 days) - asking again cannot help
+  $days = New-Object System.Collections.Generic.List[string]
+  for ($d = $start; $d -le $today; $d = $d.AddDays(1)) {
+    $k = $d.ToString('yyyy-MM-dd', $inv)
+    $want = ((-not $have.ContainsKey($k)) -and (-not $noData.ContainsKey($k))) -or ($lastHave -and ($k -ge $lastHave))
+    if ((-not $want) -and $have.ContainsKey($k) -and ($k -ge $recent) -and (-not $noData.ContainsKey($k)) -and (Test-PartialFile $have[$k] $k)) { $want = $true }
+    if ($want) { $days.Add($k) }
+  }
+  return ,$days
+}
+if ($Plan) {
+  if (-not $cfg.startDate) { Write-Host 'The config has no "startDate" (yyyy-MM-dd) - download the config from the app again.' -ForegroundColor Red; exit 1 }
+  $planDays = Get-DaysToFetch
+  foreach ($d in $planDays) { Write-Host ('PLAN ' + $d) }
+  Write-Host ('Days the next run would download: ' + $planDays.Count)
+  exit 0
 }
 try {
 $doBills = $false
@@ -2268,7 +2355,10 @@ $skip = '^gen|generat|totalgen|micro|limit|pv3|pv4|cumulative|totalcharg|totaldi
 $mpUse = @($mp | Where-Object { $k = ([string]$_ -replace '[^A-Za-z0-9]', '').ToLower(); ($k -match $want) -and ($k -notmatch $skip) })
 if ($mpUse.Count -lt 5) { $mpUse = @($mp) }
 Write-Host ('Measure points: using ' + $mpUse.Count + ' of ' + $mp.Count)
-$script:chunk = 20
+# measure points per request. DeyeCloud refuses longer lists ("list too long") - 5 is what it accepts in practice.
+# (Before v2.2.21 every run started at 20 and halved twice; those two refused calls were the "TerminatingError" lines in the log of every healthy run.)
+$script:chunk = 5
+if ($cfg.chunk) { $script:chunk = [int][Math]::Max(1, [int]$cfg.chunk) }
 $script:endMode = ''
 
 function Get-DayParts([string]$Day, [string]$EndAt) {
@@ -2297,27 +2387,14 @@ function Get-DayParts([string]$Day, [string]$EndAt) {
   return @{ raws = $raws; rows = $rows }
 }
 
-# Fill EVERY missing day since startDate (not only after the newest file), and re-check the newest day.
-$have = @{}
-foreach ($f in @(Get-ChildItem -Path $outDir -Filter 'deye_*.json' -ErrorAction SilentlyContinue)) { $have[$f.BaseName.Substring(5)] = $true }
-$lastHave = ''
-if ($have.Count -gt 0) { $lastHave = @($have.Keys | Sort-Object)[-1] }
-$noDataFile = Join-Path $outDir '_nodata.txt'      # days DeyeCloud has no data for (inverter offline) - not asked again
-$noData = @{}
-if (Test-Path $noDataFile) { foreach ($l in (Get-Content -Path $noDataFile)) { if ($l) { $noData[$l.Trim()] = $true } } }
 # a day goes into _nodata.txt only after 2 runs (on different dates) both got "no data" - one empty reply can be a DeyeCloud hiccup
-$pendFile = Join-Path $outDir '_nodata_pending.txt'
 $pend = @{}
 if (Test-Path $pendFile) { foreach ($l in (Get-Content -Path $pendFile)) { $p = ([string]$l).Trim() -split '\s+'; if ($p.Count -ge 2) { $pend[$p[0]] = $p[1] } } }
 $runDay = (Get-Date).ToString('yyyy-MM-dd', $inv)
-$start = [datetime]::ParseExact([string]$cfg.startDate, 'yyyy-MM-dd', $inv)
 $today = (Get-Date).Date
-$days = New-Object System.Collections.Generic.List[string]
-for ($d = $start; $d -le $today; $d = $d.AddDays(1)) {
-  $k = $d.ToString('yyyy-MM-dd', $inv)
-  if (((-not $have.ContainsKey($k)) -and (-not $noData.ContainsKey($k))) -or ($lastHave -and ($k -ge $lastHave))) { $days.Add($k) }
-}
+$days = Get-DaysToFetch
 $oldNoData = $today.AddDays(-2).ToString('yyyy-MM-dd', $inv)
+$keepFrom = $today.AddDays(-7).ToString('yyyy-MM-dd', $inv)
 Write-Host ('Days to download: ' + $days.Count + '  (about ' + [Math]::Ceiling($days.Count * 4 / 60) + ' min - you can leave it running)')
 if ($days.Count -gt $maxDays) { $days = $days.GetRange($days.Count - $maxDays, $maxDays) }
 
@@ -2362,6 +2439,17 @@ foreach ($day in $days) {
   if ($pend.ContainsKey($day)) { $pend.Remove($day) }
   $wrap = '{"type":"deye-history","date":"' + $day + '","deviceSn":"' + $sn + '","tz":"' + $tz + '","savedAt":"' + (Get-Date).ToString('s', $inv) + '","parts":[' + (@($res.raws) -join ',') + ']}'
   $path = Join-Path $outDir ('deye_' + $day + '.json')
+  # A re-download can come back with fewer measure-point groups than the file already holds (DeyeCloud answered one group empty).
+  # For a recent day keep the existing file - it is tried again on the next run - rather than swap good columns for nothing.
+  if (($day -ge $keepFrom) -and (Test-Path $path)) {
+    $oldParts = 0
+    try { $oldParts = ([regex]::Matches([IO.File]::ReadAllText($path), '"dataList":\[')).Count } catch { }
+    if ($res.raws.Count -lt $oldParts) {
+      Write-Host (' incomplete reply (' + $res.raws.Count + ' of ' + $oldParts + ' groups) - kept the existing file')
+      [void]$script:warn.Add($day + ': DeyeCloud reply was incomplete - kept the existing file, it is tried again on the next run')
+      continue
+    }
+  }
   [IO.File]::WriteAllText($path, $wrap, (New-Object Text.UTF8Encoding($false)))
   Write-Host (' saved (' + $res.raws.Count + ' part)')
   $saved++
@@ -2446,6 +2534,8 @@ Write-RunStatus $true ('Done: ' + $saved + ' day(s) saved')
 </div>
 
 <script>
+// เลขเวอร์ชันของแอป — แสดงที่มุมขวาบน · tools/check.js ตรวจให้ตรงกับบรรทัด console.log ด้านบนและหัวไฟล์ deye-sync.ps1
+const APP_VERSION='2.2.21'
 
 // ── Sensor colors (hex — CSS vars don't work in Canvas) ──────────────────────
 const CLR={solar:'#4ade80',load:'#fb923c',batt:'#818cf8',grid:'#38bdf8',soc:'#c084fc',
@@ -2483,22 +2573,50 @@ const TOU_HOLIDAYS_BY_YEAR = {
     '2026-07-28','2026-07-29','2026-07-30','2026-08-12',
     '2026-10-13','2026-10-23','2026-12-05','2026-12-10','2026-12-31',
   ],
-  // ปี 2570 ยังไม่มีประกาศ — เมื่อ กกพ./MEA ประกาศแล้วให้เพิ่ม key 2027 ที่นี่
-  // หรือผู้ใช้กรอกเองได้ในปุ่ม "ระบบ" ช่อง "วันหยุด Off-Peak เพิ่มเติม"
+  // เมื่อ กกพ./MEA ประกาศรายการของปีใหม่แล้ว ให้เพิ่ม key ปีนั้นที่นี่ แล้วลบปีเดียวกันออกจาก TOU_HOLIDAYS_PROVISIONAL
+}
+// v2.2.21: รายการ "ชั่วคราว" ของปีที่ MEA ยังไม่ประกาศ — กันไม่ให้วันหยุดทั้งปีถูกคิดเป็น On-Peak ตอนขึ้นปีใหม่
+// ที่มา: กติกา TOU (วันหยุดราชการตามปกติ + วันแรงงาน · ไม่รวมวันหยุดชดเชย/วันพืชมงคล/วันหยุดพิเศษ ครม.)
+//        + วันที่ของวันพระจากประกาศ ธปท. ที่ 37/2569 (มาฆบูชา 21 ก.พ. · วิสาขบูชา 20 พ.ค. · อาสาฬหบูชา 18 ก.ค. → เข้าพรรษา 19 ก.ค.)
+// แอปยังแสดงแถบเตือนของปีนั้นจนกว่าจะย้ายขึ้นไปอยู่ใน TOU_HOLIDAYS_BY_YEAR
+const TOU_HOLIDAYS_PROVISIONAL = {
+  2027: [
+    '2027-01-01','2027-02-21','2027-04-06','2027-04-13','2027-04-14','2027-04-15',
+    '2027-05-01','2027-05-04','2027-05-20','2027-06-03',
+    '2027-07-18','2027-07-19','2027-07-28','2027-08-12',
+    '2027-10-13','2027-10-23','2027-12-05','2027-12-10','2027-12-31',
+  ],
 }
 let customHolidays=[]   // มาจาก system settings
+// วันหยุดที่ผู้ใช้กรอกเอง: คั่นด้วย , ช่องว่าง หรือขึ้นบรรทัดใหม่ · ปี พ.ศ. (เช่น 2570-05-20) แปลงเป็น ค.ศ. ให้
+// เดิมปี พ.ศ. ผ่านการตรวจรูปแบบแต่ไม่ตรงกับวันใดเลย และรายการที่ขึ้นบรรทัดใหม่ถูกทิ้งเงียบ ๆ
+function normHolidayList(v){
+  const parts=Array.isArray(v)?v:String(v||'').split(/[\s,;]+/)
+  const out=[]
+  parts.forEach(x=>{
+    const m=String(x||'').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return
+    let y=+m[1];if(y>2400)y-=543
+    const d=`${y}-${m[2]}-${m[3]}`
+    if(!out.includes(d))out.push(d)
+  })
+  return out
+}
 function isOffPeakHoliday(dateStr){
   const y=+String(dateStr).substring(0,4)
-  return (TOU_HOLIDAYS_BY_YEAR[y]||[]).includes(dateStr)||customHolidays.includes(dateStr)
+  return (TOU_HOLIDAYS_BY_YEAR[y]||TOU_HOLIDAYS_PROVISIONAL[y]||[]).includes(dateStr)||customHolidays.includes(dateStr)
 }
 function holidayYearVerified(y){return !!TOU_HOLIDAYS_BY_YEAR[y]}
 function updateHolidayWarning(dateList){
   const el=document.getElementById('holidayWarn');if(!el)return
   const years=[...new Set((dateList||[]).map(d=>+String(d).substring(0,4)))]
-  const missing=years.filter(y=>!holidayYearVerified(y)).sort()
-  if(missing.length){
+  const unverified=years.filter(y=>!holidayYearVerified(y)).sort()
+  const prov=unverified.filter(y=>TOU_HOLIDAYS_PROVISIONAL[y]),missing=unverified.filter(y=>!TOU_HOLIDAYS_PROVISIONAL[y])
+  if(unverified.length){
     el.style.display=''
-    el.innerHTML=`⚠️ ปี ${missing.map(y=>y+543).join(', ')} ยังไม่มีรายการวันหยุด Off-Peak ที่ยืนยันจากประกาศ กกพ./MEA — ระบบจะคิด off-peak เฉพาะ ส.–อา. ของปีนั้น จนกว่าจะอัปเดต (เพิ่มวันหยุดเองได้ที่ปุ่ม <b>ระบบ</b> · วันหยุดชดเชยไม่นับเป็น off-peak)`
+    el.innerHTML=[
+      prov.length?`⚠️ ปี ${prov.map(y=>y+543).join(', ')}: วันหยุด Off-Peak เป็นรายการ<b>ชั่วคราว</b> (คำนวณจากกติกา TOU + ปฏิทินวันหยุด ยังไม่ได้ยืนยันกับประกาศ กฟน.) — ถ้าประกาศจริงต่างออกไป เพิ่มวันได้ที่ปุ่ม <b>ระบบ</b>`:'',
+      missing.length?`⚠️ ปี ${missing.map(y=>y+543).join(', ')} ยังไม่มีรายการวันหยุด Off-Peak — ระบบจะคิด off-peak เฉพาะ ส.–อา. ของปีนั้น จนกว่าจะอัปเดตแอป (เพิ่มวันหยุดเองได้ที่ปุ่ม <b>ระบบ</b> · วันหยุดชดเชยไม่นับเป็น off-peak)`:'',
+    ].filter(Boolean).join('<br>')
   }else{
     el.style.display='none'
     el.innerHTML=''
@@ -2765,6 +2883,7 @@ function computeCycleCalibrations(validBills, P) {
               invBaseNoFt: 0,
               invFtKwh: 0,
               daysInCycle: 0,
+              normKwh: [],    // v2.2.21: ไฟซื้อรายวันของ "วันก่อน TOU" — คิดเงินรวมกับไฟแฝงทีหลัง (อัตราขั้นบันไดขึ้นกับหน่วยรวมของวัน)
               hOnH: 0, hOffH: 0, hNormH: 0   // ชั่วโมง on/off/normal ของวันที่มีข้อมูล (ใช้กับไฟที่มิเตอร์นับเพิ่ม)
           };
       }
@@ -2802,9 +2921,7 @@ function computeCycleCalibrations(validBills, P) {
           baseNoFt = offPeakImp * P.off;
           ftKwh = offPeakImp;
       } else {
-          const flatKwh = orig.imp || offPeakImp;
-          baseNoFt = flatKwh * flatRateFor(flatKwh, P);
-          ftKwh = flatKwh;
+          cycleSums[cycleKey].normKwh.push(orig.imp || offPeakImp);
       }
       cycleSums[cycleKey].invBaseNoFt += baseNoFt;
       cycleSums[cycleKey].invFtKwh += ftKwh;
@@ -2835,7 +2952,11 @@ function computeCycleCalibrations(validBills, P) {
    // v2.2.20: ไฟแฝงติดลบไม่มีจริง (inverter นับเกินมิเตอร์เล็กน้อย) → ใช้ 0 กันค่าไฟรายวันติดลบ · cycW[].w ยังเก็บค่าดิบไว้แสดงในการ์ด ⚖️
    const wMed = wr.length ? (wr.length % 2 ? wr[(wr.length-1)/2] : (wr[wr.length/2-1] + wr[wr.length/2]) / 2) : null;
    const activeW = wMed == null ? null : Math.max(0, wMed);
-   const hiddenEnergyCost = (sm, W, ft) => W / 1000 * (sm.hOnH * (P.on + ft) + sm.hOffH * (P.off + ft) + sm.hNormH * (P.flat + ft));
+   // ไฟแฝงของวัน TOU คิดตามชั่วโมง on/off · วันก่อน TOU คิดใน normDaysCost (รวมกับไฟซื้อของวันนั้นก่อนหาอัตราขั้นบันได)
+   const hiddenEnergyCost = (sm, W, ft) => W / 1000 * (sm.hOnH * (P.on + ft) + sm.hOffH * (P.off + ft));
+   // v2.2.21: ต้องคิดแบบเดียวกับ applyCalibration ทุกตัวอักษร ไม่งั้นผลรวมรายวันของรอบไม่เท่าบิล
+   // (เดิมฝั่งนี้คิดไฟแฝงที่อัตราขั้นสูงสุด P.flat แต่ฝั่งรายวันคิดที่ flatRateFor(หน่วยรวม) → รอบก่อน TOU ที่มิเตอร์ > inverter คลาด 1–3%)
+   const normDaysCost = (sm, W, ft) => sm.normKwh.reduce((a, k0) => { const kwh = k0 + Math.max(0, W || 0) / 1000 * 24; return a + kwh * (flatRateFor(kwh, P) + ft); }, 0);
 
    // 2. Match validBills to compute Ratio and K-factors
    let kHistory = [];
@@ -2848,7 +2969,7 @@ function computeCycleCalibrations(validBills, P) {
            const realCost = Number.isFinite(parsedCost) ? parsedCost : null;
            const billFt = b.ft !== undefined && !isNaN(parseFloat(b.ft)) ? parseFloat(b.ft) : P.ft;
            const hiddenW = Math.max(0, cycW[cycleKey] ? cycW[cycleKey].w : (activeW || 0));
-           const invCostTotal = (sum.invBaseNoFt + (sum.invFtKwh * billFt) + hiddenEnergyCost(sum, hiddenW, billFt) + (P.srv / (sum.daysInCycle || 30.4) * sum.days)) * 1.07;
+           const invCostTotal = (sum.invBaseNoFt + (sum.invFtKwh * billFt) + hiddenEnergyCost(sum, hiddenW, billFt) + normDaysCost(sum, hiddenW, billFt) + (P.srv / (sum.daysInCycle || 30.4) * sum.days)) * 1.07;
            let ratio = 1;
            let isZeroCost = false;
            let avgDailyCost = 0;
@@ -3413,7 +3534,7 @@ function applySystemInfo(info={}){
   CFG.costNote.taxRefund=CFG.costNote.taxDeduction*CFG.costNote.taxRate/100
   CFG.systemCost=Math.max(0,Math.round(CFG.costNote.solar+CFG.costNote.tou-CFG.costNote.taxRefund))
   CFG.partialDays=Array.isArray(systemInfo.partialDays)?systemInfo.partialDays.filter(Boolean):CFG.partialDays
-  customHolidays=Array.isArray(systemInfo.customHolidays)?systemInfo.customHolidays.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)):customHolidays
+  customHolidays=Array.isArray(systemInfo.customHolidays)?normHolidayList(systemInfo.customHolidays):customHolidays
   const roi=document.getElementById('roiCost');if(roi)roi.value=CFG.systemCost
   const roiInflation=document.getElementById('roiInflation');if(roiInflation)roiInflation.value=(systemInfo.inflationRate??2.89)
   const roiEsc=document.getElementById('roiEscalation');if(roiEsc)roiEsc.value=(systemInfo.escalationRate??0)
@@ -3544,7 +3665,7 @@ function readSystemInfoForm(){
     inflationRate:numOr(get('sysInflation'),2.89),taxRate:numOr(get('sysTaxRate'),20),escalationRate:numOr(get('sysEscalation'),0),degradationRate:numOr(get('sysDegradation'),0.4),
     showSimulation:getCheck('sysShowSimulation'),
     billTarget:+get('sysBillTarget')||600,
-    customHolidays:get('sysCustomHolidays').split(',').map(x=>x.trim()).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)),
+    customHolidays:normHolidayList(get('sysCustomHolidays')),
     partialDays:get('sysPartialDays').split(',').map(x=>x.trim()).filter(Boolean),
     note:get('sysNote').trim()
   }
@@ -3580,7 +3701,7 @@ async function importSettingsBackup(files){
     const hasSettings=data&&typeof data==='object'&&(data.systemInfo||data.histBills||data.actualBills||data.days||hdr)
     if(!hasSettings)throw new Error('ไฟล์นี้ไม่มีข้อมูล backup ที่รองรับ')
     const nDays=hdr?(+hdr.dayCount||0):(Array.isArray(data.days)?data.days.length:0)
-    if(!confirm('Import backup จะเขียนทับข้อมูลระบบ อัตราค่าไฟ และบิลค่าไฟบน browser นี้'+(nDays?`\nและนำเข้าข้อมูล inverter ${nDays} วัน (รวมกับข้อมูลเดิม)`:'')+'\nต้องการดำเนินการต่อ?'))return
+    if(!confirm('Import backup จะเขียนทับข้อมูลระบบ อัตราค่าไฟ และบิลค่าไฟของเดือนที่อยู่ในไฟล์ (บิลเดือนอื่นที่มีอยู่แล้วจะคงไว้)'+(nDays?`\nและนำเข้าข้อมูล inverter ${nDays} วัน (รวมกับข้อมูลเดิม)`:'')+'\nต้องการดำเนินการต่อ?'))return
     // v2.2.20: อ่าน + ตรวจทั้งไฟล์ก่อน แล้วค่อยเขียนทับ — ไฟล์ .gz ไม่ครบ (OneDrive sync ค้าง) จะไม่ทำให้ข้อมูลเหลือครึ่ง ๆ
     const hdrDays=[]
     if(hdr){
@@ -3606,8 +3727,21 @@ async function importSettingsBackup(files){
       await settingsPut('histBills',histBills)
     }
     if(Array.isArray(data.actualBills)){
-      actualBills=data.actualBills.filter(b=>b&&typeof b==='object'&&+b.y&&+b.m).map(b=>({...b,y:+b.y,m:+b.m}))
+      // v2.2.21: บิลเดือนที่อยู่ในไฟล์ → ใช้ค่าจากไฟล์ · บิลเดือนอื่นที่มีอยู่แล้ว (กรอกหลังวันที่ทำ backup) → คงไว้
+      // เดิมแทนทั้งชุด → restore backup เก่าแล้วบิลใหม่หาย และไฟล์บิลในโฟลเดอร์ไม่ถูกถามซ้ำเพราะจำว่าอ่านแล้ว
+      const fromBk=data.actualBills.filter(b=>b&&typeof b==='object'&&+b.y&&+b.m).map(b=>({...b,y:+b.y,m:+b.m}))
+      const keep=(actualBills||[]).filter(b=>b&&+b.y&&+b.m&&!fromBk.some(x=>x.y===+b.y&&x.m===+b.m))
+      actualBills=[...fromBk,...keep].sort((a,c)=>c.y!==a.y?c.y-a.y:c.m-a.m)
       await settingsPut('actualBills',actualBills)
+    }
+    const ex=data.extra&&typeof data.extra==='object'?data.extra:null
+    if(ex){
+      if(typeof ex.ftAuto==='boolean'){FT_AUTO=ex.ftAuto;await settingsPut('ftAuto',FT_AUTO).catch(()=>{});updateFtAutoUI()}
+      if(ex.pvSite&&typeof ex.pvSite==='object'){await settingsPut('pvSite',ex.pvSite).catch(()=>{});prSite=null;_irr=null}
+      if(ex.summaryQueued&&typeof ex.summaryQueued==='object'){
+        const cur=(await settingsGet('summaryQueued').catch(()=>null))||{}
+        await settingsPut('summaryQueued',{...ex.summaryQueued,...cur}).catch(()=>{})
+      }
     }
     const nFiles=await restoreBillFiles(data.billFiles)
     let nImported=0,nNotSaved=0
@@ -3673,6 +3807,7 @@ async function refresh(){
   dates=all.map(d=>d.date).sort()
   if(!dbWriteFails)document.getElementById('db-status').textContent=dates.length?`มีข้อมูล ${dates.length} วัน`:'ไม่มีข้อมูล'
   updateHolidayWarning(dates)
+  updateBackupStatus()
   if(!dates.length){resetEmptyState();return}
   if(!cur||!dates.includes(cur))cur=dates[dates.length-1]
   allDaysSummary=[...all].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({date:x.date,s:getSum(x),rows:x.rows,cols:x.cols})).filter(d=>d.s)
@@ -3826,8 +3961,9 @@ async function openFileManager(){
 function closeFileManager(){document.getElementById('fmModal').style.display='none'}
 async function deleteDay(date){
   await ensureDB()
-  if(!confirm(`ลบข้อมูลวัน ${fmtD(date)} ?\nไม่สามารถกู้คืนได้`))return
+  if(!confirm(`ลบข้อมูลวัน ${fmtD(date)} ?\nถ้าไฟล์ของวันนี้ยังอยู่ในโฟลเดอร์ deye-data การกด ☁️ ดึงข้อมูล จะนำเข้ามาใหม่ — ถ้าไม่มีไฟล์แล้วจะกู้คืนไม่ได้`))return
   await dbDel(date)
+  await forgetSyncedFiles(k=>new RegExp('(^|/)deye_'+date+'\\.json$','i').test(k))
   if(cur===date)cur=null
   await refresh()
   await openFileManager()
@@ -3841,8 +3977,18 @@ async function deleteAllData(){
   const ok2=confirm('ยืนยันอีกครั้ง: ลบข้อมูลนำเข้าทั้งหมดออกจาก browser นี้?')
   if(!ok2)return
   await dbClear()
+  await forgetSyncedFiles(k=>!/(^|\/)bills\//i.test(k))   // ไฟล์ข้อมูล inverter ทั้งหมด (ไม่รวมบิล PDF)
   await refresh()
   await openFileManager()
+}
+// v2.2.21: ลบข้อมูลแล้วต้องลืมด้วยว่า "เคยอ่านไฟล์นี้จากโฟลเดอร์แล้ว" — เดิมลบวันแล้วกด ☁️ ดึงข้อมูล ไม่มีอะไรกลับมา
+async function forgetSyncedFiles(match){
+  try{
+    const seen=(await settingsGet('syncFolderSeen').catch(()=>null))||{}
+    let n=0
+    for(const k of Object.keys(seen))if(match(k)){delete seen[k];n++}
+    if(n)await settingsPut('syncFolderSeen',seen)
+  }catch(e){console.warn('forgetSyncedFiles',e)}
 }
 
 // ── Render Daily ──────────────────────────────────────────────────────────────
@@ -3919,7 +4065,7 @@ async function renderDay(date){
 
   window._lastDayRows=day  // สำหรับ renderVoltageChart
   
-  renderAlerts(s,day.rows,date)
+  renderAlerts(s,day.rows,date,day.cols)
   renderTips(s,eff,theo)
   const rows=day.rows
   const step=Math.max(1,Math.floor(rows.length/288))
@@ -4154,7 +4300,10 @@ function renderHistROI(days) {
   document.getElementById('histSummary').innerHTML = `<span class="stat-chip">เปรียบเทียบ ${lbls.length} เดือนที่ผ่านมา ประหยัดไฟไปแล้วรวม <b style="color:var(--good)">฿${fn(totalSaved, 2)}</b></span><span class="stat-chip"><span class="cdot" style="background:rgba(156,163,175,0.65)"></span>ก่อนติด</span><span class="stat-chip"><span class="cdot" style="background:rgba(56,189,248,0.85)"></span>หลังติด</span>${usesRealBill ? ' <span class="stat-chip" style="font-size:0.78rem;color:var(--good)">✅ ใช้บิลจริงจาก MEA/PEA</span>' : ''} ${kStr}`;
 }
 
-function getDayProblems(s, rows, date) {
+function getDayProblems(s, rows, date, cols) {
+  // v2.2.21: ใช้ชื่อคอลัมน์ของ "วันนั้น" — เดิมอ่านจาก C กลาง (ของวันล่าสุดที่คำนวณ) → วันจาก XLSX กับวันจาก API
+  // ใช้ชื่อคอลัมน์ SOC ต่างกัน ทำให้ heatmap วันมีปัญหาเปลี่ยนไปตามวันที่เปิดดูล่าสุด
+  const C = colsOf(cols ? {cols} : null);
   let probs = [];
   const nv = (r,k) => parseFloat(r[k])||0;
   if(s.load < 2 || (s.solar === 0 && s.load > 0) || (date && isPartialDay(date))) probs.push("ข้อมูลขาดหาย/ไม่เต็มวัน");
@@ -4200,9 +4349,9 @@ function getDayProblems(s, rows, date) {
   return probs;
 }
 
-function renderAlerts(s,rows,date){
+function renderAlerts(s,rows,date,cols){
   let h='',ok=true;
-  const probs = getDayProblems(s, rows, date);
+  const probs = getDayProblems(s, rows, date, cols);
   if(probs.length > 0) {
     probs.forEach(p => {
       let icon='⚠️', cls='aw';
@@ -4670,7 +4819,7 @@ async function renderMonth(){
     const s=getSum(x)
     if(s) {
       applyCalibration(s, x.date)
-      s.probs = getDayProblems(s, x.rows, x.date)
+      s.probs = getDayProblems(s, x.rows, x.date, x.cols)
     }
     byMonth[k].push({...s,date:x.date})  // สำเนา — merge ด้านล่างต้องไม่แตะ cache
   })
@@ -4916,7 +5065,7 @@ async function renderYear(){
     const s=getSum(x)
     if(s) {
       applyCalibration(s, x.date)
-      s.probs = getDayProblems(s, x.rows, x.date)
+      s.probs = getDayProblems(s, x.rows, x.date, x.cols)
     }
     return{date:x.date,s}
   }).filter(d=>d.s)
@@ -5134,7 +5283,7 @@ async function renderAllTime(){
   
   const days=all.map(x=>{
     const s=getSum(x)
-    if(s) s.probs = getDayProblems(s, x.rows, x.date)
+    if(s) s.probs = getDayProblems(s, x.rows, x.date, x.cols)
     return{date:x.date,s}
   }).filter(d=>d.s)
   carryNextDayBatteryEmpty(days)
@@ -5738,7 +5887,9 @@ function summarizePeriod(days, allDaysForP90=allDaysSummary){
 function projectBillingCycle(daysInCycle, selectedDays, currentCost){
   const count=(selectedDays||[]).length
   if(!daysInCycle||!count)return{avgDay:0,projectedCost:0,remainingDays:0,completePct:0}
-  const avgDay=currentCost/count
+  // v2.2.21: เฉลี่ยจากวันเต็มวันเท่านั้น — เดิมนับ "วันนี้" (sync ตอนเช้า มีข้อมูลไม่กี่ชั่วโมง) เป็นวันเต็ม ทำให้คาดการณ์ต่ำไป
+  const full=selectedDays.filter(d=>d&&d.s&&!isPartialDay(d.date))
+  const avgDay=full.length?full.reduce((a,d)=>a+(d.s.costTotal||0),0)/full.length:currentCost/count
   return{
     avgDay,
     projectedCost:avgDay*daysInCycle,
@@ -6275,7 +6426,9 @@ function colsOf(d){return d&&d.cols?{...C,...d.cols}:C}
 let INCOMPLETE_DAYS=new Set()
 function isPartialDay(date){return !!date&&(CFG.partialDays.includes(date)||INCOMPLETE_DAYS.has(date))}
 function dayIsIncomplete(x){
-  if(!x||!x.rows||x.rows.length<2)return false
+  if(!x||!x.rows||!x.rows.length)return false
+  // แถวเดียว = แถว 00:00 ที่ติดมากับไฟล์ของวันก่อนหน้า แต่ไฟล์ของวันนี้เองยังไม่มา → ไม่เต็มวัน (เดิมนับเป็นวันเต็มที่ใช้ไฟ 0)
+  if(x.rows.length<2)return true
   const tc=(x.cols&&x.cols.time)||C.time
   const t=r=>String(r[tc]||'').substring(11,16)
   return t(x.rows[x.rows.length-1])<'23:00'||t(x.rows[0])>'01:00'
@@ -6409,9 +6562,13 @@ async function saveDayRows(date,rows,cols,source){
     if(sameFormat){
       const map=new Map()
       old.rows.forEach(r=>map.set(rowTimeKey(r,tc),r))
-      rows.forEach(r=>map.set(rowTimeKey(r,tc),r))   // เวลาเดียวกัน → ใช้ข้อมูลใหม่
+      // เวลาเดียวกัน → ค่าใหม่ทับค่าเดิม "ทีละช่อง" · ช่องที่ไฟล์ใหม่ไม่มี (DeyeCloud ตอบไม่ครบกลุ่ม) ยังเก็บค่าเดิมไว้
+      // v2.2.21: เดิมแทนทั้งแถว → ดึงวันเดิมซ้ำแล้วขาด 1 กลุ่ม = คอลัมน์ของทั้งวันหาย (เช่น Load รายวันเป็น 0)
+      rows.forEach(r=>{const k=rowTimeKey(r,tc),o=map.get(k);map.set(k,o?{...o,...r}:r)})
       merged=sortRowsByTime([...map.values()],tc)
       wasMerged=merged.length>rows.length
+      // ชื่อคอลัมน์ที่ไฟล์ใหม่หาไม่เจอ → ใช้ชื่อเดิมของวันนั้น
+      if(old.cols){cols={...cols};for(const k in old.cols)if(!cols[k]&&old.cols[k])cols[k]=old.cols[k]}
     }else if(old.rows.length>rows.length){
       return {date,skipped:true}                      // คนละรูปแบบ และของเดิมครบกว่า → เก็บของเดิม
     }
@@ -6423,7 +6580,7 @@ async function saveDayRows(date,rows,cols,source){
   return {date,rows:merged.length,merged:wasMerged,notSaved:db?!ok:false}
 }
 async function importXlsxFiles(files){
-  let cnt=0;const errs=[],days=new Set()
+  let cnt=0,notSaved=0;const errs=[],days=new Set()
   const importEl=document.getElementById('importStatus')
   await ensureDB()
   for(const f of files){
@@ -6434,10 +6591,11 @@ async function importXlsxFiles(files){
       for(const [date,rows] of Object.entries(by)){
         const r=await saveDayRows(date,rows,cols,'xlsx')
         if(r&&!r.skipped){cnt++;days.add(date)}
+        if(r&&r.notSaved)notSaved++
       }
     }catch(err){errs.push(f.name+': '+err.message)}   // ไฟล์เสียไฟล์เดียวไม่หยุดไฟล์อื่น
   }
-  return {cnt,errs,days:[...days]}
+  return {cnt,errs,days:[...days],notSaved}
 }
 
 // ── Download helper ─────────────────────────────────────────────────────────
@@ -6657,12 +6815,13 @@ async function importDeyeRows(rows,source,sampleRaw){
     throw new Error('ข้อมูลจาก Deye Cloud มีชื่อคอลัมน์ไม่ตรงกับที่แอปรู้จัก (ต้องมี SOC / Solar / Daily Energy Purchased) — กด "ดาวน์โหลดตัวอย่างข้อมูล API" ในหน้าตั้งค่า แล้วส่งให้ปรับแอป')
   }
   const by=groupRowsByDate(rows,cols.time)
-  let cnt=0;const days=[]
+  let cnt=0,notSaved=0;const days=[]
   for(const [date,dr] of Object.entries(by)){
     const r=await saveDayRows(date,dr,cols,source)
     if(r&&!r.skipped){cnt++;days.push(date)}
+    if(r&&r.notSaved)notSaved++
   }
-  return {cnt,days}
+  return {cnt,days,notSaved}
 }
 function deyeErrorText(e){
   if(e&&e.message==='CORS_OR_NETWORK')return 'เชื่อมต่อ Deye Cloud ไม่ได้ — อาจไม่มีอินเทอร์เน็ต หรือ browser ไม่อนุญาตให้ไฟล์ HTML เรียก Deye Cloud โดยตรง (CORS)\n\nทางเลือก: ใช้ "วิธีสำรอง" ในหน้าตั้งค่า ☁️⚙ → ดาวน์โหลดสคริปต์ deye-sync แล้วกด 📁 Sync โฟลเดอร์'
@@ -6841,8 +7000,20 @@ async function folderSync({silent=false,auto=false,handle=null}={}){
     let perm=await h.queryPermission({mode:'read'})
     if(perm!=='granted'){
       if(auto){setSyncStatus('📁 กด ☁️ ดึงข้อมูล เพื่ออนุญาตอ่านโฟลเดอร์');return}
-      perm=await h.requestPermission({mode:'read'})
-    }
+      // browser ให้ขอสิทธิ์ได้แน่นอนแค่ 1 ครั้งต่อ 1 คลิก → ถ้าถึงรอบ backup ขอ "อ่าน+เขียน" ทีเดียว (ครอบคลุมการอ่าน)
+      // ถ้าผู้ใช้ไม่ให้สิทธิ์เขียน ค่อยลองขอ "อ่าน" อย่างเดียว (อาจต้องกด ☁️ อีกครั้ง — ถามเรื่องเขียนไม่เกิน 1 ครั้งต่อการเปิดแอป)
+      if(!_backupAsked&&await autoBackupDue()){
+        _backupAsked=true
+        const rw=await h.requestPermission({mode:'readwrite'}).catch(()=>'prompt')
+        perm=rw==='granted'?'granted':await h.queryPermission({mode:'read'})
+        if(perm!=='granted')perm=await h.requestPermission({mode:'read'}).catch(()=>'prompt')
+        if(perm!=='granted'){
+          setSyncStatus('📁 กด ☁️ ดึงข้อมูล อีกครั้งเพื่ออนุญาตอ่านโฟลเดอร์',true)
+          if(!silent)alert('ยังไม่ได้รับสิทธิ์อ่านโฟลเดอร์ — กด ☁️ ดึงข้อมูล อีกครั้ง แล้วเลือก "อนุญาต"\n(สิทธิ์ "แก้ไขไฟล์" ใช้กับ backup อัตโนมัติเท่านั้น ถ้าไม่ต้องการ ปฏิเสธได้)')
+          return
+        }
+      }else perm=await h.requestPermission({mode:'read'})
+    }else if(!auto)await askBackupPermission(h)
     if(perm!=='granted'){alert('ไม่ได้รับสิทธิ์อ่านโฟลเดอร์');return}
     await ensureDB()
     const seen=(await settingsGet('syncFolderSeen').catch(()=>null))||{}
@@ -6884,8 +7055,12 @@ async function folderSync({silent=false,auto=false,handle=null}={}){
       const {key,f,sig}=files[i]
       setSyncStatus(`📁 นำเข้า ${i+1}/${files.length}: ${f.name}`)
       try{
-        if(/\.xlsx$/i.test(f.name)){const r=await importXlsxFiles([f]);cnt+=r.cnt;if(r.errs.length)throw new Error(r.errs.join('; '))}
-        else{const r=await importDeyeJsonFile(f);cnt+=r.cnt||0}
+        let r
+        if(/\.xlsx$/i.test(f.name)){r=await importXlsxFiles([f]);cnt+=r.cnt;if(r.errs.length)throw new Error(r.errs.join('; '))}
+        else{r=await importDeyeJsonFile(f);cnt+=r.cnt||0}
+        // v2.2.21: บันทึกลงเครื่องไม่สำเร็จ (เช่นพื้นที่ browser เต็ม) → ยังไม่จำว่าอ่านไฟล์นี้แล้ว รอบหน้าจะลองใหม่
+        // เดิมจำว่าอ่านแล้ว → ปิดแอปแล้วข้อมูลวันนั้นหาย และ sync บอก "ไม่มีไฟล์ใหม่" ตลอดไป
+        if(r&&r.notSaved)throw new Error('บันทึกลงเครื่องไม่สำเร็จ — จะลองใหม่ในการดึงข้อมูลครั้งหน้า')
         seen[key]=sig
       }catch(e){errs.push(f.name+': '+e.message)}
     }
@@ -6896,9 +7071,14 @@ async function folderSync({silent=false,auto=false,handle=null}={}){
     const ssw=scriptStatus&&(scriptStatus.ok===false||(Array.isArray(scriptStatus.warnings)&&scriptStatus.warnings.length))
       ?`สคริปต์รอบล่าสุด (${scriptStatus.time||'?'}): ${scriptStatus.ok===false?'❌ '+(scriptStatus.message||'ไม่สำเร็จ'):'⚠️ '+scriptStatus.warnings.join(' · ')}`:''
     if(ssw)errs.push(ssw+' — ดู deye-data\_sync.log หรือดับเบิลคลิก deye-sync.cmd')
+    // v2.2.21: สคริปต์ไม่ได้รันมาหลายวัน (task ถูกลบ / ย้ายโฟลเดอร์แล้วไม่ได้ตั้งเวลาใหม่) — DeyeCloud เก็บข้อมูลละเอียดย้อนหลังราว 90 วัน เลยกำหนดแล้วดึงซ้ำไม่ได้
+    const stAge=scriptStatus&&scriptStatus.time?Math.floor((Date.now()-new Date(String(scriptStatus.time).replace(' ','T')).getTime())/86400000):NaN
+    if(Number.isFinite(stAge)&&stAge>=3)errs.push(`สคริปต์ deye-sync ไม่ได้รันมา ${stAge} วัน (ล่าสุด ${scriptStatus.time}) — ดับเบิลคลิก deye-sync.cmd แล้วตรวจการตั้งเวลา (deye-sync-schedule.cmd)`)
     setSyncStatus('📁 '+msg+(ssw?' · ⚠️ สคริปต์มีปัญหา':''),!!(scriptStatus&&scriptStatus.ok===false))
     if((!silent&&!nb.queued)||errs.length)alert((cnt?`✅ นำเข้าจากโฟลเดอร์แล้ว ${cnt} วัน`:'✅ ไม่มีไฟล์ใหม่ในโฟลเดอร์')+(nb.attached?`\n🧾 แนบไฟล์บิลเข้ากับบิลเดิม ${nb.attached} ใบ`:'')+(errs.length?'\n\n⚠️ '+errs.join('\n'):''))
     if(nb.queued&&document.getElementById('billReviewModal').style.display!=='flex')showNextBillReview()
+    // backup อัตโนมัติ (ถ้าครบ 7 วันและได้สิทธิ์เขียนโฟลเดอร์) — ทำหลังนำเข้าเสร็จ ไม่ให้ผู้ใช้ต้องรอ
+    _autoBackupRun=autoBackupToFolder(h).then(r=>{if(r&&r.written){const el=document.getElementById('importStatus');if(el)el.textContent=(el.textContent?el.textContent+' · ':'')+'💾 backup อัตโนมัติแล้ว'}})
     return {cnt,queued:nb.queued,attached:nb.attached,skipped:nb.skipped||0,errs}
   }catch(e){
     setSyncStatus('📁 Sync โฟลเดอร์ไม่สำเร็จ',true)
@@ -6921,11 +7101,12 @@ async function queueFolderBills(bills,seen,errs){
   }
   const ymOf=p=>p&&p.y&&p.m?p.y*100+p.m:0
   const items=[];let attached=0,skipped=0
+  const receiptMonths=new Map()
   for(const x of read){
     const {key,f,sig,res,err}=x,p=res.parsed||{}
     if(err&&/อินเทอร์เน็ต|library/i.test(err)){errs.push(f.name+': '+err);continue}   // ยังไม่ mark → ลองใหม่รอบหน้า
     // ใบเสร็จ: ข้ามถ้ามีใบแจ้งค่าไฟของเดือนนั้น (ในชุดนี้หรือในแอปแล้ว) · ใบเสร็จค่าบริการอื่น: ข้ามเสมอ
-    if(isReceipt(p)){seen[key]=sig;skipped++;continue}   // ใบเสร็จรับเงิน: ไม่มีข้อมูลครบ → ใช้เฉพาะใบแจ้งค่าไฟฟ้า
+    if(isReceipt(p)){seen[key]=sig;skipped++;if(p.kind==='receipt'&&p.y&&p.m)receiptMonths.set(p.y*100+p.m,p);continue}   // ใบเสร็จรับเงิน: ไม่มีข้อมูลครบ → ใช้เฉพาะใบแจ้งค่าไฟฟ้า
     if(!err&&p.y&&p.m&&p.cost!=null){
       const ex=actualBills.find(b=>b.y===p.y&&b.m===p.m)
       if(ex&&Math.abs(numOr(ex.cost,NaN)-p.cost)<0.01){
@@ -6966,6 +7147,9 @@ async function queueFolderBills(bills,seen,errs){
   }
   await settingsPut('syncFolderSeen',seen)
   if(attached)await rerenderAll()
+  // v2.2.21: เดือนที่ในโฟลเดอร์มีแต่ใบเสร็จ (ไม่มีใบแจ้งค่าไฟ) และยังไม่มีบิลในแอป → บอกผู้ใช้ 1 ครั้ง (เดิมข้ามเงียบ ๆ เดือนนั้นจึงไม่มีบิล)
+  const noBill=[...receiptMonths.values()].filter(p=>!actualBills.some(b=>b.y===p.y&&b.m===p.m)&&![...items,...billReviewQueue].some(q=>q.parsed&&q.parsed.y===p.y&&q.parsed.m===p.m))
+  if(noBill.length)errs.push(`บิลเดือน ${noBill.sort((a,b)=>(a.y*100+a.m)-(b.y*100+b.m)).map(p=>TH_M[p.m-1]+' '+String(p.y+543).slice(2)).join(', ')}: ในโฟลเดอร์มีแต่ใบเสร็จรับเงิน (ไม่มีใบแจ้งค่าไฟ) จึงยังไม่ได้บันทึก — ถ้าต้องการ กรอกเองได้ที่ปุ่ม 🧾 บิลค่าไฟ`)
   items.sort((a,b)=>a.ym-b.ym).forEach(x=>billReviewQueue.push(x))
   setBillStatus('')
   return {queued:items.length,attached,skipped}
@@ -7313,7 +7497,8 @@ async function confirmBillReview(){
   }
   await settingsPut('actualBills',actualBills)
   await markBillSeen(r)
-  if(r.mode!=='edit'&&shouldAutoSummary(y,m))await queueMonthlySummary(y,m,{silent:true})
+  // คำนวณใหม่ด้วยบิลที่เพิ่งบันทึกก่อน แล้วค่อยเตรียมอีเมล — ไม่งั้นสรุปจะใช้ค่าไฟที่ยังไม่ได้ปรับเทียบกับบิลนี้
+  if(r.mode!=='edit'&&shouldAutoSummary(y,m)){await rerenderAll();await autoQueueSummaryOnce(y,m)}
   if(r.mode==='review')showNextBillReview()
   else{billReviewCur=null;document.getElementById('billReviewModal').style.display='none'}
   if(histModalOpen())renderActualBills()
@@ -7348,7 +7533,9 @@ async function restoreBillFiles(obj){
 
 // ── Backup ทั้งหมด (รวมข้อมูล inverter) — บีบอัด .json.gz ─────────────────────
 async function collectSettingsForBackup(){
-  return {systemInfo:currentSystemInfo(),tariff:getP(),histBills:histBills||[],actualBills:actualBills||[],billFiles:await getAllBillFiles()}
+  // v2.2.21: extra = ค่าที่มีผลกับตัวเลขแต่เดิมไม่อยู่ใน backup (Ft อัตโนมัติ, ตำแหน่ง/มุมแผงของการ์ด PR, เดือนที่ส่งสรุปแล้ว)
+  const extra={ftAuto:FT_AUTO,pvSite:await settingsGet('pvSite').catch(()=>null),summaryQueued:await settingsGet('summaryQueued').catch(()=>null)}
+  return {systemInfo:currentSystemInfo(),tariff:getP(),histBills:histBills||[],actualBills:actualBills||[],billFiles:await getAllBillFiles(),extra}
 }
 // Backup ทั้งหมดแบบ NDJSON (บรรทัดแรก = ข้อมูลระบบ, บรรทัดต่อไป = ทีละวันแบบตาราง) และบีบอัดแบบ stream
 // เดิมรวมเป็น string ก้อนเดียว → ข้อมูลหลายเดือนเกินขนาด string ของ browser ("Invalid string length")
@@ -7357,29 +7544,91 @@ function backupDayLine(x){
   const keys=[...keySet]
   return JSON.stringify({day:{date:x.date,cols:x.cols||null,source:x.source||'xlsx',keys,data:x.rows.map(r=>keys.map(k=>r[k]??''))}})+'\n'
 }
+// สร้างไฟล์ backup ทั้งหมดเป็น Blob — ใช้ทั้งปุ่ม "Backup ทั้งหมด" และ backup อัตโนมัติลงโฟลเดอร์
+async function buildFullBackup(onProgress){
+  await ensureDB()
+  const all=[...(await dbAll())].filter(x=>x&&x.rows&&x.rows.length).sort((a,b)=>a.date.localeCompare(b.date))
+  const head=JSON.stringify({type:'DeyeSolarInsightFullBackup',version:3,appVersion:APP_VERSION,exportedAt:new Date().toISOString(),dayCount:all.length,...(await collectSettingsForBackup())})+'\n'
+  const stamp=dateKey(new Date())
+  if(window.CompressionStream){
+    const cs=new CompressionStream('gzip'),out=new Response(cs.readable).blob()
+    const w=cs.writable.getWriter(),enc=new TextEncoder()
+    await w.write(enc.encode(head))
+    for(let i=0;i<all.length;i++){
+      await w.write(enc.encode(backupDayLine(all[i])))
+      if(onProgress&&i%20===0)onProgress(i+1,all.length)
+    }
+    await w.close()
+    return {blob:await out,ext:'.ndjson.gz',stamp,days:all.length}
+  }
+  return {blob:new Blob([head,...all.map(backupDayLine)],{type:'application/x-ndjson'}),ext:'.ndjson',stamp,days:all.length}
+}
 async function exportFullBackup(){
   try{
-    await ensureDB()
-    const all=[...(await dbAll())].filter(x=>x&&x.rows&&x.rows.length).sort((a,b)=>a.date.localeCompare(b.date))
     setSyncStatus('กำลังเตรียม backup...')
-    const head=JSON.stringify({type:'DeyeSolarInsightFullBackup',version:3,exportedAt:new Date().toISOString(),dayCount:all.length,...(await collectSettingsForBackup())})+'\n'
-    const stamp=new Date().toISOString().slice(0,10)
-    if(window.CompressionStream){
-      const cs=new CompressionStream('gzip'),out=new Response(cs.readable).blob()
-      const w=cs.writable.getWriter(),enc=new TextEncoder()
-      await w.write(enc.encode(head))
-      for(let i=0;i<all.length;i++){
-        await w.write(enc.encode(backupDayLine(all[i])))
-        if(i%20===0)setSyncStatus(`กำลังเตรียม backup ${i+1}/${all.length} วัน`)
-      }
-      await w.close()
-      downloadBlob(await out,`solar-insight-full-backup-${stamp}.ndjson.gz`)
-    }else{
-      downloadBlob(new Blob([head,...all.map(backupDayLine)],{type:'application/x-ndjson'}),`solar-insight-full-backup-${stamp}.ndjson`)
-    }
-    setSyncStatus(`Backup ${all.length} วันแล้ว`)
-    alert(`✅ Backup ${all.length} วันแล้ว — เก็บไฟล์ไว้ใน OneDrive ได้เลย (Import กลับได้ที่ปุ่ม Import backup)`)
+    const b=await buildFullBackup((i,n)=>setSyncStatus(`กำลังเตรียม backup ${i}/${n} วัน`))
+    downloadBlob(b.blob,`solar-insight-full-backup-${b.stamp}${b.ext}`)
+    await settingsPut('manualBackup',{at:new Date().toISOString(),days:b.days}).catch(()=>{})
+    setSyncStatus(`Backup ${b.days} วันแล้ว`)
+    updateBackupStatus()
+    alert(`✅ Backup ${b.days} วันแล้ว — เก็บไฟล์ไว้ใน OneDrive ได้เลย (Import กลับได้ที่ปุ่ม Import backup)`)
   }catch(e){alert('Backup ไม่สำเร็จ: '+e.message)}
+}
+// ── Backup อัตโนมัติ (v2.2.21) ───────────────────────────────────────────────
+// ข้อมูลทั้งหมดของแอปอยู่ใน browser — ถ้า browser ล้างข้อมูล/เปลี่ยนเครื่อง จะหายถ้าไม่มี backup
+// ทุก 7 วัน (ตอนกด ☁️ ดึงข้อมูล) แอปเขียน backup ลง deye-data\_backup และเก็บไว้ 3 ไฟล์ล่าสุด · OneDrive sync ต่อให้เอง
+const AUTO_BACKUP_EVERY_DAYS=7,AUTO_BACKUP_KEEP=3
+const AUTO_BACKUP_RE=/^solar-insight-auto-backup-\d{4}-\d{2}-\d{2}\.ndjson(\.gz)?$/
+let _backupAsked=false,_autoBackupRun=null
+async function autoBackupDue(){
+  const last=await settingsGet('autoBackup').catch(()=>null)
+  return !(last&&last.at&&(Date.now()-new Date(last.at).getTime())<AUTO_BACKUP_EVERY_DAYS*86400000)
+}
+// ขอสิทธิ์ "เขียน" โฟลเดอร์ตอนที่ผู้ใช้เพิ่งกดปุ่ม (browser ให้ขอได้เฉพาะตอนนั้น) — ถามไม่เกิน 1 ครั้งต่อการเปิดแอป
+async function askBackupPermission(h){
+  try{
+    if(_backupAsked||!h||!(await autoBackupDue()))return
+    if((await h.queryPermission({mode:'readwrite'}))==='granted')return
+    _backupAsked=true
+    await h.requestPermission({mode:'readwrite'})
+  }catch(e){console.warn('backup permission',e)}
+}
+async function autoBackupToFolder(handle,{force=false}={}){
+  try{
+    const h=handle||await settingsGet('syncFolder').catch(()=>null)
+    if(!h)return {written:false,why:'no-folder'}
+    if(!force&&!(await autoBackupDue()))return {written:false,why:'not-due'}
+    if(!(await dbAll()).length)return {written:false,why:'no-data'}
+    if((await h.queryPermission({mode:'readwrite'}))!=='granted')return {written:false,why:'no-permission'}
+    const dir=await h.getDirectoryHandle('_backup',{create:true})
+    const b=await buildFullBackup()
+    const name=`solar-insight-auto-backup-${b.stamp}${b.ext}`
+    const fh=await dir.getFileHandle(name,{create:true}),w=await fh.createWritable()
+    await w.write(b.blob);await w.close()
+    // เก็บเฉพาะไฟล์อัตโนมัติ N ไฟล์ล่าสุด (ไม่แตะไฟล์ backup ที่ผู้ใช้เก็บเอง)
+    const names=[]
+    for await(const n of dir.keys())if(AUTO_BACKUP_RE.test(n))names.push(n)
+    names.sort()
+    for(const n of names.slice(0,Math.max(0,names.length-AUTO_BACKUP_KEEP)))await dir.removeEntry(n).catch(()=>{})
+    const info={at:new Date().toISOString(),file:name,days:b.days,size:b.blob.size}
+    await settingsPut('autoBackup',info).catch(()=>{})
+    updateBackupStatus()
+    return {written:true,...info}
+  }catch(e){console.warn('auto backup',e);return {written:false,why:'error',error:e.message}}
+}
+// มุมขวาบน: backup ล่าสุดกี่วันก่อน — เกิน 30 วันหรือไม่เคยเลย = เตือนสีแดง
+async function updateBackupStatus(){
+  const el=document.getElementById('backupStatus');if(!el)return
+  try{
+    const a=await settingsGet('autoBackup').catch(()=>null),m=await settingsGet('manualBackup').catch(()=>null)
+    const t=Math.max(a&&a.at?new Date(a.at).getTime():0,m&&m.at?new Date(m.at).getTime():0)
+    if(!dates.length){el.textContent='';return}
+    const age=t?Math.floor((Date.now()-t)/86400000):null
+    const warn=age==null||age>30
+    el.textContent=age==null?'⚠️ ยังไม่เคย backup':`💾 backup ${age===0?'วันนี้':age+' วันก่อน'}`
+    el.style.color=warn?'#f87171':'var(--muted)'
+    el.title=(warn?'ข้อมูลอยู่ใน browser นี้ที่เดียว — กด ระบบ → Backup ทั้งหมด หรือกด ☁️ ดึงข้อมูล แล้วอนุญาตให้แอปเขียนโฟลเดอร์ deye-data\n':'')+(a&&a.file?`อัตโนมัติล่าสุด: deye-data\\_backup\\${a.file} (${a.days} วัน)`:'ยังไม่มี backup อัตโนมัติ')
+  }catch(e){}
 }
 // อ่านไฟล์ backup ทีละบรรทัด (รองรับ .gz) — ไม่ต้องโหลดทั้งไฟล์เป็น string ก้อนเดียว
 async function* backupLines(file){
@@ -7864,7 +8113,8 @@ function billOf(y,m){return actualBills.find(b=>b.y===y&&b.m===m)}
 function prevYM(y,m,k=1){let yy=y,mm=m-k;while(mm<1){mm+=12;yy--}return [yy,mm]}
 function cycleDaysOf(y,m){const k=billCycleStartStr(y,m);return allDaysSummary.filter(d=>d.s&&billPeriodKey(d.date)===k)}
 function cycleBaseline(y,m){
-  const days=cycleDaysOf(y,m);if(!days.length)return null
+  const all=cycleDaysOf(y,m);if(!all.length)return null
+  const fullDays=all.filter(d=>!isPartialDay(d.date)),days=fullDays.length?fullDays:all   // v2.2.21: วันไม่เต็มวันใช้ไฟน้อยผิดจริง → ไม่เอามาเฉลี่ย
   const n=billCycleDays(billCycleStartStr(y,m)),map=noSolarBaselineMap(days)
   return days.reduce((a,d)=>a+(map.get(d.date)||0),0)/days.length*n
 }
@@ -7898,6 +8148,7 @@ function buildMonthlySummary(y,m){
   const selfP=selfOf(load,imp)
   const P=getP(),pOn=(P.on+P.ft)*1.07,pOff=(P.off+P.ft)*1.07
   const morn=sum('onPkMornKwh'),eve=sum('onPkEveKwh')
+  const onCost=sum('costOn')   // v2.2.21: ยอดเดียวกับการ์ดแท็บเดือน (ปรับเทียบกับบิลแล้ว) — เดิมใช้ kWh × อัตรา ได้ยอดคนละตัวกับในแอป
   const cost=+b.cost,mLbl=`${TH_M[m-1]} ${String(y+543).slice(2)}`
   const base=cycleBaseline(y,m),saving=base!=null?base-cost:null
   const money=v=>v==null||!isFinite(v)?'—':'฿'+Number(v).toLocaleString('th-TH',{maximumFractionDigits:0})
@@ -7941,7 +8192,7 @@ function buildMonthlySummary(y,m){
   if(lb)notes.push(`📅 เทียบ ${TH_M[lm-1]} ${String(ly+543).slice(2)} ปีที่แล้ว (${money(+lb.cost)}) ${chgTxt(cost,+lb.cost)}`)
   if(eve>0.5)notes.push(`🌆 แบตหมดตอนเย็นราว <b>${eveMed!=null?hhmm(eveMed):'—'}</b> · ซื้อ On-Peak หลังแบตหมด ${fn(eve,0)} kWh (${money(eve*pOn)}) — ย้ายโหลดหนักไปหลัง 22:00 ประหยัดได้ ≈ ${money(eve*(pOn-pOff))}`)
   if(morn>0.5)notes.push(`🌅 แบตหมดตั้งแต่กลางคืน ซื้อ On-Peak ตอนเช้า ${fn(morn,0)} kWh (${money(morn*pOn)}) — ตั้ง inverter เก็บแบตไว้ช่วง 00:00–09:00`)
-  if(prV!=null)notes.push(prV>=0.75?`☀️ แผงทำงานปกติ (PR ${fn(prV*100,0)}%)`:`☀️ PR ${fn(prV*100,0)}% ต่ำกว่าปกติ — ลองตรวจฝุ่น/เงาบังแผง`)
+  if(prV!=null)notes.push(prV>=0.78?`☀️ แผงทำงานปกติ (PR ${fn(prV*100,0)}%)`:`☀️ PR ${fn(prV*100,0)}% ต่ำกว่าปกติ — ลองตรวจฝุ่น/เงาบังแผง`)
   const title=`☀️ Solar Insight · บิล ${mLbl} จ่าย ${money(cost)}${saving!=null?` · ประหยัด ${money(saving)}`:''}`
   const html=`<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
 <body style="margin:0;padding:0;background:#eef2f7;${F}">
@@ -7956,7 +8207,7 @@ function buildMonthlySummary(y,m){
   ${tile('ค่าไฟจริง',money(cost),pb?`${chgTxt(cost,+pb.cost)} จาก ${TH_M[pm-1]}`:kwhTxt,'#0f172a')}
   ${tile('ประหยัดได้',saving!=null?money(saving):'—',base?`จาก ${money(base)} ถ้าไม่มี Solar`:'','#16a34a')}
   ${tile('พึ่งพาตัวเอง',fn(selfP,0)+'%',`Solar ${fn(solar,0)} kWh`,'#0284c7')}
-  ${tile(prV!=null?'ประสิทธิภาพแผง':'ซื้อ On-Peak',prV!=null?fn(prV*100,0)+'%':money(onImp*pOn),prV!=null?'PR แบบ DC (ปกติ 78–88%)':`${fn(onImp,0)} kWh`,prV!=null?(prV>=0.78?'#16a34a':'#d97706'):'#dc2626')}
+  ${tile(prV!=null?'ประสิทธิภาพแผง':'ซื้อ On-Peak',prV!=null?fn(prV*100,0)+'%':money(onCost),prV!=null?'PR แบบ DC (ปกติ 78–88%)':`${fn(onImp,0)} kWh ที่ inverter เห็น`,prV!=null?(prV>=0.78?'#16a34a':'#d97706'):'#dc2626')}
 </tr></table></td></tr>
 ${images.bills?card('📊 ค่าไฟ 13 เดือน — จริง vs ถ้าไม่มี Solar',`<img src="cid:bills" width="600" alt="กราฟค่าไฟ" style="width:100%;max-width:600px;height:auto;display:block">`):''}
 ${flow.length?card('🔌 ไฟที่บ้านใช้ '+fn(load,0)+' kWh มาจากไหน',segBar(flow)+`<div>${legend(flow)}</div>`):''}
@@ -7992,6 +8243,17 @@ async function queueMonthlySummary(y,m,{silent=false,handle=null}={}){
     return false
   }
 }
+// v2.2.21: ส่งสรุปอัตโนมัติครั้งเดียวต่อเดือนบิล — เดิมบันทึกบิลเดือนเดิมซ้ำ (แก้ยอด/กรอกเองแล้วมีไฟล์จาก Gmail ตามมา) = อีเมลซ้ำ
+// ปุ่ม ✉️ ที่แถวบิลยังส่งซ้ำเองได้เสมอ (เรียก queueMonthlySummary ตรง ๆ)
+async function autoQueueSummaryOnce(y,m,opt={}){
+  const key=`${y}-${pad2(m)}`
+  const done=(await settingsGet('summaryQueued').catch(()=>null))||{}
+  if(done[key])return false
+  if(!(await queueMonthlySummary(y,m,{silent:true,...opt})))return false
+  done[key]=new Date().toISOString()
+  await settingsPut('summaryQueued',done).catch(()=>{})
+  return true
+}
 function previewMonthlySummary(y,m){
   const sm=buildMonthlySummary(y,m);if(!sm)return
   let html=sm.html
@@ -8019,7 +8281,11 @@ async function bootApp(){
     console.warn('Initial refresh skipped:',e)
     if(el)el.textContent='พร้อมinverter data'
   })
+  updateBackupStatus()
 }
+const _verEl=document.getElementById('appVersion');if(_verEl)_verEl.textContent='v'+APP_VERSION
+// ขอให้ browser ไม่ล้างข้อมูลของแอปเองเมื่อพื้นที่ดิสก์เหลือน้อย (ไม่มี popup — browser ตัดสินเองว่าให้หรือไม่)
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
 // ดึงข้อมูลอัตโนมัติเมื่อเปิดแอป (ถ้าเปิดใช้ในหน้าตั้งค่า ☁️)
 async function maybeAutoSync(){
   try{if(deyeCfg&&deyeCfg.autoSync)await oneClickSync({silent:true,auto:true})}

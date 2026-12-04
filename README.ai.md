@@ -163,9 +163,12 @@ Ft: `getP().ft` is the effective Ft (latest bill when Ft-auto is on). Per-day co
 getSocEmptyThreshold()    // default 21
 getSocRechargeThreshold() // default 25
 getMonthlyBillTarget()    // systemInfo.billTarget, default 600
-TOU_HOLIDAYS_BY_YEAR      // { 2026: [...19 dates per MEA/ERC announcement] }
-isOffPeakHoliday(dateStr) · holidayYearVerified(year) · updateHolidayWarning(dates)
+TOU_HOLIDAYS_BY_YEAR      // { 2026: [...19 dates per MEA/ERC announcement] }  = verified
+TOU_HOLIDAYS_PROVISIONAL  // { 2027: [...] } derived from the TOU rule + the published holiday calendar, NOT from an MEA notice
+isOffPeakHoliday(dateStr) · holidayYearVerified(year) · updateHolidayWarning(dates) · normHolidayList(v)
 ```
+
+`isOffPeakHoliday` uses the verified list, else the provisional one, plus `customHolidays`. A provisional year still shows the warning banner (`holidayYearVerified` is false). When MEA publishes a year: add it to `TOU_HOLIDAYS_BY_YEAR` and delete it from `TOU_HOLIDAYS_PROVISIONAL`. `tools/check.js` fails when the current year (and, from October, the next year) has neither list. `normHolidayList` accepts comma/space/newline separators and converts B.E. years (> 2400) to C.E.
 
 Rules that must not regress: off-peak all day = Saturday/Sunday + ERC/MEA holidays; substitution holidays, Royal Ploughing Day and special cabinet holidays are NOT off-peak; the list must be re-verified every year.
 
@@ -195,6 +198,10 @@ Date strings must be parsed with `toDate()` (local time). Do not use `new Date('
 | `syncFolder` | `FileSystemDirectoryHandle` of the picked `deye-data` folder |
 | `syncFolderSeen` | `{ relativePath: 'size:lastModified' }` already-imported files (bill PDFs: marked when saved or skipped one by one — `markBillSeen`) |
 | `ui:welcomeDismissed`, `ui:welcomeHide` | Welcome modal flags |
+| `autoBackup` | `{ at, file, days, size }` last automatic backup written to `deye-data/_backup` |
+| `manualBackup` | `{ at, days }` last "Backup ทั้งหมด" download |
+| `summaryQueued` | `{ 'YYYY-MM': isoTime }` bill months whose monthly e-mail was already queued automatically (`autoQueueSummaryOnce`) |
+| `ftAuto`, `pvSite`, `pvSiteFile`, `irrCache` | Ft-auto flag, PR site settings (form / `_site.json`), cached irradiance |
 
 `pwHash` is `sha256(password)` lowercase hex (DeyeCloud requirement); the plain password is never stored. The hash itself is accepted by `/account/token`, so it is password-equivalent — `deyeCfg` (appSecret, pwHash, token) sits in IndexedDB in plain form and the script config holds the same values: keep both private.
 
@@ -204,9 +211,13 @@ Writes: `dbPut/dbDel/dbClear/settingsPut` resolve on `transaction.oncomplete` (`
 
 | Function | Format | Contents |
 |---|---|---|
-| `exportSettingsBackup()` | JSON v2 (`DeyeSolarInsightSettingsBackup`) | systemInfo, tariff, histBills, actualBills, billFiles |
+| `exportSettingsBackup()` | JSON v2 (`DeyeSolarInsightSettingsBackup`) | systemInfo, tariff, histBills, actualBills, billFiles, `extra` = { ftAuto, pvSite, summaryQueued } (v2.2.21) |
 | `exportFullBackup()` | NDJSON v3, gzip-streamed (`.ndjson.gz`) | line 1: header `{type:'DeyeSolarInsightFullBackup', version:3, dayCount, …settings}`; each next line: `{"day":{date, cols, source, keys, data}}` (table form, one row array per sample) |
 | `importSettingsBackup(files)` | reads both formats line by line (`backupLines`) | parses and validates every NDJSON line first (truncated/corrupt file → error, nothing changed), then applies settings, restores bill files, merges days via `saveDayRows` |
+
+`buildFullBackup(onProgress)` returns `{ blob, ext, stamp, days }` and is the only place the file is produced; `exportFullBackup` downloads it, `autoBackupToFolder(handle)` writes it to `deye-data/_backup/solar-insight-auto-backup-YYYY-MM-DD.ndjson.gz` when the last automatic backup is ≥ 7 days old (`AUTO_BACKUP_EVERY_DAYS`), then deletes all but the 3 newest files matching `AUTO_BACKUP_RE` (user-made backups are never touched). It needs `readwrite` permission on the folder handle: `askBackupPermission` requests it at the start of a user-initiated `folderSync` (once per page load, only when a backup is due); without it the sync still works and `autoBackupToFolder` returns `{written:false, why:'no-permission'}`. `updateBackupStatus` shows the age of the newest backup in the header (red when none or > 30 days). The app also calls `navigator.storage.persist()` at start.
+
+Restore (`importSettingsBackup`): bills are merged by month — months present in the file take the file's values, other months already in the app are kept (before v2.2.21 the whole list was replaced, so restoring an old backup lost newer bills). `extra` is optional (older backups have none).
 
 Never build the full backup as one string — browsers throw `Invalid string length` with a few months of data. Never include `deyeCfg` in backups.
 
@@ -331,9 +342,13 @@ Observed API behaviour (keep these workarounds):
 
 - Reads `deye-sync.config.json` next to it: `{ dc, appId, appSecret, loginType, login, passwordSha256, deviceSn, startDate, outDir: 'deye-data', maxDaysPerRun: 400 }`.
 - Interactive login retry: on failure it asks for email/username + password (hidden), hashes it and saves the working login back to the config.
-- Downloads every missing day since `startDate` plus the newest existing day. A day older than 2 days with no data goes to `deye-data/_nodata_pending.txt` (`date firstRunDate`); only when a run on a later date also gets no data is it moved to `_nodata.txt` and skipped from then on (one empty reply can be a DeyeCloud hiccup).
+- `Get-DaysToFetch`: every missing day since `startDate`, the newest existing day, and (v2.2.21) any day in the last 80 days whose file was saved on or before its own date (`Test-PartialFile` reads `savedAt` from the first 400 bytes) — a morning run only holds part of that day, and before this a failed re-download left it half a day for ever. `-Plan` prints that list (`PLAN <date>` lines) and exits without any network call.
+- Measure points are requested 5 per call (`$script:chunk`, config `chunk` overrides; still halved on `list too long`). Before v2.2.21 every run started at 20 and halved twice — those two refused calls were the `TerminatingError` lines in the transcript of every healthy run. The `endAt` order (same day, then next day) is unchanged.
+- Re-download protection: for a day in the last 7 days whose file already exists, a reply with fewer measure-point groups than the file holds is not saved (warning in `_status.json`, retried next run).
+- `apiBase` in the config replaces the DeyeCloud base URL — used only by `tools/check.js`, which runs the real script against a fake DeyeCloud on 127.0.0.1. A day older than 2 days with no data goes to `deye-data/_nodata_pending.txt` (`date firstRunDate`); only when a run on a later date also gets no data is it moved to `_nodata.txt` and skipped from then on (one empty reply can be a DeyeCloud hiccup).
 - Measure points are requested in groups; an empty group no longer stops the remaining groups (`continue`, same in the app's `deyeFetchParts`).
-- Every run writes `deye-data/_status.json` = `{time, ok, auto, saved, message, warnings[]}` (Gmail/summary failures are warnings). The main body is wrapped in try/catch/finally so a scheduled run always closes the transcript; `folderSync` reads the file and alerts when the last run failed or warned.
+- Failure alert (v2.2.21): `failStreak` in `_status.json` counts failed runs in a row. On the 2nd failed scheduled run, and every 7th after that, `Send-FailAlert` e-mails `summaryTo`/`gmailUser` over Gmail SMTP (config `"alertOnFail": false` disables it). The app additionally warns in `folderSync` when `_status.json` is ≥ 3 days old (task deleted, folder moved).
+- Every run writes `deye-data/_status.json` = `{time, ok, auto, saved, failStreak, message, warnings[]}` (Gmail/summary failures are warnings). The main body is wrapped in try/catch/finally so a scheduled run always closes the transcript; `folderSync` reads the file and alerts when the last run failed or warned.
 - Output: `deye-data/deye_YYYY-MM-DD.json` = `{type:'deye-history', date, deviceSn, tz, savedAt, parts:[<raw API responses>]}`.
 - Switches: `-Auto` (scheduled run: no prompts, transcript to `deye-data/_sync.log`), `-Install` (Task Scheduler task "Solar Insight - Deye sync", daily 07:00, `StartWhenAvailable`), `-Uninstall`, `-Gmail` (set up / change Gmail for MEA e-bills, fetch bills, then exit). `deye-sync-schedule.cmd` calls `-Install` (or `-Uninstall` with `/remove`); `deye-sync-gmail.cmd` calls `-Gmail`.
 - **MEA e-bills from Gmail (v2.2.9, optional)** — runs before the Deye login, wrapped in try/catch so a bill failure never blocks the inverter sync (and vice versa):
@@ -342,7 +357,7 @@ Observed API behaviour (keep these workarounds):
   - MIME: the raw message is decoded as Latin-1; every part whose headers mention `application/pdf` / `.pdf` with `base64` encoding is decoded and kept only if it starts with `%PDF-`. Saved as the attachment filename (`SIGN_<invoice>.pdf` for MEA) or `mea_bill_<uid>.pdf`; existing files are not overwritten.
   - Processed mails: `deye-data/bills/_fetched.txt` (`UIDVALIDITY:UID` per line).
 - Uses `InvariantCulture` for dates (Thai Windows uses the Buddhist calendar).
-- After any change, update BOTH `deye-sync.ps1` in the repo and the embedded template `#deyeSyncPs1` in `app.html`.
+- Edit `deye-sync.ps1` only, then run `node tools/embed-ps1.js` (or `release.cmd`), which copies it into the embedded template `#deyeSyncPs1` in `app.html`. `tools/check.js` fails when the two differ. Keep the script plain ASCII (Windows PowerShell 5.1).
 
 ### Folder sync (`folderSync`)
 
@@ -398,7 +413,9 @@ Uses `showDirectoryPicker` (Edge/Chrome). The handle is stored in IndexedDB; per
 | Helper script is Windows-only | macOS/Linux users use XLSX import |
 | CDN dependency | Chart.js, SheetJS (and pdf.js/Tesseract for bill import) need network unless cached; all pinned with SRI (`integrity`, `SCRIPT_SRI` for on-demand loads) — updating a version means updating its hash. pdf.js 3.11.174 runs with `isEvalSupported:false` (CVE-2024-4367); moving to pdf.js ≥ 4.2.67 (ES module) is still open |
 | Bill parser heuristics | MEA/PEA layouts vary; always reviewed by the user |
-| Holiday list needs annual update | `TOU_HOLIDAYS_BY_YEAR` must be refreshed from the ERC/MEA announcement each year |
+| Holiday list needs annual update | `TOU_HOLIDAYS_BY_YEAR` must be refreshed from the ERC/MEA announcement each year; 2027 is provisional (see §5). The release check fails from October if next year has no list at all |
+| Global column map `C` | `calcSum` and several renderers still read the global `C` (set by `getSum`/`renderDay`). Anything that looks at rows of an arbitrary day must use `colsOf(day)` — `getDayProblems` was fixed in v2.2.21; the Analysis simulation and `renderStringComparison` still rely on column names being equal in both formats |
+| Rates have no effective dates | Editing a tariff rate re-prices all history; `VAT 1.07`, `30.4`, `09:00/22:00` and the off-day test are repeated in several functions |
 | Simulation constants are rough | Optimizer 50%, battery round-trip 90%, 16 kWh target |
 | Browser storage is local | Clearing browser data deletes saved dashboard data |
 
@@ -410,13 +427,14 @@ Uses `showDirectoryPicker` (Edge/Chrome). The handle is stored in IndexedDB; per
 4. Raw inverter kWh must remain raw; adjusted currency values stay marked with `*`.
 5. Use `numOr` for numeric settings, `toDate` for date strings, `getSum` for summaries, `selfOf` for period self-sufficiency, `batteryEmptySortVal` for empty-time ordering.
 6. Keep `saveDayRows` as the only write path for imported days (merge + sort + calcSum).
-7. Keep the embedded `#deyeSyncPs1` template and `deye-sync.ps1` identical.
+7. Keep the embedded `#deyeSyncPs1` template and `deye-sync.ps1` identical — edit the `.ps1`, run `node tools/embed-ps1.js`.
 8. Never commit `deye-sync.config.json`, `deye-data/` or backup files (`.gitignore` covers them).
 9. Keep `app.html` single-file unless the user explicitly asks for a multi-file app.
 10. Keep README, README.ai, the in-app guide/glossary and the welcome modal aligned.
-11. Before claiming a fix is complete, run the inline script syntax check.
+11. Before claiming a fix is complete, run `node tools/check.js` (see §17) — and for anything that touches cost or import code, the before/after comparison on real data (`release.cmd` does both).
+12. A bug fix starts with a failing test in `tools/check.js` that reproduces it on synthetic data; expected numbers are worked out in the test, never by calling the app's own formula.
 
-Recommended syntax check (inline scripts only; the `text/plain` PowerShell template is skipped):
+Syntax check only (also part of `tools/check.js`):
 
 ```powershell
 @'
@@ -462,3 +480,15 @@ When documentation changes:
 [ ] In-app guide, glossary and welcome modal still match README.md.
 [ ] No personal paths, credentials, mojibake, internal phase names, or outdated repo URLs leaked.
 ```
+
+## 17. Tools (`tools/`, Node ≥ 20, no dependencies)
+
+| File | What it does |
+|---|---|
+| `release.cmd` → `tools/release.ps1` | One command for a release: embed the script → `check.js` → compare installed vs new app on the user's real data → copy into the install folder (previous app kept in `_archive`). `release.cmd /check` runs the checks only. The install folder comes from `release.local.json` (git-ignored): `{ "target": "…\\Solar-Insight", "appName": "app_v2.2.html" }` |
+| `tools/check.js` | Release gate. Part 1: inline scripts parse, embedded script = `deye-sync.ps1`, script is ASCII, one version number (`APP_VERSION`, the `console.log` line, the script header), holiday table present. Part 2: behaviour tests on synthetic days. `--only <text>` runs matching tests |
+| `tools/lib/harness.js` | Loads the main `<script>` of `app.html` into a Node `vm` with a stub DOM, in-memory storage (IndexedDB absent → the app's own memory mode + `localStorage` fallback), a fake File System Access API (`fakeDir`/`fakeFile`) and a frozen clock (`today`). `apiDay`/`xlsxRows` build synthetic days in both column layouts |
+| `tools/snapshot.js` | `take`: restores a real full backup through `importSettingsBackup`, reads a real `deye-data` folder through `folderSync`, writes every day's summary. `diff`: lists every number that differs between two snapshots. Real data is passed by path and never stored in the repo |
+| `tools/embed-ps1.js` | Copies `deye-sync.ps1` into `#deyeSyncPs1` |
+
+Harness limits: no real DOM layout, Chart.js, pdf.js or browser permission prompts — UI and bill-PDF changes still need a look in Edge/Chrome.

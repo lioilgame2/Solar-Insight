@@ -48,3 +48,6 @@ deye-solar-insight-backup-*.json
 
 # ── Local working folder (inverter files, notes, node_modules, credentials) ──
 Solar-Insight/
+
+# ── Local release settings (personal install path) ──
+release.local.json
