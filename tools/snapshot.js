@@ -31,7 +31,8 @@ async function screens(A) {
     A.run('__rec.length=0')
     try { const r = await A.run(code); if (typeof r === 'string') o.result = full ? r : pack(r) } catch (e) { o.error = String(e && e.message || e) }
     for (const [id, el] of A.els) {
-      const v = String(el.innerHTML || '') + (el.textContent ? ' [text] ' + el.textContent : '')
+      if (id === 'appVersion') continue   // the version label differs between any two versions; it is not a calculated value
+      const v =String(el.innerHTML || '') + (el.textContent ? ' [text] ' + el.textContent : '')
       if (prev.get(id) !== v) { prev.set(id, v); o['#' + id] = pack(v) }
     }
     const seen = {}
