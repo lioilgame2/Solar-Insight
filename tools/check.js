@@ -550,6 +550,70 @@ test('backup: restoring an older backup keeps bills entered after it', async () 
   await A.run('importSettingsBackup([__f])')
   eq(await A.json('actualBills.map(b=>[b.y,b.m,+b.cost])'), [[2026, 10, 700], [2026, 9, 900]], 'October kept, September taken from the backup')
 })
+// ── period totals: one function adds days up, and every tab shows the same sums ──
+// 31 days = bill cycle 15 Aug–14 Sep 2026, each day buying a different amount so a skipped or doubled day shows
+const mixedCycle = () => datesFrom('2026-08-15', 31).map((d, i) => H.apiDayFile(d, { scale: 1 + (i % 5) * 0.3 }))
+const SUM_KEYS = ['solar', 'load', 'imp', 'exp', 'onPeakImp', 'offPeakImp', 'costOn', 'costOff', 'costTotal', 'pv1', 'pv2', 'clipKwh']
+test('totals: aggregateDays adds a period exactly like adding its days by hand', async () => {
+  const A = await boot('2026-09-20')
+  await A.sync(dirOf(mixedCycle()))
+  const r = await A.json(`(async()=>{await refresh();const ds=allDaysSummary
+    return {s:ds.map(d=>d.s),all:aggregateDays(ds),dup:aggregateDays(ds.map((d,i)=>({date:d.date,s:{...d.s,_mergedDup:i===3}})))}})()`)
+  eq(r.s.length, 31, 'days loaded')
+  const add = (k, skip = -1) => r.s.reduce((a, s, i) => a + (i === skip ? 0 : s[k] || 0), 0)
+  for (const k of SUM_KEYS) near(r.all[k], add(k), 1e-9, 'sum of ' + k)
+  ok(add('imp') > 60 && add('costTotal') > 100, 'oracle sanity: the days really carry energy and cost')
+  eq(r.all.days, 31, 'day count')
+  near(r.all.self, (add('load') - add('imp')) / add('load') * 100, 1e-9, 'self-sufficiency is energy-weighted, not an average of daily %')
+  // a day already merged into its neighbour (power cut split over two dates) is shown but must not be added twice
+  for (const k of SUM_KEYS) near(r.dup[k], add(k, 3), 1e-9, 'merged day left out of ' + k)
+  eq(r.dup.days, 31, 'a merged day still counts as a day of data')
+})
+test('totals: average battery-empty time of a period ignores incomplete days and handles times after midnight', async () => {
+  const A = await boot()
+  const r = await A.json(`(()=>{INCOMPLETE_DAYS.add('2026-09-03')
+    const a=aggregateDays([{date:'2026-09-01',s:{socEmptyT:'23:30'}},{date:'2026-09-02',s:{socEmptyT:'00:30'}},{date:'2026-09-03',s:{socEmptyT:'18:00'}},{date:'2026-09-04',s:{}}])
+    return {t:a.socEmptyT,v:a.socEmptyV,dates:a.emptyDates,none:aggregateDays([{date:'2026-09-04',s:{}}]).socEmptyT}})()`)
+  eq([r.t, r.v, r.dates], ['00:00', 24, ['2026-09-01', '2026-09-02']], 'mean of 23:30 and 00:30 (next morning) is midnight')
+  eq(r.none, null, 'no empty time when the battery never ran out')
+})
+test('totals: week, bill-cycle, year, all-time, analysis and e-mail all show the sums of the same days', async () => {
+  const A = await boot('2026-09-20')
+  await A.sync(dirOf(mixedCycle()))
+  A.put('__b', [{ y: 2026, m: 9, cost: 900, onPeakKwh: 30, offPeakKwh: 55, ft: 0.1 }])
+  const days = await A.json(`(async()=>{actualBills=__b;await refresh();return allDaysSummary.map(d=>({date:d.date,solar:d.s.solar,load:d.s.load,imp:d.s.imp,cost:d.s.costTotal}))})()`)
+  const add = (list, k) => list.reduce((a, d) => a + d[k], 0)
+  // what a card shows: {label, big number, baht}
+  const cards = id => [...A.ctx.document.getElementById(id).innerHTML.matchAll(/card-lbl"[^>]*>([^<]*)<\/div>(?:<div><span class="card-val"[^>]*>([^<]*)<\/span>)?(?:(?:(?!card-lbl).)*?card-price"[^>]*>฿([\d.]+))?/gs)].map(m => ({ lbl: m[1], val: m[2], baht: m[3] }))
+  const card = (id, word) => { const c = cards(id).find(c => c.lbl.includes(word)); ok(c, `card "${word}" not found in #${id}`); return c }
+  const expectTab = (id, list, name, buyWord = 'รวมซื้อ') => {
+    eq(card(id, 'ผลิต').val, add(list, 'solar').toFixed(1), name + ': solar kWh')
+    eq(card(id, 'ใช้').val, add(list, 'load').toFixed(1), name + ': load kWh')
+    eq(card(id, buyWord).baht, add(list, 'cost').toFixed(2), name + ': baht bought')
+    if (buyWord === 'รวมซื้อ') eq(card(id, buyWord).val, add(list, 'imp').toFixed(1), name + ': kWh bought')
+  }
+  await A.run(`renderWeek('2026-08-31')`)
+  expectTab('wCards', days.filter(d => d.date >= '2026-08-31' && d.date <= '2026-09-06'), 'week tab')
+  await A.run(`(async()=>{curMonthKey=billPeriodKey('2026-09-01');await renderMonth()})()`)
+  expectTab('mCards', days, 'bill-cycle tab')
+  await A.run(`(async()=>{curYear=2026;await renderYear()})()`)
+  expectTab('yCards', days, 'year tab')
+  await A.run('renderAllTime()')
+  expectTab('tCards', days, 'all-time tab', 'ค่าไฟรวม')
+  near(add(days, 'cost'), 900, 0.01, 'the cycle has a bill, so its days add up to the bill')
+  const p = await A.json(`summarizePeriod(allDaysSummary)`)
+  near(p.totalCost, add(days, 'cost'), 1e-9, 'analysis: cost'); near(p.totalSolar, add(days, 'solar'), 1e-9, 'analysis: solar'); near(p.totalLoad, add(days, 'load'), 1e-9, 'analysis: load')
+  const html = await A.run('buildMonthlySummary(2026,9).html')
+  ok(html.includes(`Solar ${add(days, 'solar').toFixed(0)} kWh`), 'e-mail: solar kWh of the cycle')
+  ok(html.includes(`ไฟที่บ้านใช้ ${add(days, 'load').toFixed(0)} kWh`), 'e-mail: load kWh of the cycle')
+})
+test('files: VAT 1.07 and 30.4 days per month are each written once in the app code', () => {
+  const { main } = H.readApp(APP)
+  const uses = /[-+*\/(,=?:]\s*(1\.07|30\.4)(?![\d.])|(?<![\d.])(1\.07|30\.4)\s*[-+*\/),;:]/
+  const bad = main.split('\n').filter(l => !/^const (VAT|DAYS_PER_MONTH)=/.test(l) && uses.test(l))
+  ok(!bad.length, `${bad.length} line(s) repeat the number instead of using VAT / DAYS_PER_MONTH:\n` + bad.slice(0, 5).map(l => '  ' + l.trim().slice(0, 110)).join('\n'))
+  ok(/^const VAT=1\.07\b/m.test(main) && /^const DAYS_PER_MONTH=30\.4\b/m.test(main), 'const VAT=1.07 and const DAYS_PER_MONTH=30.4 must exist')
+})
 
 ;(async () => {
   let failed = 0

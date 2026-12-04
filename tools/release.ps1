@@ -2,7 +2,8 @@
   release.ps1 - one command to check and install a new version of Solar Insight.   Run: double-click release.cmd
   1. copies deye-sync.ps1 into app.html (the copy the app hands out)
   2. runs tools\check.js (file consistency + calculation tests) - stops on any failure
-  3. compares the installed app with the new one on your real data and lists every number that changes
+  3. compares the installed app with the new one on your real data (day summaries and every tab's cards, charts and e-mail)
+     and lists every number that changes
   4. copies the files into your Solar-Insight folder (the previous app is kept in _archive for rollback)
   The folder to install into is read from release.local.json next to this repo's app.html (not committed):
      { "target": "D:\\path\\to\\Solar-Insight", "appName": "app_v2.2.html" }
@@ -65,7 +66,7 @@ else {
     $tmp = Join-Path ([IO.Path]::GetTempPath()) ('solar-release-' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $tmp | Out-Null
     try {
-      Write-Host ('using backup ' + $bk.Name + ' + the deye-data folder (about 1-2 minutes)')
+      Write-Host ('using backup ' + $bk.Name + ' + the deye-data folder - every tab of both apps is redrawn, about 6 minutes')
       $data = Join-Path $Target 'deye-data'
       $snap = Join-Path $PSScriptRoot 'snapshot.js'
       $today = (Get-Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)

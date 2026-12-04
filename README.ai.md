@@ -114,6 +114,7 @@ XLSX file                     helper-script JSON (deye-data/*.json)          Dey
 - `dbAll()` also fills `INCOMPLETE_DAYS` (days whose first row is after 01:00 or last row before 23:00) and runs `carryNextDayBatteryEmpty` once over all days, so every tab sees the same battery-empty times.
 - Render functions must use `getSum(x)`; display-only transforms must copy first (see `mergeSplitDays` in weekly/monthly renders). Per-day row loops use `colsOf(d)` (the day's own column map) instead of the global `C`; day lists carry `cols`.
 - `refresh()` renders only `currentTab`; other tabs render when opened (`switchTab → renderVisibleTab`).
+- Period totals (v2.2.25): `aggregateDays([{date,s}])` is the only place that adds day summaries into a week / bill cycle / calendar month / year / all-time total. It returns `days` (count), every key of `AGG_SUM_KEYS` (`solar load imp exp onPeakImp offPeakImp costOn costOff costTotal sellKwh sellCost pv1 pv2 clipKwh onPkMornKwh onPkEveKwh onPkBattKwh`), `self` (energy-weighted, `selfOf`), `acT.bands` (minutes per AC temperature band) and the mean battery-empty time of the period (`socEmptyT`, `socEmptyV`, `socMin`, `socMinT`, `emptyDates`; partial days excluded) under the same names a day summary uses, so `batteryEmptyTime` / `batteryEmptyDec` read it unchanged. A day flagged `_mergedDup` by `mergeSplitDays` is counted in `days` but not added. Callers: `renderWeek`, `renderMonth` (per cycle and per week inside it), `renderYear` (per calendar month and whole year), `renderAllTime`, `summarizePeriod`, `periodClipKwh`, `projectBillingCycle`, `renderWeekAnalysis` / `renderYearAnalysis`, `renderTrendSnapshot`, `estimateSellProjection`, `calcROI`, `renderOnPeakInsight`, `buildMonthlySummary`. A new summed field is added to `AGG_SUM_KEYS` only — never write another `reduce` over day summaries in a renderer.
 - `saveDayRows` merges only when the stored day has the same column mapping (`time`, `solar`, `soc`); otherwise the larger row set wins.
 
 ## 5. Core Configuration
@@ -154,6 +155,8 @@ Partial days: always test with `isPartialDay(date)` = `CFG.partialDays` (user-en
 ```
 
 `t1`/`t2` are the MEA residential 1.1.2 tier rates (1–150 / 151–400 kWh); `flat` is the >400 tier. Pre-TOU daily energy is priced at `flatRateFor(kwhPerDay, P)` = tiered cost of (kWh/day × 30.4) ÷ that kWh (v2.2.20; before it used the top tier for every unit).
+
+Tariff constants (v2.2.25) are defined once, next to `touActive`: `VAT` (1.07), `DAYS_PER_MONTH` (30.4), `ON_PEAK_START` / `ON_PEAK_END` (`'09:00'` / `'22:00'`; `ON_PEAK_H0`, `ON_PEAK_H1`, `ON_PEAK_HOURS` = 9, 22, 13 are derived) and `isOffPeakDay(dateStr)` (Saturday, Sunday or `isOffPeakHoliday`). `tools/check.js` fails when `1.07` or `30.4` appears in arithmetic anywhere else in the main script. Each comparison keeps its own operator (`<`, `<=`, `>`): the 09:00 and 22:00 rows are treated differently by `onPeakImp`, `selfP` and the battery-empty test on purpose. The 09:00–15:00 window in `getDayProblems` is a solar-hours window, not the tariff, and stays a literal.
 
 Ft: `getP().ft` is the effective Ft (latest bill when Ft-auto is on). Per-day costs use `ftForDate(date, P)` — the Ft of the bill whose cycle covers the date, else the latest earlier bill, else the earliest bill (v2.2.20).
 
@@ -429,7 +432,8 @@ Uses `showDirectoryPicker` (Edge/Chrome). The handle is stored in IndexedDB; per
 
 | Risk | Notes |
 |---|---|
-| Single large HTML file | Easy to run, harder to maintain; render functions still duplicate aggregation code (Week/Month/Year/All-time) — the v2.2.20 Year-tab 0 kWh bug came from this; a shared `aggregateDays()` is the next refactor |
+| Single large HTML file | Easy to run, harder to maintain. Period totals were unified in v2.2.25 (`aggregateDays`, §4); the chart/legend code of the Week / Month / Year / All-time renderers is still four near-copies |
+| Split-day clipping | In the Week and Month tabs the second day of a `CFG.splitDays` pair is `_mergedDup`, so its `clipKwh` is left out of "ขายไฟ(if)" (`mergeSplitDays` merges energy and cost but not `clipKwh`); the Year and All-time tabs count it. Kept as it was in v2.2.25 (behaviour-preserving refactor) |
 | DeyeCloud API changes | Workarounds in §11 are empirical; quotas/rate limits may be introduced by Deye |
 | ≈ 90-day API history | Users must keep `deye-data/` and full backups |
 | Helper script is Windows-only | macOS/Linux users use XLSX import |
@@ -437,7 +441,7 @@ Uses `showDirectoryPicker` (Edge/Chrome). The handle is stored in IndexedDB; per
 | Bill parser heuristics | MEA/PEA layouts vary; always reviewed by the user |
 | Holiday list needs annual update | `TOU_HOLIDAYS_BY_YEAR` must be refreshed from the ERC/MEA announcement each year; 2027 is provisional (see §5). The release check fails from October if next year has no list at all |
 | Global column map `C` | `calcSum` and several renderers still read the global `C` (set by `getSum`/`renderDay`). Anything that looks at rows of an arbitrary day must use `colsOf(day)` — `getDayProblems` was fixed in v2.2.21; the Analysis simulation and `renderStringComparison` still rely on column names being equal in both formats |
-| Rates have no effective dates | Editing a tariff rate re-prices all history; `VAT 1.07`, `30.4`, `09:00/22:00` and the off-day test are repeated in several functions |
+| Rates have no effective dates | Editing a tariff rate re-prices all history. VAT, days per month, the on-peak window and the off-day test are single constants since v2.2.25 (§5), but they too apply to every date |
 | Simulation constants are rough | Optimizer 50%, battery round-trip 90%, 16 kWh target |
 | Browser storage is local | Clearing browser data deletes saved dashboard data |
 
@@ -447,7 +451,7 @@ Uses `showDirectoryPicker` (Edge/Chrome). The handle is stored in IndexedDB; per
 2. Do not alter `calcSum()` without tracing downstream cards/charts.
 3. Do not change calibration without checking the real-bill override, the hiddenW projection (and the K fallback), including `coverage`.
 4. Raw inverter kWh must remain raw; adjusted currency values stay marked with `*`.
-5. Use `numOr` for numeric settings, `toDate` for date strings, `getSum` for summaries, `selfOf` for period self-sufficiency, `batteryEmptySortVal` for empty-time ordering.
+5. Use `numOr` for numeric settings, `toDate` for date strings, `getSum` for summaries, `aggregateDays` for any total over several days, `selfOf` for period self-sufficiency, `batteryEmptySortVal` for empty-time ordering, and `VAT` / `DAYS_PER_MONTH` / `ON_PEAK_*` / `isOffPeakDay` instead of the numbers.
 6. Keep `saveDayRows` as the only write path for imported days (merge + sort + calcSum).
 7. Keep the embedded `#deyeSyncPs1` template and `deye-sync.ps1` identical — edit the `.ps1`, run `node tools/embed-ps1.js`.
 8. Never commit `deye-sync.config.json`, `deye-data/` or backup files (`.gitignore` covers them).
@@ -510,7 +514,7 @@ When documentation changes:
 | `release.cmd` → `tools/release.ps1` | One command for a release: embed the script → `check.js` → compare installed vs new app on the user's real data → copy into the install folder (previous app kept in `_archive`). `release.cmd /check` runs the checks only. The install folder comes from `release.local.json` (git-ignored): `{ "target": "…\\Solar-Insight", "appName": "app_v2.2.html" }` |
 | `tools/check.js` | Release gate. Part 1: inline scripts parse, embedded script = `deye-sync.ps1`, script is ASCII, one version number (`APP_VERSION`, the `console.log` line, the script header), holiday table present. Part 2: behaviour tests on synthetic days. `--only <text>` runs matching tests |
 | `tools/lib/harness.js` | Loads the main `<script>` of `app.html` into a Node `vm` with a stub DOM, in-memory storage (IndexedDB absent → the app's own memory mode + `localStorage` fallback), a fake File System Access API (`fakeDir`/`fakeFile`) and a frozen clock (`today`). `apiDay`/`xlsxRows` build synthetic days in both column layouts |
-| `tools/snapshot.js` | `take`: restores a real full backup through `importSettingsBackup`, reads a real `deye-data` folder through `folderSync`, writes every day's summary. `diff`: lists every number that differs between two snapshots. Real data is passed by path and never stored in the repo |
+| `tools/snapshot.js` | `take`: restores a real full backup through `importSettingsBackup`, reads a real `deye-data` folder through `folderSync`, writes every day's summary, and (v2.2.25) a `screens` section: it renders the Week tab for every week, the Month tab for every bill cycle, the Year tab for every year, All-time, Analysis, the monthly e-mail of every bill and the Day tab for every day, recording each element's text plus the arguments of `mkChart` / `mkPie` / `renderCalendarHeatmap` / `renderCostHeatmap` (texts over 6000 characters and Day-tab charts are stored as a SHA-1). `diff`: lists every number or text that differs between two snapshots (numbers within 1e-9 count as equal; for long texts it prints the surroundings of the first differing character). Real data is passed by path and never stored in the repo |
 | `tools/embed-ps1.js` | Copies `deye-sync.ps1` into `#deyeSyncPs1` |
 
 Harness limits: no real DOM layout, Chart.js, pdf.js or browser permission prompts — UI and bill-PDF changes still need a look in Edge/Chrome.

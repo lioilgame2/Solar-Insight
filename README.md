@@ -11,6 +11,10 @@ Deye Solar Insight เป็น dashboard สำหรับวิเครา�
 
 ## มีอะไรใหม่ใน v2.2
 
+- **🧹 v2.2.25 — จัดโค้ดภายใน ตัวเลขบนหน้าจอเหมือนเดิมทุกตัว**
+  - ยอดรวมของสัปดาห์ / รอบบิล / ปี / ทั้งหมด / หน้าวิเคราะห์ / อีเมลสรุป คิดจากที่เดียวกันแล้ว (เดิมเขียนซ้ำ 7 ที่ ทำให้แก้ไม่ครบได้ เช่นแท็บปีเคยแสดงซื้อไฟ 0 kWh)
+  - VAT 7%, 30.4 วัน/เดือน และช่วง On-Peak 09:00–22:00 เขียนไว้ที่เดียว
+  - ตรวจแล้วบนข้อมูลจริง 239 วัน: การ์ด กราฟ ตารางวิเคราะห์ และอีเมล ของทุกสัปดาห์ ทุกรอบบิล ทุกปี ไม่มีตัวเลขไหนเปลี่ยน
 - **⚡ v2.2.24 — รายได้ขายไฟจริงเข้าไปอยู่ในตัวเลขประหยัดและ ROI**
   - เงินที่ได้รับจริงจากการขายไฟ = ค่าขายไฟในบิล − ภาษีหัก ณ ที่จ่าย (เช่น 74 หน่วย × 2.20 = 162.80 − 1.63 = **161.17 บาท**)
   - **ROI:** ประหยัด/วัน = ค่าไฟถ้าไม่มี Solar − ค่าไฟจริง **+ รายได้ขายไฟ/วัน** · รายได้/วัน = เงินขายไฟรวม ÷ จำนวนวัน นับตั้งแต่รอบบิลแรกที่ขายได้จริง
@@ -277,6 +281,7 @@ The app is built and tested primarily around Deye hybrid inverters. Other brands
 - Same-day imports now **merge** instead of overwrite; one bad file no longer stops a batch.
 - Better ROI: tiered no-solar baseline, real tax refund (deduction × marginal rate), separate discount / tariff-escalation / panel-degradation rates, last ≤365 full days.
 - Logic fixes: yearly heatmap, zero-value inputs, coverage-aware bill calibration, no-recharge (cloudy) battery days, double-counted service fee, simulation column misuse.
+- **v2.2.25 internal clean-up, no number changes:** week / bill-cycle / year / all-time / analysis / e-mail totals now come from one function (`aggregateDays`) instead of seven copies, and VAT, 30.4 days per month and the 09:00–22:00 on-peak window are defined once. Checked on 239 real days: every card, chart, analysis row and e-mail of every week, bill cycle and year is unchanged.
 - **v2.2.24 real sale income:** money actually received from selling to the grid (bill sale amount − withholding tax) is added to the ROI saving per day (`realSellRate()`: total received ÷ days of the bill cycles since the first cycle with a real sale) and to "saved" in the monthly e-mail; the "if we sold" payback line shows the fact instead of a simulation once such a bill exists. Without buy/sell bills every number is unchanged.
 - **v2.2.23 MEA buy/sell bill layout:** bills issued to customers registered to sell solar power were classed as receipts and skipped; the reader now takes month, on/off-peak kWh, Ft and the amount ("รวมค่าไฟฟ้าเดือนปัจจุบัน" = this month's purchase incl. VAT, excluding arrears and before netting the sale) from the PDF text, stores `sellKwh` / `sellAmt` / `sellWht` with the bill, ignores the withholding-tax certificate, and re-reads the bills folder once (`BILL_SEEN_VER` v5).
 - **v2.2.22 settings window redesign:** status first ("ready — nothing to set up" or the one thing left to do), every field saves on change, per-field hints on where each value comes from, one-click fill from an existing `deye-sync.config.json`, one button downloads the 5 script files, picking the folder imports immediately and accepts the app folder as well as `deye-data`.

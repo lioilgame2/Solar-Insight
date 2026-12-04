@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script>console.log("New Version 2.2.24");</script>
+<script>console.log("New Version 2.2.25");</script>
 <!-- SheetJS 0.20.3 + Chart.js 4.4.0 — integrity (SRI) กันไฟล์บน CDN ถูกแก้ · v2.2.20 เลิก fallback ไป xlsx 0.18.5 (มีช่องโหว่) -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous"></script>
@@ -1895,7 +1895,7 @@ body{
 <!-- Helper script template (ดาวน์โหลดจากหน้าตั้งค่า Deye) -->
 <script type="text/plain" id="deyeSyncPs1">
 <#
-  deye-sync.ps1  -  Solar Insight helper (v2.2.24)
+  deye-sync.ps1  -  Solar Insight helper (v2.2.25)
   Pulls daily inverter data from DeyeCloud OpenAPI and saves one JSON file per day
   into the "deye-data" folder next to this script. Then click the cloud button in the app.
   Needs: deye-sync.config.json in the same folder (download it from the app: Deye Cloud settings).
@@ -2569,7 +2569,7 @@ Write-RunStatus $true ('Done: ' + $saved + ' day(s) saved')
 
 <script>
 // เลขเวอร์ชันของแอป — แสดงที่มุมขวาบน · tools/check.js ตรวจให้ตรงกับบรรทัด console.log ด้านบนและหัวไฟล์ deye-sync.ps1
-const APP_VERSION='2.2.24'
+const APP_VERSION='2.2.25'
 
 // ── Sensor colors (hex — CSS vars don't work in Canvas) ──────────────────────
 const CLR={solar:'#4ade80',load:'#fb923c',batt:'#818cf8',grid:'#38bdf8',soc:'#c084fc',
@@ -2592,6 +2592,13 @@ const CFG={
 }
 function getP(){const g=id=>document.getElementById(id);return{on:numOr(g('cfgOn')?.value,5.7982),off:numOr(g('cfgOff')?.value,2.6369),flat:numOr(g('cfgFlat')?.value,4.4217),t1:numOr(g('cfgT1')?.value,3.2484),t2:numOr(g('cfgT2')?.value,4.2218),ft:effectiveFt(numOr(g('cfgFt')?.value,0.0972)),srv:numOr(g('cfgSrv')?.value,24.62),sell:numOr(g('cfgSell')?.value,2.20)}}
 function touActive(date){return !date||date>=CFG.touStart}
+// ── ค่าคงที่ของสูตรค่าไฟ: เขียนที่นี่ที่เดียว (v2.2.25) — tools/check.js จะ fail ถ้ามีเลข 1.07 หรือ 30.4 ซ้ำในโค้ด ──
+const VAT=1.07              // ภาษีมูลค่าเพิ่ม 7% (คูณกับยอดก่อนภาษี)
+const DAYS_PER_MONTH=30.4   // จำนวนวันเฉลี่ยต่อเดือน (365 ÷ 12): เฉลี่ยค่าบริการรายเดือนเป็นรายวัน และเทียบยอดรายวันเป็นรายเดือน
+const ON_PEAK_START='09:00',ON_PEAK_END='22:00'   // ช่วง On-Peak ของมิเตอร์ TOU ในวันทำงาน
+const ON_PEAK_H0=+ON_PEAK_START.slice(0,2),ON_PEAK_H1=+ON_PEAK_END.slice(0,2),ON_PEAK_HOURS=ON_PEAK_H1-ON_PEAK_H0   // 9, 22 และ 13 ชั่วโมง
+// วันที่เป็น Off-Peak ทั้งวัน = เสาร์–อาทิตย์ + วันหยุดตามประกาศ กฟน.
+function isOffPeakDay(dateStr){const w=toDate(dateStr).getDay();return w===0||w===6||isOffPeakHoliday(dateStr)}
 
 // ── Thresholds ───────────────────────────────────────────────────────────────
 const THR={bmsTemp:{w:40,a:45},battTemp:{w:40,a:45},dcTemp:{w:45,a:60},acTemp:{w:45,a:60},rated:5000}
@@ -2671,7 +2678,7 @@ function getSocRechargeThreshold(){
   return Math.max(getSocEmptyThreshold()+1,Math.min(100,+CFG.sys.battRechargePct||25))
 }
 function getMonthlyBillTarget(){return Math.max(1,+systemInfo.billTarget||600)}
-function getDailyBillTarget(){return getMonthlyBillTarget()/30.4}
+function getDailyBillTarget(){return getMonthlyBillTarget()/DAYS_PER_MONTH}
 function batteryEmptyTime(s){
   if(!s)return ''
   if(Object.prototype.hasOwnProperty.call(s,'socEmptyT'))return s.socEmptyT||''
@@ -2695,7 +2702,7 @@ function carryNextDayBatteryEmpty(days){
     const nd=toDate(d.date);nd.setDate(nd.getDate()+1)
     const next=byDate.get(dateKey(nd))
     const nextPre=next&&next.s&&next.s.socPreDayEmptyT
-    if(nextPre&&nextPre<'09:00'){   // เฉพาะช่วงเช้ามืดของวันถัดไปเท่านั้น
+    if(nextPre&&nextPre<ON_PEAK_START){   // เฉพาะช่วงเช้ามืดของวันถัดไปเท่านั้น
       d.s.socEmptyT=nextPre
       d.s.socEmptyFromNextDay=true
     }
@@ -2705,9 +2712,6 @@ function carryNextDayBatteryEmpty(days){
 function bandVal(o,k){
   const b=o&&o.bands?o.bands:{}
   return b[k]||b[k.replace('–','-')]||0
-}
-function tempBandVal(s,k){
-  return bandVal(s&&s.tempT?s.tempT:s&&s.dcT,k)
 }
 // แปลง minutes → "x ชม. y น."
 function fmtMin(m){if(m<1)return'<1น.';const h=Math.floor(m/60),mn=m%60;if(h===0)return mn+'น.';if(mn===0)return h+'ชม.';return`${h}ชม. ${mn}น.`}
@@ -2945,7 +2949,7 @@ function computeCycleCalibrations(validBills, P) {
       const daysInCycle = Math.round((cEnd - cStart) / (1000 * 60 * 60 * 24)) + 1;
       
       const isTou = touActive(x.date);
-      const isOffDay = d.getDay()===0 || d.getDay()===6 || isOffPeakHoliday(x.date);
+      const isOffDay = isOffPeakDay(x.date);
       
       let baseNoFt = 0, ftKwh = 0;
       if (isTou && !isOffDay) {
@@ -2959,7 +2963,7 @@ function computeCycleCalibrations(validBills, P) {
       }
       cycleSums[cycleKey].invBaseNoFt += baseNoFt;
       cycleSums[cycleKey].invFtKwh += ftKwh;
-      if (isTou && !isOffDay) { cycleSums[cycleKey].hOnH += 13; cycleSums[cycleKey].hOffH += 11; }
+      if (isTou && !isOffDay) { cycleSums[cycleKey].hOnH += ON_PEAK_HOURS; cycleSums[cycleKey].hOffH += 24 - ON_PEAK_HOURS; }
       else if (isTou) cycleSums[cycleKey].hOffH += 24;
       else cycleSums[cycleKey].hNormH += 24;
       cycleSums[cycleKey].daysInCycle = daysInCycle;
@@ -3003,7 +3007,7 @@ function computeCycleCalibrations(validBills, P) {
            const realCost = Number.isFinite(parsedCost) ? parsedCost : null;
            const billFt = b.ft !== undefined && !isNaN(parseFloat(b.ft)) ? parseFloat(b.ft) : P.ft;
            const hiddenW = Math.max(0, cycW[cycleKey] ? cycW[cycleKey].w : (activeW || 0));
-           const invCostTotal = (sum.invBaseNoFt + (sum.invFtKwh * billFt) + hiddenEnergyCost(sum, hiddenW, billFt) + normDaysCost(sum, hiddenW, billFt) + (P.srv / (sum.daysInCycle || 30.4) * sum.days)) * 1.07;
+           const invCostTotal = (sum.invBaseNoFt + (sum.invFtKwh * billFt) + hiddenEnergyCost(sum, hiddenW, billFt) + normDaysCost(sum, hiddenW, billFt) + (P.srv / (sum.daysInCycle || DAYS_PER_MONTH) * sum.days)) * VAT;
            let ratio = 1;
            let isZeroCost = false;
            let avgDailyCost = 0;
@@ -3112,17 +3116,17 @@ function applyCalibration(s, dateStr) {
   const cEnd = new Date(cy, cm - 1, bd - 1);
   const daysInCycle = Math.round((cEnd - cStart) / (1000 * 60 * 60 * 24)) + 1;
   const srvPerDay = P.srv / daysInCycle;
-  const vat = 1.07;
+  const vat = VAT;
   
   const isTou = touActive(dateStr);
-  const isOffDay = d.getDay()===0 || d.getDay()===6 || isOffPeakHoliday(dateStr);
+  const isOffDay = isOffPeakDay(dateStr);
   
   const baseCostCalc = (k_n, k_o, k_f, ft=ftDay, W=0) => {
       let eOn = 0, eOff = 0;
       const h = Math.max(0, W || 0) / 1000;
       if (isTou && !isOffDay) {
-          eOn = (orig.onPeakImp * k_o + h * 13) * (P.on + ft);
-          eOff = (orig.offPeakImp * k_f + h * 11) * (P.off + ft);
+          eOn = (orig.onPeakImp * k_o + h * ON_PEAK_HOURS) * (P.on + ft);
+          eOff = (orig.offPeakImp * k_f + h * (24 - ON_PEAK_HOURS)) * (P.off + ft);
       } else if (isTou && isOffDay) {
           eOff = (orig.offPeakImp * k_f + h * 24) * (P.off + ft);
       } else {
@@ -3316,16 +3320,15 @@ function calcSum(rows, date){
   const tStr=r=>(r[C.time]||'').substring(11,16)
   const rowAt=t=>rows.reduce((b,r)=>{const rt=tStr(r);return rt<=t?r:b},rows[0])
 
-  const r9=rowAt('09:00'),r22=rowAt('22:00')
+  const r9=rowAt(ON_PEAK_START),r22=rowAt(ON_PEAK_END)
   const v9i=nv(r9,C.purchase),v22i=nv(r22,C.purchase),vEi=nv(last,C.purchase)
   const v9e=nv(r9,C.feedIn), v22e=nv(r22,C.feedIn), vEe=nv(last,C.feedIn)
   const P0=getP(),P={...P0,ft:ftForDate(date,P0)}
   const isTou=touActive(date)
-  const vat=1.07;
+  const vat=VAT;
   let onPeakImp,offPeakImp,costOn,costOff
-  const srvPerDay = P.srv / 30.4;
-  const dObj = toDate(date);
-  const isOffDay = dObj.getDay()===0 || dObj.getDay()===6 || isOffPeakHoliday(date);
+  const srvPerDay = P.srv / DAYS_PER_MONTH;
+  const isOffDay = isOffPeakDay(date);
   if(isTou && !isOffDay){
     onPeakImp=Math.max(0,v22i-v9i)
     offPeakImp=Math.max(0,vEi-onPeakImp)
@@ -3353,7 +3356,7 @@ function calcSum(rows, date){
     for(let i=1;i<rows.length;i++){
       const r0=rows[i-1],t0=tStr(r0),sv=nv(r0,C.soc)
       if(t0>='06:00'&&t0<='18:00'&&sv>=getSocRechargeThreshold()&&(nv(r0,C.solar)>200||nv(r0,C.batt)<-100))rech=true
-      const t=tStr(rows[i]);if(t<='09:00'||t>'22:00')continue
+      const t=tStr(rows[i]);if(t<=ON_PEAK_START||t>ON_PEAK_END)continue
       const d=Math.max(0,nv(rows[i],C.purchase)-nv(r0,C.purchase))
       if(sv>0&&sv<=thrE){
         if(rech){onPkEveKwh+=d;if(!onPkEveT)onPkEveT=t0}
@@ -3364,7 +3367,7 @@ function calcSum(rows, date){
   }
 
   const load=nv(last,C.loadK),solar=nv(last,C.solarK),imp=vEi,exp=vEe
-  const peak=rows.filter(r=>{const t=tStr(r);return t>='09:00'&&t<='22:00'})   // รวมแถว 22:00 ให้ตรงกับ onPeakImp
+  const peak=rows.filter(r=>{const t=tStr(r);return t>=ON_PEAK_START&&t<=ON_PEAK_END})   // รวมแถว 22:00 ให้ตรงกับ onPeakImp
   const pImp=peak.length?Math.max(0,nv(peak[peak.length-1],C.purchase)-nv(peak[0],C.purchase)):0
   const pLoad=peak.length?Math.max(0,nv(peak[peak.length-1],C.loadK)-nv(peak[0],C.loadK)):0
 
@@ -3391,7 +3394,7 @@ function calcSum(rows, date){
   // = แบตหมดทั้งช่วง on-peak (เดิมรายงานว่า "แบตไม่หมด" และได้สีเขียว)
   let socNoRecharge=false
   if(!socWasRecharged){
-    const er=rows.find(r=>{const t=tStr(r),sv=nv(r,C.soc);return t>='09:00'&&t<'22:00'&&sv>0&&sv<=getSocEmptyThreshold()})
+    const er=rows.find(r=>{const t=tStr(r),sv=nv(r,C.soc);return t>=ON_PEAK_START&&t<ON_PEAK_END&&sv>0&&sv<=getSocEmptyThreshold()})
     if(er){socEmptyT=tStr(er);socNoRecharge=true}
   }
   // SOC ที่เพิ่มขึ้นรวมทั้งวัน — ใช้ประมาณความจุแบตจริง (kWh ที่ชาร์จ ÷ SOC ที่เพิ่ม)
@@ -4362,7 +4365,7 @@ function getDayProblems(s, rows, date, cols) {
     // เดิมเทียบแถวแรก (00:00) กับแถวสุดท้าย (23:55) ของวันเดียวกัน → ไม่ใช่การใช้แบตกลางคืน
     const tOf=r=>(r[C.time]||'').substring(11,16)
     const drop=w=>{const a=w.filter(r=>nv(r,C.soc)>0);return a.length>5?Math.max(0,nv(a[0],C.soc)-nv(a[a.length-1],C.soc)):0}
-    const early=rows.filter(r=>tOf(r)<'06:00'),late=rows.filter(r=>tOf(r)>='22:00')
+    const early=rows.filter(r=>tOf(r)<'06:00'),late=rows.filter(r=>tOf(r)>=ON_PEAK_END)
     if(early.length+late.length>20&&drop(early)+drop(late)>35) probs.push("ใช้แบตกลางคืนสูง");
   }
   const acv=s.acV||s.gridV;
@@ -4457,7 +4460,7 @@ function threshPlugin(lines){
   }}
 }
 
-const TOU_Z=[{s:'00:00',e:'09:00',c:'rgba(56,189,248,.05)'},{s:'09:00',e:'22:00',c:'rgba(251,191,36,.07)'},{s:'22:00',e:'23:55',c:'rgba(56,189,248,.05)'}]
+const TOU_Z=[{s:'00:00',e:ON_PEAK_START,c:'rgba(56,189,248,.05)'},{s:ON_PEAK_START,e:ON_PEAK_END,c:'rgba(251,191,36,.07)'},{s:ON_PEAK_END,e:'23:55',c:'rgba(56,189,248,.05)'}]
 const BASE={
   responsive:true,maintainAspectRatio:false,
   interaction:{mode:'index',intersect:false},
@@ -4719,21 +4722,20 @@ async function renderWeek(date){
   const ss=wkDays.map(d=>d.s)
   mergeSplitDays(ss,i=>wkDays[i].date)   // วันที่ระบบดับกลางวันแล้วกลับมา (CFG.splitDays) → รวมเป็นวันเดียว
   const lbl=wkDays.map(x=>{const dd=toDate(x.date);return `${dd.getDate()} ${TH_M[dd.getMonth()]}`})
-  const tot=k=>ss.reduce((s,x)=>s+(x._mergedDup?0:(x[k]||0)),0)
-  const tS=tot('solar'),tL=tot('load'),tOnI=tot('onPeakImp'),tOffI=tot('offPeakImp')
-  const tOn=tot('costOn'),tOff=tot('costOff'),tCost=+tot('costTotal').toFixed(2),tI=tot('imp'),tE=tot('exp')   // ใช้ costTotal เหมือนแท็บอื่น
-  const dynClip = ss.reduce((a,x)=>a+(x._mergedDup?0:(x.clipKwh||0)),0);
-  const dynSellKwh = tE + dynClip;
+  const wt=aggregateDays(wkDays)   // wkDays[i].s คือ ss[i] (สำเนาที่ merge วันแล้ว)
+  const tS=wt.solar,tL=wt.load,tOnI=wt.onPeakImp,tOffI=wt.offPeakImp
+  const tOn=wt.costOn,tOff=wt.costOff,tCost=+wt.costTotal.toFixed(2),tI=wt.imp,tE=wt.exp   // ใช้ costTotal เหมือนแท็บอื่น
+  const dynSellKwh = tE + wt.clipKwh;
   const dynSellCost = dynSellKwh * getP().sell;
-  const tPV1=tot('pv1'),tPV2=tot('pv2')
-  const avgSelf=selfOf(tL,tI)   // ถ่วงน้ำหนักด้วยพลังงาน
-  
+  const tPV1=wt.pv1,tPV2=wt.pv2
+  const avgSelf=wt.self
+
   const prevStart=new Date(mon);prevStart.setDate(mon.getDate()-7)
   const prevEnd=new Date(sun);prevEnd.setDate(sun.getDate()-7)
-  const prev=all.filter(x=>{const dd=toDate(x.date);return dd>=prevStart&&dd<=prevEnd}).map(x=>{ const s=getSum(x); if(s) applyCalibration(s, x.date); return s; })
-  const prevCost=prev.reduce((s,x)=>s+(x.costTotal||0),0)
+  const prev=aggregateDays(allDayObjs.filter(x=>{const dd=toDate(x.date);return dd>=prevStart&&dd<=prevEnd}))
+  const prevCost=prev.costTotal
   // เทียบค่าเฉลี่ยต่อวัน — สัปดาห์ที่ยังไม่ครบจะไม่ดูถูกกว่าความเป็นจริง
-  const wow=prev.length&&prevCost>0?((tCost/wk.length)-(prevCost/prev.length))/(prevCost/prev.length)*100:null
+  const wow=prev.days&&prevCost>0?((tCost/wk.length)-(prevCost/prev.days))/(prevCost/prev.days)*100:null
   const hasOv = ss.some(x=>x.isBilledOverride||x.isProjectedOverride)?'<span style="color:#ef4444" title="ปรับตามบิลจริงหรือประเมินด้วย K-Factor">*</span>':'';
 
   document.getElementById('wCards').innerHTML=`
@@ -4871,20 +4873,8 @@ async function renderMonth(){
     mDatesEl.innerHTML = months.map(m => `<div class="date-chip ${m===curMonthKey?'active':''}" onclick="curMonthKey='${m}';renderMonth()">${billPeriodLabel(m)} (${byMonth[m].length}d)</div>`).join('');
   }
   const mi=months.indexOf(curMonthKey)
-  const agg=months.map(m=>{
-    const ss=byMonth[m]
-    const totAll=k=>ss.reduce((s,x)=>s+(x._mergedDup?0:(x[k]||0)),0)
-    return {
-      days: ss.length,
-      solar: totAll('solar'), load: totAll('load'),
-      onPeakImp: totAll('onPeakImp'), offPeakImp: totAll('offPeakImp'),
-      costOn: totAll('costOn'), costOff: totAll('costOff'),
-      imp: totAll('imp'), exp: totAll('exp'),
-      pv1: totAll('pv1'), pv2: totAll('pv2'),
-      self: selfOf(totAll('load'),totAll('imp')),
-      costTotal: totAll('costTotal'), sellKwh: totAll('sellKwh'), sellCost: totAll('sellCost')
-    }
-  })
+  const asDays=ss=>ss.map(s=>({date:s.date,s}))   // byMonth เก็บ summary แบบแบน (มี date อยู่ในตัว) → แปลงเป็น [{date,s}]
+  const agg=months.map(m=>aggregateDays(asDays(byMonth[m])))
   const selected=agg[mi]||agg[agg.length-1]
   const selectedDays=byMonth[curMonthKey]||[]
   const prev=mi>0?agg[mi-1]:null
@@ -4892,9 +4882,7 @@ async function renderMonth(){
   const totAll=k=>selected[k]||0
   const tS=totAll('solar'),tI=totAll('imp'),tOnI=totAll('onPeakImp'),tOffI=totAll('offPeakImp'),tE=totAll('exp')
   const tOn=+totAll('costOn').toFixed(2),tOff=+totAll('costOff').toFixed(2),tC=+totAll('costTotal').toFixed(2)   // ใช้ costTotal เหมือนแท็บอื่น
-  const fullSelectedDays = all.filter(d => billPeriodKey(d.date) === curMonthKey);
-  const dynClip = selectedDays.reduce((a,x)=>a+(x._mergedDup?0:(x.clipKwh||0)),0);
-  const dynSellKwh = tE + dynClip;
+  const dynSellKwh = tE + selected.clipKwh;
   const dynSellCost = dynSellKwh * getP().sell;
   const avgSelf=selected.self
     const isOverridden = selectedDays.some(s => s.isBilledOverride || s.isProjectedOverride);
@@ -4917,54 +4905,7 @@ async function renderMonth(){
     weekDict[wk].push(s);
   });
   const weekKeys = Object.keys(weekDict).sort();
-  const mss = weekKeys.map(wk => {
-    const arr = weekDict[wk];
-    const arrSum = arr.filter(x=>!x._mergedDup);  // ยอดรวมรายสัปดาห์ไม่นับวัน merge ซ้ำ
-    const tot = k => {
-        if(typeof k==='function') return arrSum.reduce((sum, x) => sum + k(x), 0);
-        return arrSum.reduce((sum, x) => sum + (x[k]||0), 0);
-    }
-    const validSocDays = arr.filter(x=>batteryEmptyTime(x) && !isPartialDay(x.date));
-    let avgTStr = null, avgV = null;
-    if(validSocDays.length > 0) {
-      const decs = validSocDays.map(x=>{
-        return batteryEmptySortVal(x);
-      });
-      let avgD = decs.reduce((a,b)=>a+b,0)/decs.length; avgV = avgD;
-      let ah=Math.floor(avgD), am=Math.round((avgD-ah)*60);
-      if(am>=60){ah++; am-=60;}
-      if(ah>=24){ah-=24;}
-      avgTStr = `${String(ah).padStart(2,'0')}:${String(am).padStart(2,'0')}`;
-    }
-    return {
-      date: wk,
-      solar: tot('solar'), load: tot('load'),
-      onPeakImp: tot('onPeakImp'), offPeakImp: tot('offPeakImp'),
-      costOn: tot('costOn'), costOff: tot('costOff'),
-      imp: tot('imp'), exp: tot('exp'),
-      pv1: tot('pv1'), pv2: tot('pv2'),
-      socMin: avgTStr ? getSocEmptyThreshold() : 100, socMinT: avgTStr, socEmptyT: avgTStr, socEmptyV: avgV,
-      self: selfOf(tot('load'),tot('imp')), sellKwh: tot('sellKwh'), sellCost: tot('sellCost'),
-      dcT: { bands: {
-        '45–50°C': tot(x => x.dcT&&x.dcT.bands?x.dcT.bands['45–50°C']:0),
-        '50–55°C': tot(x => x.dcT&&x.dcT.bands?x.dcT.bands['50–55°C']:0),
-        '55–60°C': tot(x => x.dcT&&x.dcT.bands?x.dcT.bands['55–60°C']:0),
-        '>60°C': tot(x => x.dcT&&x.dcT.bands?x.dcT.bands['>60°C']:0)
-      }},
-      acT: { bands: {
-        '45–50°C': tot(x => bandVal(x.acT,'45–50°C')),
-        '50–55°C': tot(x => bandVal(x.acT,'50–55°C')),
-        '55–60°C': tot(x => bandVal(x.acT,'55–60°C')),
-        '>60°C': tot(x => bandVal(x.acT,'>60°C'))
-      }},
-      tempT: { bands: {
-        '45–50°C': tot(x => tempBandVal(x,'45–50°C')),
-        '50–55°C': tot(x => tempBandVal(x,'50–55°C')),
-        '55–60°C': tot(x => tempBandVal(x,'55–60°C')),
-        '>60°C': tot(x => tempBandVal(x,'>60°C'))
-      }}
-    };
-  });
+  const mss = weekKeys.map(wk => ({date: wk, ...aggregateDays(asDays(weekDict[wk]))}));   // ยอดของแต่ละสัปดาห์ในรอบบิล
   const lbl = weekKeys.map(wk => {
     const arr=weekDict[wk]||[];
     const start=toDate(arr[0]?.date||wk);
@@ -4992,8 +4933,7 @@ async function renderMonth(){
     document.getElementById('mCostPieLeg').innerHTML=`<span style="color:#fbbf24">■</span> On-peak: ฿${fn(tOn,1)} (${rOnC}%)<br><span style="color:#9ca3af">■</span> Off-peak: ฿${fn(tOff,1)} (${100-rOnC}%)`
   }
 
-  const tpv1 = selectedDays.reduce((s,x)=>s+(x._mergedDup?0:(x.pv1||0)),0);
-  const tpv2 = selectedDays.reduce((s,x)=>s+(x._mergedDup?0:(x.pv2||0)),0);
+  const tpv1 = selected.pv1, tpv2 = selected.pv2;
 
   const mStrBox=document.getElementById('mStringBox')
   if(mStrBox) mStrBox.style.display=(tpv1>0||tpv2>0)?'flex':'none'
@@ -5105,82 +5045,32 @@ async function renderYear(){
   }).filter(d=>d.s)
   carryNextDayBatteryEmpty(days)
   const byM=Array.from({length:12},()=>[])
-  days.forEach(d=>{ d.s._date = d.date; byM[toDate(d.date).getMonth()].push(d.s); })
-  const agg=byM.map(ss=>{
-    const tot=k=>{
-      if(typeof k==='function') return ss.reduce((sum, x) => sum + k(x), 0);
-      return ss.reduce((s,x)=>s+(x[k]||0),0);
-    }
-    const validSocDays = ss.filter(x=>batteryEmptyTime(x) && !isPartialDay(x._date));
-    const emptyDates = validSocDays.map(x=>x._date);
-    let avgTStr = null, avgV = null;
-    if(validSocDays.length > 0) {
-      const decs = validSocDays.map(x=>{
-        return batteryEmptySortVal(x);
-      });
-      let avgD = decs.reduce((a,b)=>a+b,0)/decs.length; avgV = avgD;
-      let ah=Math.floor(avgD), am=Math.round((avgD-ah)*60);
-      if(am>=60){ah++; am-=60;}
-      if(ah>=24){ah-=24;}
-      avgTStr = `${String(ah).padStart(2,'0')}:${String(am).padStart(2,'0')}`;
-    }
-    return {
-      solar:tot('solar'),load:tot('load'),costTotal:tot('costTotal'),sellKwh:tot('sellKwh'),sellCost:tot('sellCost'),exp:tot('exp'),
-      imp:tot('imp'),onPeakImp:tot('onPeakImp'),offPeakImp:tot('offPeakImp'),   // v2.2.20: เดิมไม่มี → การ์ดแท็บปีแสดงซื้อไฟ 0 kWh
-      self:selfOf(tot('load'),tot('imp')),days:ss.length,
-      pv1:tot('pv1'), pv2:tot('pv2'),
-      socMin: avgTStr ? getSocEmptyThreshold() : 100, socMinT: avgTStr, socEmptyT: avgTStr, socEmptyV: avgV, emptyDates,
-      dcT: { bands: {
-        '45–50°C': tot(x => x.dcT&&x.dcT.bands?x.dcT.bands['45–50°C']||x.dcT.bands['45-50°C']:0),
-        '50–55°C': tot(x => x.dcT&&x.dcT.bands?x.dcT.bands['50–55°C']||x.dcT.bands['50-55°C']:0),
-        '55–60°C': tot(x => x.dcT&&x.dcT.bands?x.dcT.bands['55–60°C']||x.dcT.bands['55-60°C']:0),
-        '>60°C': tot(x => x.dcT&&x.dcT.bands?x.dcT.bands['>60°C']:0)
-      }},
-      acT: { bands: {
-        '45–50°C': tot(x => bandVal(x.acT,'45–50°C')),
-        '50–55°C': tot(x => bandVal(x.acT,'50–55°C')),
-        '55–60°C': tot(x => bandVal(x.acT,'55–60°C')),
-        '>60°C': tot(x => bandVal(x.acT,'>60°C'))
-      }},
-      tempT: { bands: {
-        '45–50°C': tot(x => tempBandVal(x,'45–50°C')),
-        '50–55°C': tot(x => tempBandVal(x,'50–55°C')),
-        '55–60°C': tot(x => tempBandVal(x,'55–60°C')),
-        '>60°C': tot(x => tempBandVal(x,'>60°C'))
-      }}
-    }
-  })
-  const tot=k=>agg.reduce((s,x)=>s+(x[k]||0),0)
-  const avgSelf=selfOf(days.reduce((s,x)=>s+(x.s.load||0),0),days.reduce((s,x)=>s+(x.s.imp||0),0))
-  const prevDays=all.filter(x=>toDate(x.date).getFullYear()===curYear-1).map(x=>getSum(x)).filter(Boolean)
-  const prevCost=prevDays.reduce((s,x)=>s+(x.costTotal||0),0)
-  const yCost=tot('costTotal')
-  const yoy=prevCost>0&&prevDays.length&&days.length?((yCost/days.length)-(prevCost/prevDays.length))/(prevCost/prevDays.length)*100:null   // เฉลี่ย/วัน
+  days.forEach(d=>byM[toDate(d.date).getMonth()].push(d))
+  const agg=byM.map(m=>aggregateDays(m))   // ยอดของแต่ละเดือนปฏิทิน (กราฟ)
+  const yr=aggregateDays(days)             // ยอดทั้งปี (การ์ด)
+  const avgSelf=yr.self
+  const prev=aggregateDays(all.filter(x=>toDate(x.date).getFullYear()===curYear-1).map(x=>({date:x.date,s:getSum(x)})))
+  const prevCost=prev.costTotal
+  const yCost=yr.costTotal
+  const yoy=prevCost>0&&prev.days&&days.length?((yCost/days.length)-(prevCost/prev.days))/(prevCost/prev.days)*100:null   // เฉลี่ย/วัน
 
   const P = getP();
-  let cOn=0, cOff=0;
-  days.forEach(d=>{
-     cOn += d.s.costOn||0;
-     cOff += d.s.costOff||0;
-  });
-
-  const fullDaysYear = all.filter(x => toDate(x.date).getFullYear() === curYear);
-  const dynClip = days.reduce((a,d)=>a+(d.s.clipKwh||0),0);
-  const dynSellKwh = tot('exp') + dynClip;
+  const cOn=yr.costOn, cOff=yr.costOff;
+  const dynSellKwh = yr.exp + yr.clipKwh;
   const dynSellCost = dynSellKwh * P.sell;
 
-  const eqM = days.length > 0 ? (days.length / 30.4) : 1;
+  const eqM = days.length > 0 ? (days.length / DAYS_PER_MONTH) : 1;
 
   const hasOv = days.some(x=>x.s&&(x.s.isBilledOverride||x.s.isProjectedOverride))?'<span style="color:#ef4444" title="ปรับตามบิลจริงหรือประเมินด้วย K-Factor">*</span>':'';
   document.getElementById('yCards').innerHTML=`
-    <div class="card cs"><div class="card-lbl">☀️ ผลิตทั้งปี</div><div><span class="card-val">${fn(tot('solar'))}</span><span class="card-unit">kWh</span></div><div class="card-sub">${days.length} วัน</div></div>
-    <div class="card cl"><div class="card-lbl">🏠 ใช้ทั้งปี</div><div><span class="card-val">${fn(tot('load'))}</span><span class="card-unit">kWh</span></div><div class="card-sub" title="เฉลี่ยการใช้ไฟต่อเดือน">เฉลี่ย ${fn(tot('load')/eqM,1)} kWh/เดือน</div></div>
+    <div class="card cs"><div class="card-lbl">☀️ ผลิตทั้งปี</div><div><span class="card-val">${fn(yr.solar)}</span><span class="card-unit">kWh</span></div><div class="card-sub">${days.length} วัน</div></div>
+    <div class="card cl"><div class="card-lbl">🏠 ใช้ทั้งปี</div><div><span class="card-val">${fn(yr.load)}</span><span class="card-unit">kWh</span></div><div class="card-sub" title="เฉลี่ยการใช้ไฟต่อเดือน">เฉลี่ย ${fn(yr.load/eqM,1)} kWh/เดือน</div></div>
     <div class="card cv"><div class="card-lbl">🌿 พึ่งตัวเองปี</div><div><span class="card-val">${fn(avgSelf,0)}</span><span class="card-unit">%</span></div><div class="card-sub">ค่าเฉลี่ยของปี</div></div>
     <div style="grid-column: span 1; min-width:0; padding:0; border:0; background:transparent"></div>
     <div class="card" style="border-color:#10b981"><div class="card-lbl" style="color:#10b981" title="คิดจากไฟ Export ปกติ + ประเมินไฟ Clipping ที่จะขายได้ (ถ้าปลดกันย้อน)">💡 ขายไฟ(if)</div><div><span class="card-val" style="color:#10b981">${fn(dynSellKwh)}</span><span class="card-unit" style="color:#10b981">kWh</span></div><div class="card-price" style="color:#10b981">฿${fn(dynSellCost,2)}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนเดือนจริง">เฉลี่ย ฿${fn(dynSellCost/eqM,1)}/เดือน</div></div>
-    <div class="card cg"><div class="card-lbl">⚡ On-peak ซื้อ</div><div><span class="card-val">${fn(tot('onPeakImp'))}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(cOn,2)}${hasOv}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนเดือนจริง">เฉลี่ย ฿${fn(cOn/eqM,1)}/เดือน</div></div>
-    <div class="card co"><div class="card-lbl">🌙 Off-peak ซื้อ</div><div><span class="card-val">${fn(tot('offPeakImp'))}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(cOff,2)}${hasOv}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนเดือนจริง">เฉลี่ย ฿${fn(cOff/eqM,1)}/เดือน</div></div>
-    <div class="card cy"><div class="card-lbl">🛒 รวมซื้อ</div><div><span class="card-val">${fn(tot('imp'))}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(yCost,2)}${hasOv}</div><div class="card-sub" title="YoY = Year over Year (เทียบปีนี้กับปีที่แล้ว)">เฉลี่ย ฿${fn(yCost/eqM,1)}/เดือน<br>YoY ${yoy==null?'—':(yoy>=0?'+':'')+fn(yoy,1)+'%'}</div></div>`
+    <div class="card cg"><div class="card-lbl">⚡ On-peak ซื้อ</div><div><span class="card-val">${fn(yr.onPeakImp)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(cOn,2)}${hasOv}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนเดือนจริง">เฉลี่ย ฿${fn(cOn/eqM,1)}/เดือน</div></div>
+    <div class="card co"><div class="card-lbl">🌙 Off-peak ซื้อ</div><div><span class="card-val">${fn(yr.offPeakImp)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(cOff,2)}${hasOv}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนเดือนจริง">เฉลี่ย ฿${fn(cOff/eqM,1)}/เดือน</div></div>
+    <div class="card cy"><div class="card-lbl">🛒 รวมซื้อ</div><div><span class="card-val">${fn(yr.imp)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(yCost,2)}${hasOv}</div><div class="card-sub" title="YoY = Year over Year (เทียบปีนี้กับปีที่แล้ว)">เฉลี่ย ฿${fn(yCost/eqM,1)}/เดือน<br>YoY ${yoy==null?'—':(yoy>=0?'+':'')+fn(yoy,1)+'%'}</div></div>`
   const lbl=TH_M
   const yEnergyDs=[{label:'Solar',data:agg.map(a=>a.solar),bg:'rgba(74,222,128,.75)'},{label:'ใช้ไป',data:agg.map(a=>a.load),bg:'rgba(251,146,60,.75)'}]
   const yCostDs=[{label:'ค่าไฟ ฿ (เดือนปฏิทิน)',data:agg.map(a=>a.costTotal),bg:'rgba(251,191,36,.8)'}]
@@ -5208,12 +5098,7 @@ async function renderYear(){
   if(yLeg) yLeg.innerHTML=[0,20,40,60,80,100].map(v=>`<div class="hmap-legend-cell" style="background:${selfColor(v)}"></div>`).join('')
 
   // Pie charts
-  let onImp=0, offImp=0, pExp=0;
-  days.forEach(d=>{
-    onImp += (d.s.onPeakImp||0);
-    offImp += (d.s.offPeakImp||0);   // เดิม ||imp → วันที่ซื้อเฉพาะ on-peak ถูกนับซ้ำเป็น off-peak
-    pExp += (d.s.exp||0);
-  });
+  const onImp=yr.onPeakImp, offImp=yr.offPeakImp;
   const impT = onImp+offImp;
   const onPct = impT? Math.round(onImp/impT*100) : 0;
   const offPct = impT? Math.round(offImp/impT*100) : 0;
@@ -5228,8 +5113,7 @@ async function renderYear(){
   const yCLeg=document.getElementById('yCostPieLeg');
   if(yCLeg) yCLeg.innerHTML=`<span style="color:#f59e0b">■</span> On-peak: ฿${fn(cOn,2)} (${conPct}%)<br><span style="color:#9ca3af">■</span> Off-peak: ฿${fn(cOff,2)} (${coffPct}%)`
 
-  const tpv1 = agg.reduce((s,x)=>s+x.pv1,0);
-  const tpv2 = agg.reduce((s,x)=>s+x.pv2,0);
+  const tpv1 = yr.pv1, tpv2 = yr.pv2;
   const yStrBox=document.getElementById('yStringBox')
   if(yStrBox) yStrBox.style.display=(tpv1>0||tpv2>0)?'flex':'none'
   if(tpv1>0||tpv2>0){
@@ -5332,68 +5216,19 @@ async function renderAllTime(){
   const years=Object.keys(byY).sort((a,b)=>a-b)
   const lbl=years.map(y=>Number(y)+543)
 
-  const agg=years.map(y=>{
-    const ss=byY[y]
-    const tot=k=>{
-      if(typeof k==='function') return ss.reduce((sum, x) => sum + k(x.s), 0);
-      return ss.reduce((s,x)=>s+(x.s[k]||0),0);
-    }
-    const validSocDays = ss.filter(x=>batteryEmptyTime(x.s) && !isPartialDay(x.date));   // ตัดวันไม่เต็มวันเหมือนแท็บอื่น
-    const emptyDates = validSocDays.map(x=>x.date);
-    let avgTStr = null, avgV = null;
-    if(validSocDays.length > 0) {
-      const decs = validSocDays.map(x=>{
-        return batteryEmptySortVal(x.s);
-      });
-      let avgD = decs.reduce((a,b)=>a+b,0)/decs.length; avgV = avgD;
-      let ah=Math.floor(avgD), am=Math.round((avgD-ah)*60);
-      if(am>=60){ah++; am-=60;}
-      if(ah>=24){ah-=24;}
-      avgTStr = `${String(ah).padStart(2,'0')}:${String(am).padStart(2,'0')}`;
-    }
-    return {
-      year: y,
-      solar:tot('solar'),load:tot('load'),costTotal:tot('costTotal'),sellKwh:tot('sellKwh'),sellCost:tot('sellCost'),
-      imp:tot('imp'), exp:tot('exp'),
-      onPeakImp:tot('onPeakImp'),offPeakImp:tot('offPeakImp'),
-      costOn:tot('costOn'),costOff:tot('costOff'),
-      self:selfOf(tot('load'),tot('imp')),days:ss.length,
-      socMin: avgTStr ? getSocEmptyThreshold() : 100, socMinT: avgTStr, socEmptyT: avgTStr, socEmptyV: avgV, emptyDates,
-      dcT: { bands: {
-        '45–50°C': tot(x => x.dcT&&x.dcT.bands?x.dcT.bands['45–50°C']||x.dcT.bands['45-50°C']:0),
-        '50–55°C': tot(x => x.dcT&&x.dcT.bands?x.dcT.bands['50–55°C']||x.dcT.bands['50-55°C']:0),
-        '55–60°C': tot(x => x.dcT&&x.dcT.bands?x.dcT.bands['55–60°C']||x.dcT.bands['55-60°C']:0),
-        '>60°C': tot(x => x.dcT&&x.dcT.bands?x.dcT.bands['>60°C']:0)
-      }},
-      acT: { bands: {
-        '45–50°C': tot(x => bandVal(x.acT,'45–50°C')),
-        '50–55°C': tot(x => bandVal(x.acT,'50–55°C')),
-        '55–60°C': tot(x => bandVal(x.acT,'55–60°C')),
-        '>60°C': tot(x => bandVal(x.acT,'>60°C'))
-      }},
-      tempT: { bands: {
-        '45–50°C': tot(x => tempBandVal(x,'45–50°C')),
-        '50–55°C': tot(x => tempBandVal(x,'50–55°C')),
-        '55–60°C': tot(x => tempBandVal(x,'55–60°C')),
-        '>60°C': tot(x => tempBandVal(x,'>60°C'))
-      }}
-    }
-  })
-
-  const tot=k=>agg.reduce((s,x)=>s+(x[k]||0),0)
-  const avgSelf=selfOf(days.reduce((s,x)=>s+(x.s.load||0),0),days.reduce((s,x)=>s+(x.s.imp||0),0))
-  const tCost=tot('costTotal')
+  const agg=years.map(y=>({year:y,...aggregateDays(byY[y])}))   // ยอดของแต่ละปี (กราฟ)
+  const at=aggregateDays(days)                                  // ยอดทั้งหมด (การ์ด)
+  const avgSelf=at.self
+  const tCost=at.costTotal
 
   const P = getP();
-  let cOn=tot('costOn'), cOff=tot('costOff');
-
-  const dynClip = days.reduce((a,d)=>a+(d.s.clipKwh||0),0);
-  const dynSellKwh = tot('exp') + dynClip;
+  const cOn=at.costOn, cOff=at.costOff;
+  const dynSellKwh = at.exp + at.clipKwh;
   const dynSellCost = dynSellKwh * P.sell;
 
   document.getElementById('tCards').innerHTML=`
-    <div class="card cs"><div class="card-lbl">☀️ ผลิตรวมทั้งหมด</div><div><span class="card-val">${fn(tot('solar'))}</span><span class="card-unit">kWh</span></div><div class="card-sub">${days.length} วัน</div></div>
-    <div class="card cl"><div class="card-lbl">🏠 ใช้รวมทั้งหมด</div><div><span class="card-val">${fn(tot('load'))}</span><span class="card-unit">kWh</span></div></div>
+    <div class="card cs"><div class="card-lbl">☀️ ผลิตรวมทั้งหมด</div><div><span class="card-val">${fn(at.solar)}</span><span class="card-unit">kWh</span></div><div class="card-sub">${days.length} วัน</div></div>
+    <div class="card cl"><div class="card-lbl">🏠 ใช้รวมทั้งหมด</div><div><span class="card-val">${fn(at.load)}</span><span class="card-unit">kWh</span></div></div>
     <div class="card cv"><div class="card-lbl">🌿 พึ่งตัวเองทั้งหมด</div><div><span class="card-val">${fn(avgSelf,0)}</span><span class="card-unit">%</span></div><div class="card-sub">เฉลี่ยรวม</div></div>
     <div style="grid-column: span 1; min-width:0; padding:0; border:0; background:transparent"></div>
     <div class="card" style="border-color:#10b981"><div class="card-lbl" style="color:#10b981" title="คิดจากไฟ Export ปกติ + ประเมินไฟ Clipping ที่จะขายได้ (ถ้าปลดกันย้อน)">💡 ขายไฟ(if)</div><div><span class="card-val" style="color:#10b981">${fn(dynSellKwh)}</span><span class="card-unit" style="color:#10b981">kWh</span></div><div class="card-price" style="color:#10b981">฿${fn(dynSellCost,2)}</div></div>
@@ -5409,9 +5244,9 @@ async function renderAllTime(){
   mkChart('tSelf','line',lbl,tSelfDs,{min:0,max:100});setChartSummary('tSelfSummary',tSelfDs,'%')
 
   // Pies
-  mkPie('tEnergyPie',['โซลาร์','ซื้อไฟ On-peak','ซื้อไฟ Off-peak'],[tot('solar')-tot('exp'),tot('onPeakImp'),tot('offPeakImp')],['#4ade80','#f59e0b','#9ca3af'])
+  mkPie('tEnergyPie',['โซลาร์','ซื้อไฟ On-peak','ซื้อไฟ Off-peak'],[at.solar-at.exp,at.onPeakImp,at.offPeakImp],['#4ade80','#f59e0b','#9ca3af'])
   // ค่าบริการถูกรวมอยู่ใน off-peak แล้ว → แยกออกมา (เดิมนับซ้ำ)
-  const srvTot=(days.length/30.4)*P.srv*1.07
+  const srvTot=(days.length/DAYS_PER_MONTH)*P.srv*VAT
   mkPie('tCostPie',['ค่าบริการรายเดือน (รวม VAT)','ค่าไฟ On-peak','ค่าไฟ Off-peak'],[srvTot,cOn,Math.max(0,cOff-srvTot)],['#10b981','#f59e0b','#9ca3af'])
 
   // SOC
@@ -5704,7 +5539,7 @@ async function renderAnalysis(){
   if(calcDays.length>0){
     const bestD=calcDays.reduce((b,x)=>x.s.solar>b.s.solar?x:b,calcDays[0])
     const worstD=calcDays.reduce((b,x)=>x.s.solar<b.s.solar&&x.s.solar>0?x:b,calcDays[0])
-    const selfAvg=selfOf(calcDays.reduce((s,x)=>s+(x.s.load||0),0),calcDays.reduce((s,x)=>s+(x.s.imp||0),0))
+    const selfAvg=aggregateDays(calcDays).self
     set('aLatestDay',latestDay?fn(latestDay.s.solar)+' kWh ('+fmtD(latestDay.date)+')':'—')
     set('aBestDayOverview',fn(bestD.s.solar)+' kWh ('+fmtD(bestD.date)+')')
     set('aDataStatus',latestDay?(isPartialDay(latestDay.date)?'partial day':'เต็มวัน'):'—')
@@ -5720,9 +5555,9 @@ async function renderAnalysis(){
     if(!d.rows)return;
     dCount++;
     const isTou=touActive(d.date);
-    const dd=toDate(d.date), offDay=dd.getDay()===0||dd.getDay()===6||isOffPeakHoliday(d.date)
-    const pFlat=(P.flat+P.ft)*1.07
-    const pPeak=isTou?(offDay?(P.off+P.ft)*1.07:(P.on+P.ft)*1.07):pFlat, pOff=isTou?(P.off+P.ft)*1.07:pFlat;
+    const offDay=isOffPeakDay(d.date)
+    const pFlat=(P.flat+P.ft)*VAT
+    const pPeak=isTou?(offDay?(P.off+P.ft)*VAT:(P.on+P.ft)*VAT):pFlat, pOff=isTou?(P.off+P.ft)*VAT:pFlat;
     let extraSWh=0, gPeakWh=0, gOffWh=0;
     for(let i=1;i<d.rows.length;i++){
       const r=d.rows[i], r0=d.rows[i-1];
@@ -5735,7 +5570,7 @@ async function renderAnalysis(){
       const p1=parseFloat(r[C.pv1])||0, p2=parseFloat(r[C.pv2])||0;
       const extra=Math.max(0, Math.min(Math.max(p1,p2)*2, CFG.sys.invKw*1000) - sol);
       if(extra>0) extraSWh+=extra*(dt/60);
-      const isPk=tStr>='09:00'&&tStr<'22:00';
+      const isPk=tStr>=ON_PEAK_START&&tStr<ON_PEAK_END;
       if(isPk) gPeakWh+=gridWh; else gOffWh+=gridWh;
     }
     const recoveredSWh = extraSWh * 0.5; // optimizer estimate: recover 50% of imbalance clipping
@@ -5755,15 +5590,15 @@ async function renderAnalysis(){
     }
   });
   if(dCount){
-    set('simS2','≈ ฿'+fn((s2Save/dCount)*30.4,0)+'/เดือน <span title="คำนวณจากพลังงานสูญเสีย (Clipping) ที่จะดึงกลับมาได้ 50% เฉลี่ยต่อวันแล้วคูณ 30.4 วัน" style="font-size:0.8rem;cursor:help;color:var(--muted)">ℹ️</span>');
-    set('simBatt','≈ ฿'+fn((battSave/dCount)*30.4,0)+'/เดือน <span title="ไฟส่วนเกินกลางวัน (export + clipping) เก็บเข้าแบตที่เพิ่ม × 90% แล้วใช้แทนไฟ on-peak ก่อน เฉลี่ยต่อวันคูณ 30.4" style="font-size:0.8rem;cursor:help;color:var(--muted)">ℹ️</span>');
+    set('simS2','≈ ฿'+fn((s2Save/dCount)*DAYS_PER_MONTH,0)+'/เดือน <span title="คำนวณจากพลังงานสูญเสีย (Clipping) ที่จะดึงกลับมาได้ 50% เฉลี่ยต่อวันแล้วคูณ 30.4 วัน" style="font-size:0.8rem;cursor:help;color:var(--muted)">ℹ️</span>');
+    set('simBatt','≈ ฿'+fn((battSave/dCount)*DAYS_PER_MONTH,0)+'/เดือน <span title="ไฟส่วนเกินกลางวัน (export + clipping) เก็บเข้าแบตที่เพิ่ม × 90% แล้วใช้แทนไฟ on-peak ก่อน เฉลี่ยต่อวันคูณ 30.4" style="font-size:0.8rem;cursor:help;color:var(--muted)">ℹ️</span>');
   }
 
   // System age
   const start=toDate(CFG.startDate)
   const now=new Date()
   const ageDays=Math.floor((now-start)/(1000*60*60*24))
-  set('sysAge',ageDays+' วัน ('+Math.floor(ageDays/30.4)+' เดือน)')
+  set('sysAge',ageDays+' วัน ('+Math.floor(ageDays/DAYS_PER_MONTH)+' เดือน)')
   
   const aK = CYCLE_CALIBRATION.activeK || { kNormal: 1, kOn: 1, kOff: 1 };
   const aW = CYCLE_CALIBRATION.activeW;
@@ -5799,12 +5634,11 @@ function renderTrendSnapshot(days){
   const byWeek={},byMonth={},byYear={}
   days.forEach(d=>{
     const wk=weekStartKey(d.date),mo=billPeriodKey(d.date),yr=toDate(d.date).getFullYear()
-    ;(byWeek[wk]||(byWeek[wk]=[])).push(d.s)
-    ;(byMonth[mo]||(byMonth[mo]=[])).push(d.s)
-    ;(byYear[yr]||(byYear[yr]=[])).push(d.s)
+    ;(byWeek[wk]||(byWeek[wk]=[])).push(d)
+    ;(byMonth[mo]||(byMonth[mo]=[])).push(d)
+    ;(byYear[yr]||(byYear[yr]=[])).push(d)
   })
-  const sumCost=arr=>arr.reduce((s,x)=>s+(x.costTotal||0),0)
-  const avgCost=arr=>arr&&arr.length?sumCost(arr)/arr.length:0   // เทียบเฉลี่ย/วัน (ช่วงล่าสุดมักยังไม่ครบ)
+  const avgCost=arr=>arr&&arr.length?aggregateDays(arr).costTotal/arr.length:0   // เทียบเฉลี่ย/วัน (ช่วงล่าสุดมักยังไม่ครบ)
   const weekKeys=Object.keys(byWeek).sort(),monthKeys=Object.keys(byMonth).sort(),yearKeys=Object.keys(byYear).map(Number).sort()
   const dod=latest&&prevDay?pctChange(latest.s.costTotal,prevDay.s.costTotal):null
   const wow=weekKeys.length>1?pctChange(avgCost(byWeek[lastItem(weekKeys,1)]),avgCost(byWeek[lastItem(weekKeys,2)])):null
@@ -5869,8 +5703,7 @@ function worstBy(arr,fnPick){
 
 function periodClipKwh(days, allDaysForP90=allDaysSummary){
   const rowDays=(days||[]).filter(d=>d&&d.rows&&d.rows.length&&!isPartialDay(d.date))
-  if(!rowDays.length)return 0
-  return rowDays.reduce((a,d)=>a+((d.s&&d.s.clipKwh)||0),0)   // ค่าเดียวกับทุก tab
+  return aggregateDays(rowDays).clipKwh   // ค่าเดียวกับทุก tab
 }
 
 function efcForDays(days){
@@ -5887,23 +5720,22 @@ function summarizePeriod(days, allDaysForP90=allDaysSummary){
   const src=(days||[]).filter(d=>d&&d.s)
   const full=src.filter(d=>!isPartialDay(d.date))
   const calc=full.length?full:src
-  const sum=k=>src.reduce((s,d)=>s+(d.s[k]||0),0)
-  const avg=(arr,k)=>arr.length?arr.reduce((s,d)=>s+(d.s[k]||0),0)/arr.length:0
+  const tot=aggregateDays(src),calcTot=aggregateDays(calc)   // calc = วันเต็มวัน ใช้หาค่าเฉลี่ยต่อวัน
   const clipKwh=periodClipKwh(calc, allDaysForP90)
   const batteryStatuses=src.map(d=>({d,st:batteryEmptyStatus(d.s,d.date)})).filter(x=>x.st.sort!=null && x.st.touDay)
   const batteryBefore22=batteryStatuses.filter(x=>!x.st.isOkAfterTou)
   return{
     days:src.length,
     calcDays:calc.length,
-    totalCost:sum('costTotal'),
-    totalSolar:sum('solar'),
-    totalLoad:sum('load'),
-    totalOnPeak:sum('onPeakImp'),
-    totalOffPeak:sum('offPeakImp'),
-    avgCostDay:src.length?sum('costTotal')/src.length:0,
-    avgSolarDay:avg(calc,'solar'),
-    avgLoadDay:avg(calc,'load'),
-    avgSelf:selfOf(sum('load'),sum('imp')),
+    totalCost:tot.costTotal,
+    totalSolar:tot.solar,
+    totalLoad:tot.load,
+    totalOnPeak:tot.onPeakImp,
+    totalOffPeak:tot.offPeakImp,
+    avgCostDay:src.length?tot.costTotal/src.length:0,
+    avgSolarDay:calc.length?calcTot.solar/calc.length:0,
+    avgLoadDay:calc.length?calcTot.load/calc.length:0,
+    avgSelf:tot.self,
     clipKwh,
     clipAvgDay:calc.length?clipKwh/calc.length:0,
     batteryBefore22Count:batteryBefore22.length,
@@ -5913,7 +5745,7 @@ function summarizePeriod(days, allDaysForP90=allDaysSummary){
     bestSelf:worstBy(src,d=>d.s.self||0),
     earliestEmpty:batteryStatuses.reduce((b,x)=>!b||x.st.sort<b.st.sort?x:b,null),
     latestEmpty:batteryStatuses.reduce((b,x)=>!b||x.st.sort>b.st.sort?x:b,null),
-    highCostDays:src.length?src.filter(d=>(d.s.costTotal||0)>((sum('costTotal')/src.length)*1.25)).length:0,
+    highCostDays:src.length?src.filter(d=>(d.s.costTotal||0)>((tot.costTotal/src.length)*1.25)).length:0,
     lowSelfDays:src.filter(d=>(d.s.self||0)<60).length
   }
 }
@@ -5923,7 +5755,7 @@ function projectBillingCycle(daysInCycle, selectedDays, currentCost){
   if(!daysInCycle||!count)return{avgDay:0,projectedCost:0,remainingDays:0,completePct:0}
   // v2.2.21: เฉลี่ยจากวันเต็มวันเท่านั้น — เดิมนับ "วันนี้" (sync ตอนเช้า มีข้อมูลไม่กี่ชั่วโมง) เป็นวันเต็ม ทำให้คาดการณ์ต่ำไป
   const full=selectedDays.filter(d=>d&&d.s&&!isPartialDay(d.date))
-  const avgDay=full.length?full.reduce((a,d)=>a+(d.s.costTotal||0),0)/full.length:currentCost/count
+  const avgDay=full.length?aggregateDays(full).costTotal/full.length:currentCost/count
   return{
     avgDay,
     projectedCost:avgDay*daysInCycle,
@@ -5959,7 +5791,7 @@ function renderWeekAnalysis(days){
   const prevKey=keys[keys.indexOf(key)-1]
   const prev=prevKey?days.filter(d=>weekStartKey(d.date)===prevKey):[]
   const ss=summarizePeriod(src, days)
-  const prevCost=prev.reduce((s,d)=>s+(d.s.costTotal||0),0)
+  const prevCost=aggregateDays(prev).costTotal
   const wow=prev.length&&src.length?pctChange(ss.totalCost/src.length,prevCost/prev.length):null   // เฉลี่ย/วัน
   const start=toDate(key),end=new Date(start);end.setDate(start.getDate()+6)
   const label=`${fmtD(key)} – ${fmtD(dateKey(end))}`
@@ -6046,7 +5878,7 @@ function renderYearAnalysis(days){
   const label=isFull?'ทั้งปี':'YTD'
   const ss=summarizePeriod(curDays, days)
   const curCost=ss.totalCost
-  const prevCost=prevDays.reduce((s,d)=>s+(d.s.costTotal||0),0)
+  const prevCost=aggregateDays(prevDays).costTotal
   const yoy=prevCost>0&&prevDays.length&&curDays.length?pctChange(curCost/curDays.length,prevCost/prevDays.length):null   // เฉลี่ย/วัน
   main.innerHTML=(yoy==null?'—':(yoy>=0?'+':'')+fn(yoy,1))+'<span style="font-size:1rem;font-family:var(--font-ui)">%</span>'
   sub.textContent=prevDays.length?`เทียบค่าไฟ ${label} ปี ${y+543} กับปี ${prev+543}`:`${label} ปี ${y+543} ยังไม่มีปีก่อนหน้าให้เทียบ YoY`
@@ -6060,13 +5892,8 @@ function renderYearAnalysis(days){
   const baseMap=noSolarBaselineMap(curDays)
   const saving=curDays.reduce((s,d)=>s+Math.max(0,(baseMap.get(d.date)||0)-(d.s.costTotal||0)),0)
   const byMonth={}
-  curDays.forEach(d=>{
-    const k=d.date.substring(0,7)
-    if(!byMonth[k])byMonth[k]={cost:0,days:0}
-    byMonth[k].cost+=d.s.costTotal||0
-    byMonth[k].days++
-  })
-  const monthItems=Object.keys(byMonth).map(k=>({k,...byMonth[k]}))
+  curDays.forEach(d=>{const k=d.date.substring(0,7);(byMonth[k]||(byMonth[k]=[])).push(d)})
+  const monthItems=Object.keys(byMonth).map(k=>{const m=aggregateDays(byMonth[k]);return{k,cost:m.costTotal,days:m.days}})
   const expensive=monthItems.reduce((b,x)=>!b||x.cost>b.cost?x:b,null)
   const cheap=monthItems.reduce((b,x)=>!b||x.cost<b.cost?x:b,null)
   const efc=efcForDays(curDays)
@@ -6088,13 +5915,12 @@ function estimateSellProjection(days, allDaysForP90=null){
   if(rowDays.length){
     const p=getP()
     const p90Src=(allDaysForP90&&allDaysForP90.length?allDaysForP90:usable).filter(d=>d&&d.rows&&d.rows.length)
-    const dynClip=rowDays.reduce((a,d)=>a+(d.s.clipKwh||0),0)
-    const sellKwh=rowDays.reduce((s,d)=>s+(d.s.exp||0),0)+dynClip
+    const rt=aggregateDays(rowDays)
+    const sellKwh=rt.exp+rt.clipKwh
     const sellCost=sellKwh*p.sell
     return{sellPerYear:(sellCost/rowDays.length)*365,sellKwh,sellCost,days:rowDays.length,method:'p90'}
   }
-  const sellCost=usable.reduce((s,d)=>s+(d.s.sellCost||0),0)
-  const sellKwh=usable.reduce((s,d)=>s+(d.s.sellKwh||0),0)
+  const {sellCost,sellKwh}=aggregateDays(usable)
   return{sellPerYear:(sellCost/usable.length)*365,sellKwh,sellCost,days:usable.length,method:'summary'}
 }
 
@@ -6139,7 +5965,7 @@ function calcROI(){
   let roiDays=full.length?full:allDaysSummary.filter(d=>d.s)
   if(roiDays.length>365)roiDays=roiDays.slice(-365)
   const baseMap=noSolarBaselineMap(roiDays)
-  const avgCostPerDay=roiDays.reduce((s,d)=>s+(d.s.costTotal||0),0)/roiDays.length
+  const avgCostPerDay=aggregateDays(roiDays).costTotal/roiDays.length
   const avgFullCost=roiDays.reduce((s,d)=>s+(baseMap.get(d.date)||0),0)/roiDays.length
   // v2.2.24: + รายได้ขายไฟจริงต่อวัน (จากบิลแบบซื้อ/ขาย) — ไม่มีบิลแบบนี้ = 0 สูตรเหมือนเดิม
   const sell=realSellRate()
@@ -6147,13 +5973,13 @@ function calcROI(){
   const discount=numOr(document.getElementById('roiInflation')?.value,0)
   const escal=numOr(document.getElementById('roiEscalation')?.value,0)
   const degr=numOr(document.getElementById('roiDegradation')?.value,0)
-  const savingPerMonth=saving*30.4
+  const savingPerMonth=saving*DAYS_PER_MONTH
   const savingPerYear=saving*365
   const nominalMonths=cv>0&&savingPerMonth>0?cv/savingPerMonth:null
   const discountedMonths=discountedPaybackMonths(cv,savingPerMonth,discount,escal,degr)
   const start=toDate(CFG.startDate)
   const now=new Date()
-  const ageMonths=Math.max(0,(now-start)/(1000*60*60*24)/30.4)
+  const ageMonths=Math.max(0,(now-start)/(1000*60*60*24)/DAYS_PER_MONTH)
   const remainingMonths=discountedMonths==null?null:Math.max(0,discountedMonths-ageMonths)
   const paybackDate=discountedMonths==null?null:addMonths(start,discountedMonths)
   document.getElementById('roiPerDay').textContent=saving>0?'฿'+fn(saving,2):'—'
@@ -6485,7 +6311,7 @@ function ftForDate(dateStr,P){
 // อัตราเฉลี่ยต่อหน่วยของบ้านก่อนติด TOU (1.1.2 ขั้นบันได) จากไฟซื้อต่อวัน → เทียบเป็นทั้งเดือน
 // เดิมใช้อัตราขั้นสูงสุด (4.4217) กับทุกหน่วย → ค่าไฟก่อน TOU สูงเกินจริง
 function flatRateFor(kwhPerDay,P){
-  const m=(kwhPerDay||0)*30.4
+  const m=(kwhPerDay||0)*DAYS_PER_MONTH
   return m>0?tieredEnergyCost(m,P)/m:P.t1
 }
 // Self-sufficiency แบบถ่วงน้ำหนักพลังงาน = (load รวม − import รวม) ÷ load รวม
@@ -6503,6 +6329,33 @@ function batteryEmptySortVal(s){
   let d=h+m/60
   if(!s.socNoRecharge&&d<12)d+=24
   return d
+}
+
+// ── ผลรวมของช่วงวัน (v2.2.25): ที่เดียวที่บวกยอดรายวันเป็นยอดสัปดาห์ / รอบบิล / ปี / ทั้งหมด / หน้าวิเคราะห์ / อีเมล ──
+// days = [{date,s}] → คืนช่องเดียวกันให้ทุกแท็บ · จะเพิ่มช่องใหม่ ให้เพิ่มชื่อใน AGG_SUM_KEYS ที่เดียว
+// (เดิม logic นี้ถูก copy ไว้ 7 ที่ → แท็บปีเคยแสดงซื้อไฟ 0 kWh เพราะเพิ่มช่อง imp ไม่ครบทุกที่)
+// วันที่ถูกรวมเข้าวันก่อนหน้าแล้ว (s._mergedDup จาก mergeSplitDays) ไม่ถูกบวกซ้ำ แต่ยังนับเป็นวันที่มีข้อมูล
+const AGG_SUM_KEYS=['solar','load','imp','exp','onPeakImp','offPeakImp','costOn','costOff','costTotal','sellKwh','sellCost','pv1','pv2','clipKwh','onPkMornKwh','onPkEveKwh','onPkBattKwh']
+const TEMP_BANDS=['45–50°C','50–55°C','55–60°C','>60°C']
+function aggregateDays(days){
+  const src=(days||[]).filter(d=>d&&d.s),counted=src.filter(d=>!d.s._mergedDup)
+  const out={days:src.length}
+  AGG_SUM_KEYS.forEach(k=>{out[k]=counted.reduce((a,d)=>a+(+d.s[k]||0),0)})
+  out.self=selfOf(out.load,out.imp)   // ถ่วงน้ำหนักด้วยพลังงาน ไม่ใช่ค่าเฉลี่ยของ % รายวัน
+  // จำนวนนาทีที่ inverter (ฝั่ง AC) ร้อนในแต่ละช่วงอุณหภูมิ
+  out.acT={bands:Object.fromEntries(TEMP_BANDS.map(b=>[b,counted.reduce((a,d)=>a+bandVal(d.s.acT,b),0)]))}
+  // เวลาแบตหมดเฉลี่ยของช่วง: ไม่นับวันไม่เต็มวัน · เวลาหลังเที่ยงคืนนับเป็น 24+ ชม. (batteryEmptySortVal) แล้วแปลงกลับเป็น HH:MM
+  const empty=src.filter(d=>batteryEmptyTime(d.s)&&!isPartialDay(d.date))
+  let t=null,v=null
+  if(empty.length){
+    v=empty.reduce((a,d)=>a+batteryEmptySortVal(d.s),0)/empty.length
+    let h=Math.floor(v),m=Math.round((v-h)*60)
+    if(m>=60){h++;m-=60}
+    if(h>=24)h-=24
+    t=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`
+  }
+  // socMin/socMinT/socEmptyT/socEmptyV ใช้ชื่อเดียวกับ summary รายวัน เพื่อให้ batteryEmptyTime / batteryEmptyDec อ่านได้เหมือนกัน
+  return Object.assign(out,{socMin:t?getSocEmptyThreshold():100,socMinT:t,socEmptyT:t,socEmptyV:v,emptyDates:empty.map(d=>d.date)})
 }
 
 // ── Clipping / ขายไฟ(if): วิธีเดียวทั้งแอป (P90 profile คำนวณครั้งเดียวต่อรอบ refresh) ──
@@ -6560,7 +6413,7 @@ function noSolarBaselineMap(days){
     const load=arr.reduce((s,d)=>s+(d.s.load||0)+hid(d),0)
     const monthLoad=load/arr.length*nDays                // เทียบเป็นทั้งรอบบิล
     const perKwh=monthLoad>0?tieredEnergyCost(monthLoad,P)/monthLoad:P.t1
-    arr.forEach(d=>out.set(d.date,(((d.s.load||0)+hid(d))*(perKwh+ftForDate(d.date,P))+P.srv/nDays)*1.07))
+    arr.forEach(d=>out.set(d.date,(((d.s.load||0)+hid(d))*(perKwh+ftForDate(d.date,P))+P.srv/nDays)*VAT))
   })
   return out
 }
@@ -8049,17 +7902,17 @@ function renderOnPeakInsight(days){
   const el=document.getElementById('onPkRows');if(!el)return
   const last=days.filter(d=>d.s&&touActive(d.date)&&!isPartialDay(d.date)).slice(-30)
   if(last.length<5){el.innerHTML='<div class="an-sub">ต้องมีข้อมูลหลังเริ่ม TOU อย่างน้อย 5 วัน</div>';return}
-  const P=getP(),pOn=(P.on+P.ft)*1.07,pOff=(P.off+P.ft)*1.07
-  const wd=last.filter(d=>{const x=toDate(d.date);return !(x.getDay()===0||x.getDay()===6||isOffPeakHoliday(d.date))})
-  const sum=k=>wd.reduce((a,d)=>a+(+d.s[k]||0),0)
-  const morn=sum('onPkMornKwh'),eve=sum('onPkEveKwh'),batt=sum('onPkBattKwh'),tot=morn+eve+batt
-  const pm=v=>v/last.length*30.4
+  const P=getP(),pOn=(P.on+P.ft)*VAT,pOff=(P.off+P.ft)*VAT
+  const wd=last.filter(d=>!isOffPeakDay(d.date))
+  const wt=aggregateDays(wd)
+  const morn=wt.onPkMornKwh,eve=wt.onPkEveKwh,batt=wt.onPkBattKwh,tot=morn+eve+batt
+  const pm=v=>v/last.length*DAYS_PER_MONTH
   const fmtT=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`
   const med=a=>{const x=[...a].sort((p,q)=>p-q);return x.length?x[Math.floor(x.length/2)]:null}
   const eveDays=wd.filter(d=>(d.s.onPkEveKwh||0)>0.05&&d.s.onPkEveT)
   const mornDays=wd.filter(d=>(d.s.onPkMornKwh||0)>0.05)
   const eveMed=med(eveDays.map(d=>tMin(d.s.onPkEveT))),mornEnd=med(mornDays.filter(d=>d.s.onPkMornEndT).map(d=>tMin(d.s.onPkMornEndT)))
-  const hrs=Array(13).fill(0);eveDays.forEach(d=>{const h=+d.s.onPkEveT.slice(0,2);if(h>=9&&h<22)hrs[h-9]++})
+  const hrs=Array(ON_PEAK_HOURS).fill(0);eveDays.forEach(d=>{const h=+d.s.onPkEveT.slice(0,2);if(h>=ON_PEAK_H0&&h<ON_PEAK_H1)hrs[h-ON_PEAK_H0]++})
   const mx=Math.max(1,...hrs)
   // เช้า: เก็บแบตไว้ช่วงกลางคืนให้พอใช้ 09:00 → จนแดดมา
   const mornDay=mornDays.length?morn/mornDays.length:0
@@ -8271,10 +8124,10 @@ function renderMeterGap(){
   const lbl=k=>{const [y,m]=k.split('-').map(Number);return `${TH_M[m-1]} ${String(y+543).slice(2)}`}
   const rows=keys.map(k=>{const g=cw[k],inv=g.invKwh/g.cov;return `<tr${used.has(k)?'':' style="opacity:.6"'}><td>${lbl(k)}${g.cov<0.9?` <span title="ข้อมูล inverter ${fn(g.cov*100,0)}% ของรอบ">◐</span>`:''}</td><td class="r">${fn(g.billKwh,0)}</td><td class="r">${fn(inv,0)}</td><td class="r">${g.billKwh>=inv?'+':''}${fn((g.billKwh/inv-1)*100,0)}%</td><td class="r"><b>${fn(g.w,0)} W</b></td></tr>`}).join('')
   const aW=c.activeW,P=getP()
-  el.innerHTML=`${aW!=null?`<div class="ins-big">${fn(aW,0)} W<span style="font-size:.8rem;color:var(--muted);font-weight:500"> ≈ ${fn(aW*24/1000,1)} kWh/วัน · ${fn(aW*24*30.4/1000,0)} kWh/เดือน</span></div><div class="an-sub">มิเตอร์นับเพิ่มจากที่ inverter บันทึก (มัธยฐาน 3 รอบล่าสุดที่ข้อมูลครบ)</div>`:''}
+  el.innerHTML=`${aW!=null?`<div class="ins-big">${fn(aW,0)} W<span style="font-size:.8rem;color:var(--muted);font-weight:500"> ≈ ${fn(aW*24/1000,1)} kWh/วัน · ${fn(aW*24*DAYS_PER_MONTH/1000,0)} kWh/เดือน</span></div><div class="an-sub">มิเตอร์นับเพิ่มจากที่ inverter บันทึก (มัธยฐาน 3 รอบล่าสุดที่ข้อมูลครบ)</div>`:''}
     <table class="bill-table" style="margin-top:8px"><thead><tr><th>รอบบิล</th><th class="r">บิล kWh</th><th class="r">Inverter</th><th class="r">ต่าง</th><th class="r">≈ W</th></tr></thead><tbody>${rows}</tbody></table>
     <div class="ins-note">💡 ถ้าค่า W ใกล้เคียงกันทุกรอบ แปลว่ามี<b>โหลดคงที่ที่ไม่ผ่าน CT ของ inverter</b> (เช่น ปั๊มน้ำ ไฟรั้ว/กล้อง ประตูรีโมท วงจรที่ต่อก่อน CT) หรือไฟเลี้ยงอุปกรณ์ — แอปบวกส่วนนี้ให้แล้วทั้งในค่าไฟประมาณการและ "ถ้าไม่มี Solar"
-    ${aW!=null&&aW>20?`<br>💸 ส่วนนี้คิดเป็นเงินราว ฿${fn(aW*24*30.4/1000*(P.off+P.ft)*1.07,0)}–${fn(aW*24*30.4/1000*(P.on+P.ft)*1.07,0)}/เดือน`:''}
+    ${aW!=null&&aW>20?`<br>💸 ส่วนนี้คิดเป็นเงินราว ฿${fn(aW*24*DAYS_PER_MONTH/1000*(P.off+P.ft)*VAT,0)}–${fn(aW*24*DAYS_PER_MONTH/1000*(P.on+P.ft)*VAT,0)}/เดือน`:''}
     <br>🔎 ตรวจเอง: จดเลขมิเตอร์ตอน 22:00 และ 06:00 แล้วเทียบกับ "ซื้อไฟ" ใน inverter ช่วงเดียวกัน — ส่วนต่าง ÷ 8 ชม. = W ที่มิเตอร์นับเพิ่ม</div>`
 }
 
@@ -8334,12 +8187,12 @@ function chartPng(cfg,w=600,h=230){
 function buildMonthlySummary(y,m){
   const b=billOf(y,m);if(!b)return null
   const days=cycleDaysOf(y,m),nDays=billCycleDays(billCycleStartStr(y,m))
-  const sum=k=>days.reduce((a,d)=>a+(+d.s[k]||0),0)
-  const solar=sum('solar'),load=sum('load'),imp=sum('imp'),exp=sum('exp'),onImp=sum('onPeakImp')
-  const selfP=selfOf(load,imp)
-  const P=getP(),pOn=(P.on+P.ft)*1.07,pOff=(P.off+P.ft)*1.07
-  const morn=sum('onPkMornKwh'),eve=sum('onPkEveKwh')
-  const onCost=sum('costOn')   // v2.2.21: ยอดเดียวกับการ์ดแท็บเดือน (ปรับเทียบกับบิลแล้ว) — เดิมใช้ kWh × อัตรา ได้ยอดคนละตัวกับในแอป
+  const ct=aggregateDays(days)   // ยอดของรอบบิล — ชุดเดียวกับการ์ดแท็บเดือน
+  const solar=ct.solar,load=ct.load,imp=ct.imp,exp=ct.exp,onImp=ct.onPeakImp
+  const selfP=ct.self
+  const P=getP(),pOn=(P.on+P.ft)*VAT,pOff=(P.off+P.ft)*VAT
+  const morn=ct.onPkMornKwh,eve=ct.onPkEveKwh
+  const onCost=ct.costOn   // v2.2.21: ยอดเดียวกับการ์ดแท็บเดือน (ปรับเทียบกับบิลแล้ว) — เดิมใช้ kWh × อัตรา ได้ยอดคนละตัวกับในแอป
   const cost=+b.cost,mLbl=`${TH_M[m-1]} ${String(y+543).slice(2)}`
   const sellNet=billSellNet(b)   // v2.2.24: เงินขายไฟที่ได้รับจริงของรอบนี้ นับเป็นส่วนหนึ่งของ "ประหยัดได้"
   const base=cycleBaseline(y,m),saving=base!=null?base-cost+sellNet:null
