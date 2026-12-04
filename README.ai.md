@@ -282,6 +282,8 @@ partial day in a billed cycle: costTotal = fullDayAvg = ActualBill × coverage /
 
 ### ROI (`calcROI`)
 
+Real sale income (v2.2.24): `saving/day = max(0, noSolarBaseline − actualCost) + realSellRate().perDay`. `billSellNet(b) = sellAmt − sellWht` (money received). `realSellRate()` sums `billSellNet` over the buy/sell bills from the first one with a real sale to the latest (later zero-sale cycles count, earlier registered-but-not-selling cycles do not) and divides by the days of those bill cycles. Bills without `sell*` fields give 0, so the formula is unchanged for everyone else. The first selling cycle usually starts mid-cycle, so the rate starts low and improves with more bills. `buildMonthlySummary` adds the cycle's `billSellNet` to `saving` and to the cumulative payback. The per-day `sellKwh/sellCost` in summaries (`ขายไฟ(if)`) remain inverter-based estimates and are not replaced.
+
 ```text
 days            = full (non-partial) days, latest ≤ 365
 baseline(day)   = noSolarBaselineMap: per bill cycle, monthLoad = avgLoad × cycleDays,

@@ -11,6 +11,12 @@ Deye Solar Insight เป็น dashboard สำหรับวิเครา�
 
 ## มีอะไรใหม่ใน v2.2
 
+- **⚡ v2.2.24 — รายได้ขายไฟจริงเข้าไปอยู่ในตัวเลขประหยัดและ ROI**
+  - เงินที่ได้รับจริงจากการขายไฟ = ค่าขายไฟในบิล − ภาษีหัก ณ ที่จ่าย (เช่น 74 หน่วย × 2.20 = 162.80 − 1.63 = **161.17 บาท**)
+  - **ROI:** ประหยัด/วัน = ค่าไฟถ้าไม่มี Solar − ค่าไฟจริง **+ รายได้ขายไฟ/วัน** · รายได้/วัน = เงินขายไฟรวม ÷ จำนวนวัน นับตั้งแต่รอบบิลแรกที่ขายได้จริง
+  - **อีเมลสรุปรายเดือน:** "ประหยัดได้" รวมเงินขายไฟของรอบนั้น และมีบรรทัดบอกหน่วย/เงินที่ขายได้
+  - บรรทัด "ถ้าขายไฟ…" ในการ์ด ROI เปลี่ยนเป็น "ขายจริงแล้ว" เมื่อมีบิลที่ขายได้ · ยังไม่มีบิลแบบนี้ ตัวเลขเหมือนเดิมทุกค่า
+  - ข้อจำกัด: รอบแรกมักเริ่มขายกลางรอบ รายได้/วันช่วงแรกจึงต่ำกว่าจริง และแม่นขึ้นเมื่อมีบิลมากขึ้น · การ์ด "ขายไฟ(if)" รายวัน/สัปดาห์/เดือน ยังเป็นค่าประมาณจาก inverter
 - **🧾 v2.2.23 — อ่านบิล MEA แบบ "ซื้อ/ขายไฟฟ้า" ได้** (บิลของผู้ที่ลงทะเบียนขายไฟจาก Solar)
   - เดิมบิลแบบนี้ถูกมองเป็นใบเสร็จแล้วข้ามทั้งใบ → ตอนนี้อ่านเดือน, หน่วย On/Off, Ft และยอดเงินได้จาก PDF โดยตรง
   - ยอดบิลในแอป = **ค่าซื้อไฟของเดือนนั้น** ("รวมค่าไฟฟ้าเดือนปัจจุบัน") ไม่รวมยอดค้างชำระเดือนก่อน และยังไม่หักค่าขายไฟ · หน่วย/เงินที่ขายได้และภาษีหัก ณ ที่จ่าย ถูกเก็บไว้กับบิล (แสดงเป็น "· ขาย N" ในรายการบิล)
@@ -271,6 +277,7 @@ The app is built and tested primarily around Deye hybrid inverters. Other brands
 - Same-day imports now **merge** instead of overwrite; one bad file no longer stops a batch.
 - Better ROI: tiered no-solar baseline, real tax refund (deduction × marginal rate), separate discount / tariff-escalation / panel-degradation rates, last ≤365 full days.
 - Logic fixes: yearly heatmap, zero-value inputs, coverage-aware bill calibration, no-recharge (cloudy) battery days, double-counted service fee, simulation column misuse.
+- **v2.2.24 real sale income:** money actually received from selling to the grid (bill sale amount − withholding tax) is added to the ROI saving per day (`realSellRate()`: total received ÷ days of the bill cycles since the first cycle with a real sale) and to "saved" in the monthly e-mail; the "if we sold" payback line shows the fact instead of a simulation once such a bill exists. Without buy/sell bills every number is unchanged.
 - **v2.2.23 MEA buy/sell bill layout:** bills issued to customers registered to sell solar power were classed as receipts and skipped; the reader now takes month, on/off-peak kWh, Ft and the amount ("รวมค่าไฟฟ้าเดือนปัจจุบัน" = this month's purchase incl. VAT, excluding arrears and before netting the sale) from the PDF text, stores `sellKwh` / `sellAmt` / `sellWht` with the bill, ignores the withholding-tax certificate, and re-reads the bills folder once (`BILL_SEEN_VER` v5).
 - **v2.2.22 settings window redesign:** status first ("ready — nothing to set up" or the one thing left to do), every field saves on change, per-field hints on where each value comes from, one-click fill from an existing `deye-sync.config.json`, one button downloads the 5 script files, picking the folder imports immediately and accepts the app folder as well as `deye-data`.
 - **v2.2.21 data-safety + maintainability release** (no calculated number changes on the reference data set: 239 days compared before/after): weekly automatic backup into `deye-data/_backup` (3 newest kept), version and backup age in the header, restore keeps bills entered after the backup, backups now carry Ft-auto and PV site; a re-download missing a measure-point group no longer wipes that column for the day; failed IndexedDB saves are retried on the next sync; deleting a day lets the folder re-import it; problem heatmaps no longer depend on the last day viewed; end-of-cycle projection ignores the unfinished day; monthly e-mail queued once per bill month; pre-TOU billed cycles with meter > inverter now sum to the bill; provisional 2027 off-peak holidays (flagged until MEA publishes); `deye-sync` re-downloads half-day files, e-mails after 2 failed scheduled runs, has `-Plan`; the app warns when the script has not run for 3 days. Maintainers: `release.cmd` = checks (`tools/check.js`) + before/after comparison on real data + install.

@@ -493,6 +493,50 @@ test('bill reader: a buy/sell bill from the folder is queued for review and keep
   const b = (await A.json('actualBills')).find(x => x.y === 2026 && x.m === 11)
   ok(b, 'bill saved'); eq([+b.cost, b.onPeakKwh, b.offPeakKwh, b.sellKwh, b.sellAmt, b.sellWht], [693.03, 20, 180, 60, 132, 1.32], 'saved bill')
 })
+// ── real sale income (bills of customers who sell to the grid) ──
+test('sale income: daily rate counts from the first cycle that really sold, net of withholding tax', async () => {
+  const A = await boot('2026-12-20')
+  A.put('__b', [
+    { y: 2026, m: 9, cost: 700 },                                              // ordinary bill before registering to sell
+    { y: 2026, m: 10, cost: 800, sellKwh: 0, sellAmt: 0 },                     // registered, nothing sold yet → not counted
+    { y: 2026, m: 11, cost: 750, sellKwh: 60, sellAmt: 132, sellWht: 1.32 },   // first real sale (15 Oct–14 Nov = 31 days)
+    { y: 2026, m: 12, cost: 760, sellKwh: 0, sellAmt: 0 },                     // a later month with no sale still counts (15 Nov–14 Dec = 30 days)
+  ])
+  A.run('actualBills=__b')
+  const r = JSON.parse(A.run('JSON.stringify(realSellRate())'))
+  eq([r.cycles, r.days, r.kwh], [2, 61, 60], 'cycles / days / kWh used')
+  near(r.baht, 130.68, 1e-9, 'baht received (132.00 − 1.32)'); near(r.perDay, 130.68 / 61, 1e-9, 'baht per day')
+  A.put('__b', [{ y: 2026, m: 9, cost: 700 }]); A.run('actualBills=__b')
+  eq(JSON.parse(A.run('JSON.stringify(realSellRate())')).perDay, 0, 'no buy/sell bill → no sale income')
+})
+test('sale income: ROI saving per day = no-solar cost − actual cost + real sale income', async () => {
+  const roi = async bill => {
+    const A = await boot('2026-09-20')
+    await A.sync(dirOf(cycleFiles()))
+    A.put('__b', [bill]); await A.run('(async()=>{actualBills=__b;await refresh();calcROI()})()')
+    const t = id => parseFloat(A.ctx.document.getElementById(id).textContent.replace(/[^\d.-]/g, ''))
+    return { perDay: t('roiPerDay'), base: t('roiBaseDay'), actual: t('roiActualDay'), formula: A.ctx.document.getElementById('roiFormulaDay').textContent }
+  }
+  const plain = await roi({ y: 2026, m: 9, cost: 900, onPeakKwh: 30, offPeakKwh: 55, ft: 0.1 })
+  near(plain.perDay, plain.base - plain.actual, 0.011, 'without a sale the formula is unchanged')
+  const sold = await roi({ y: 2026, m: 9, cost: 900, onPeakKwh: 30, offPeakKwh: 55, ft: 0.1, sellKwh: 230, sellAmt: 500, sellWht: 5 })
+  eq([sold.base, sold.actual], [plain.base, plain.actual], 'the sale does not touch the cost side')
+  near(sold.perDay, plain.perDay + 495 / 31, 0.011, 'saving per day rises by the sale income per day (495 / 31 days)')
+  ok(/ขายไฟ/.test(sold.formula), 'the formula line must show the sale term: ' + sold.formula)
+})
+test('sale income: the monthly e-mail adds it to "saved"', async () => {
+  const saved = async extra => {
+    const A = await boot('2026-09-20')
+    await A.sync(dirOf(cycleFiles()))
+    A.put('__b', [{ y: 2026, m: 9, cost: 900, onPeakKwh: 30, offPeakKwh: 55, ft: 0.1, ...extra }])
+    const title = await A.run('(async()=>{actualBills=__b;await refresh();return buildMonthlySummary(2026,9).title})()')
+    const html = await A.run('buildMonthlySummary(2026,9).html')
+    return { n: parseFloat((title.match(/ประหยัด\s*฿([\d,.]+)/) || [])[1].replace(/,/g, '')), html }
+  }
+  const a = await saved({}), b = await saved({ sellKwh: 230, sellAmt: 500, sellWht: 5 })
+  near(b.n - a.n, 495, 1.01, 'saved amount rises by the sale income')
+  ok(/ขายไฟให้ กฟน/.test(b.html) && !/ขายไฟให้ กฟน/.test(a.html), 'the e-mail says so only when something was sold')
+})
 test('backup: restoring an older backup keeps bills entered after it', async () => {
   const A = await boot('2026-11-20')
   await A.sync(dirOf([H.apiDayFile('2026-09-01')]))
