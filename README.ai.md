@@ -279,7 +279,25 @@ partial day in a billed cycle: costTotal = fullDayAvg = ActualBill × coverage /
 - Only bills with a kWh breakdown AND `coverage ≥ 0.9` enter `kHistory`; cost-only bills still drive the override.
 - `activeK` = average of the latest 3 K sets when their range ≤ 0.10, else the latest. Projected days get `isProjectedOverride = true`.
 - `billSolarStatus(bill)` → `post` (cycle starts on/after `startDate`), `partial` (overlaps), `pre`. Only `post` bills are "after solar" in the before/after chart; only `pre` bills are baselines.
-- kWh display remains raw inverter kWh. Only currency values are adjusted and marked `*`.
+- Inverter kWh in the summary (`imp`, `onPeakImp`, `offPeakImp`) are never altered. Since v2.2.27 the buy cards show the meter-side kWh below; charts, self-sufficiency and analysis rows still use the inverter values.
+
+**v2.2.27 — meter-side kWh (`meterOnKwh`, `meterOffKwh`, `meterKwh`, `meterKind` set by `applyCalibration`):**
+
+```text
+meterParts(orig, date)     = per tariff period: inverter kWh and hours   TOU weekday on 13 h / off 11 h · TOU off-day off 24 h · pre-TOU norm 24 h
+day part (before scaling)  = inverter kWh + W × hours                    W = hiddenW of the cycle
+billed cycle, bill has kWh : f = bill kWh × coverage ÷ Σ day parts       meter kWh of day = day part × f        meterKind 'bill'
+                             (bill On+Off: f per period · bill Normal only: one f for all parts · Σ parts = 0 → bill shared by hours)
+                             incomplete day = cycle average per full day (like its cost) → Σ days of a fully covered cycle = bill
+  TOU bill (On+Off, no pre-TOU day): cost of day = (meterOn×(P.on+ft) + meterOff×(P.off+ft) + srv/day) × VAT × ratio,
+                             ratio = bill × coverage ÷ ((billOn×(P.on+ft) + billOff×(P.off+ft)) × coverage + srv share) × VAT
+  other billed cycles      : cost path unchanged (v2.2.19 formula above)
+unbilled cycle             : meter kWh = day part with W = gapWOf(eraW, cycle)                                     meterKind 'est'
+no adjustment              : meter kWh = inverter kWh, meterKind ''
+```
+
+- Old / new meter: `CFG.meterChange` (systemInfo `meterChange`, '' = never). `meterEraOfCycle(key)` → 0 old, 1 new, null for the cycle that contains the change (not used to learn). `eraW[era] = {w, keys}` = median W of the latest 3 qualifying bills of that meter; `gapWOf(eraW, cycle)` uses the cycle's own meter and falls back to the other one while it has no bill. `CYCLE_CALIBRATION.activeW` / `wUsedKeys` describe the current cycle (display only). Without `meterChange` everything is era 0 and equals the previous behaviour.
+- `aggregateDays` adds `meterOnKwh`, `meterOffKwh`, `meterKwh` (falling back to inverter kWh for a summary that was not calibrated) and `meterBillDays` / `meterEstDays`; `meterMark(agg, rawKwh)` renders the red `*` with the inverter value in its tooltip, `meterDayNote` the Day-tab sub line.
 
 ## 10. ROI and Simulation
 
@@ -287,7 +305,7 @@ partial day in a billed cycle: costTotal = fullDayAvg = ActualBill × coverage /
 
 Real sale income (v2.2.24): `saving/day = max(0, noSolarBaseline − actualCost) + realSellRate().perDay`. `billSellNet(b) = sellAmt − sellWht` (money received). `realSellRate()` sums `billSellNet` over the buy/sell bills from the first one with a real sale to the latest (later zero-sale cycles count, earlier registered-but-not-selling cycles do not) and divides by the days of those bill cycles. Bills without `sell*` fields give 0, so the formula is unchanged for everyone else. The first selling cycle usually starts mid-cycle, so the rate starts low and improves with more bills. `buildMonthlySummary` adds the cycle's `billSellNet` to `saving` and to the cumulative payback. The per-day `sellKwh/sellCost` in summaries remain inverter-based estimates; the card on screen replaces them where a bill exists (next paragraph).
 
-Sell card (v2.2.26): `sellBills()` is the one list of bills that count as a real sale (shared with `realSellRate`). `realSellByDay()` returns `Map(date → {kwh, baht, bill})`: each such bill is split over the days of its cycle that exist in the app, `share = bill × day.s.exp ÷ Σ exp of the cycle` (kWh from `sellKwh`, baht from `billSellNet`; equal split if the inverter exported nothing; shares of a cycle add up to the bill). `sellCard(dayObjs, agg)` returns what the card shows for any list of days: bill share for days in that map, the old estimate `(exp + clipKwh) × P.sell` for the rest, plus `mode` `if` / `real` / `mix`. With no real-sale bill it returns exactly the old numbers and `sellCardHtml` emits the old markup. `sellCardHtml(card, subLine)` builds the card for Week / Bill cycle / Year / All-time; the Day tab uses `realSellByDay().get(date)` and rewrites the static label `#cSellLbl` only when its text has to change. ROI simulation (`estimateSellProjection`) is not affected.
+Sell card (v2.2.26, estimate added in v2.2.27): `sellBills()` is the one list of bills that count as a real sale (shared with `realSellRate`). `sellByDay()` returns `Map(date → {kwh, baht, kind:'bill'|'est', bill?, ratio?})`: each such bill is split over the days of its cycle that exist in the app, `share = bill × day.s.exp ÷ Σ exp of the cycle` (kWh from `sellKwh`, baht from `billSellNet`; equal split if the inverter exported nothing; shares of a cycle add up to the bill). Days of cycles after the first sale cycle that have no sale bill are estimated (`kind:'est'`): `kWh = day.s.exp × ratio`, `ratio = Σ sellKwh ÷ Σ inverter exp` and `baht = kWh × Σ billSellNet ÷ Σ sellKwh` over the latest 3 sale bills with a real sale and ≥ 90 % of their cycle in the app. `sellCard(dayObjs, agg)` returns what the card shows for any list of days: the map's value where it has one, the `(if)` estimate `(exp + clipKwh) × P.sell` for the rest (days before selling began), plus `n = {bill, est, if}` day counts that drive the label. With no real-sale bill it returns exactly the old numbers and `sellCardHtml` emits the old markup. `sellCardHtml(card, subLine)` builds the card for Week / Bill cycle / Year / All-time; the Day tab uses `sellByDay().get(date)` and rewrites the static label `#cSellLbl` only when its text has to change. ROI simulation (`estimateSellProjection`) is not affected.
 
 ```text
 days            = full (non-partial) days, latest ≤ 365

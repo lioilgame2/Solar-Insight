@@ -157,7 +157,7 @@ test('alerts: problems of a day do not depend on which day was opened last', asy
   ok(afterSelf.includes('ใช้แบตกลางคืนสูง'), 'night battery use (80→30 and 60→40) must be flagged')
 })
 const cycleFiles = (o = {}) => datesFrom('2026-08-15', 31).map(d => H.apiDayFile(d, d === o.partial ? { untilMin: 600 } : {}))
-const cycleSum = A => A.json(`(async()=>{await refresh();const k=billCycleStartStr(2026,9);const ds=allDaysSummary.filter(d=>billPeriodKey(d.date)===k);return {n:ds.length,sum:ds.reduce((a,d)=>a+d.s.costTotal,0),kwhSame:ds.every(d=>d.s.imp===d.s._orig.imp),hiddenW:CYCLE_CALIBRATION['2026-09'].hiddenW}})()`)
+const cycleSum = A => A.json(`(async()=>{await refresh();const k=billCycleStartStr(2026,9);const ds=allDaysSummary.filter(d=>billPeriodKey(d.date)===k);return {n:ds.length,sum:ds.reduce((a,d)=>a+d.s.costTotal,0),kwhSame:ds.every(d=>d.s.imp===d.s._orig.imp),mOn:ds.reduce((a,d)=>a+d.s.meterOnKwh,0),mOff:ds.reduce((a,d)=>a+d.s.meterOffKwh,0),hiddenW:CYCLE_CALIBRATION['2026-09'].hiddenW}})()`)
 test('bill: daily costs of a billed TOU cycle add up to the bill, kWh untouched', async () => {
   const A = await boot()
   await A.sync(dirOf(cycleFiles({ partial: '2026-08-20' })))
@@ -166,6 +166,7 @@ test('bill: daily costs of a billed TOU cycle add up to the bill, kWh untouched'
   const r = await cycleSum(A)
   eq(r.n, 31, 'days in cycle'); ok(r.hiddenW > 0, 'bill kWh above inverter kWh must give a positive hidden load')
   near(r.sum, 900, 0.01, 'sum of daily costs'); ok(r.kwhSame, 'inverter kWh must not be altered')
+  near(r.mOn, 30, 1e-9, 'meter-side on-peak kWh of the days (one of them incomplete) add up to the bill'); near(r.mOff, 55, 1e-9, 'meter-side off-peak kWh add up to the bill')
 })
 test('bill: same when the cycle is before the TOU meter and the meter reads more than the inverter', async () => {
   const A = await boot()
@@ -176,6 +177,7 @@ test('bill: same when the cycle is before the TOU meter and the meter reads more
   const r = await cycleSum(A)
   ok(r.hiddenW > 20, 'hidden load expected (110 kWh billed vs 77 kWh seen)')
   near(r.sum, 500, 0.01, 'sum of daily costs')
+  near(r.mOn + r.mOff, 110, 1e-9, 'meter-side kWh of the days add up to the bill'); eq(r.mOn, 0, 'no on-peak before the TOU meter')
 })
 test('projection: end-of-cycle estimate ignores the unfinished day', async () => {
   const A = await boot('2026-08-25'), days = datesFrom('2026-08-15', 11)
@@ -553,6 +555,8 @@ test('backup: restoring an older backup keeps bills entered after it', async () 
 // ── period totals: one function adds days up, and every tab shows the same sums ──
 // 31 days = bill cycle 15 Aug–14 Sep 2026, each day buying a different amount so a skipped or doubled day shows
 const mixedCycle = () => datesFrom('2026-08-15', 31).map((d, i) => H.apiDayFile(d, { scale: 1 + (i % 5) * 0.3 }))
+// three bill cycles of data: 15 Aug–14 Sep, 15 Sep–14 Oct, 15 Oct–14 Nov
+const threeCycles = () => datesFrom('2026-08-15', 92).map((d, i) => H.apiDayFile(d, { scale: 1 + (i % 5) * 0.3 }))
 const SUM_KEYS = ['solar', 'load', 'imp', 'exp', 'onPeakImp', 'offPeakImp', 'costOn', 'costOff', 'costTotal', 'pv1', 'pv2', 'clipKwh']
 test('totals: aggregateDays adds a period exactly like adding its days by hand', async () => {
   const A = await boot('2026-09-20')
@@ -581,7 +585,7 @@ test('totals: week, bill-cycle, year, all-time, analysis and e-mail all show the
   const A = await boot('2026-09-20')
   await A.sync(dirOf(mixedCycle()))
   A.put('__b', [{ y: 2026, m: 9, cost: 900, onPeakKwh: 30, offPeakKwh: 55, ft: 0.1 }])
-  const days = await A.json(`(async()=>{actualBills=__b;await refresh();return allDaysSummary.map(d=>({date:d.date,solar:d.s.solar,load:d.s.load,imp:d.s.imp,cost:d.s.costTotal}))})()`)
+  const days = await A.json(`(async()=>{actualBills=__b;await refresh();return allDaysSummary.map(d=>({date:d.date,solar:d.s.solar,load:d.s.load,imp:d.s.meterKwh,cost:d.s.costTotal}))})()`)   // imp = kWh bought as the cards show it (the cycle has a bill, so the bill kWh shared over its days)
   const add = (list, k) => list.reduce((a, d) => a + d[k], 0)
   // what a card shows: {label, big number, baht}
   const cards = id => [...A.ctx.document.getElementById(id).innerHTML.matchAll(/card-lbl"[^>]*>([^<]*)<\/div>(?:<div><span class="card-val"[^>]*>([^<]*)<\/span>)?(?:(?:(?!card-lbl).)*?card-price"[^>]*>฿([\d.]+))?/gs)].map(m => ({ lbl: m[1], val: m[2], baht: m[3] }))
@@ -646,31 +650,35 @@ test('sell card: a cycle with a buy/sell bill shows the bill, split over days by
   await A.run(`renderDay('2026-08-16')`)
   eq([dayText(A, 'cSellKwh'), dayText(A, 'cSellCost')], ['0.0', '0.00'], 'a day before selling began (nothing exported) gets nothing from the bill')
 })
-test('sell card: days without a real sale keep the "(if)" estimate, and a period holding both kinds says so', async () => {
+test('sell card: after selling began, a cycle without a bill is estimated from the inverter export and the latest sale bill', async () => {
   const { A, days, cyc, share, ifKwh } = await sellApp([SALE_BILL])
-  const price = await A.json('getP().sell'), open = days.filter(d => d.date > '2026-09-14')
-  ok(ifKwh(open) > 10 && price > 0, 'oracle sanity: the unbilled days have an estimate')
+  const open = days.filter(d => d.date > '2026-09-14'), expOf = l => l.reduce((a, d) => a + d.exp, 0)
+  // the bill said 60 kWh were sold while the inverter exported expOf(cyc): the same proportion is applied to the days without a bill,
+  // and each estimated kWh is worth what a billed kWh paid (130.68 / 60)
+  const est = l => expOf(l) * 60 / expOf(cyc), paid = 130.68 / 60
+  ok(expOf(open) > 10 && Math.abs(60 / expOf(cyc) - 1) > 0.2, 'oracle sanity: unbilled days exported, and meter and inverter differ clearly')
   const both = (kwh, baht) => [kwh.toFixed(1), baht.toFixed(2)]
-  // next cycle has no bill yet → estimate = export + clipping, × the sell price
   await A.run(`(async()=>{curMonthKey=billPeriodKey('2026-09-16');await renderMonth()})()`)
   let c = sellCardOf(A, 'mCards')
-  eq([c.val, c.baht], both(ifKwh(open), ifKwh(open) * price), 'cycle without a bill: estimate'); ok(c.lbl.includes('ขายไฟ(if)'), 'cycle without a bill keeps the (if) label: ' + c.lbl)
+  eq([c.val, c.baht], both(est(open), est(open) * paid), 'cycle without a bill: inverter export × the proportion of the latest bill')
+  ok(c.lbl.includes('ประมาณ') && !c.lbl.includes('if') && !c.lbl.includes('บิลจริง'), 'cycle without a bill is labelled as an estimate: ' + c.lbl)
   // week Mon 14 Sep – Sun 20 Sep: one billed day + six estimated days
   await A.run(`renderWeek('2026-09-14')`)
   c = sellCardOf(A, 'wCards')
   const last = cyc.slice(-1)
-  eq([c.val, c.baht], both(share(last, 60) + ifKwh(open), share(last, 130.68) + ifKwh(open) * price), 'week across the cycle boundary: bill share of 14 Sep + estimate of 15–20 Sep')
-  ok(c.lbl.includes('บิลจริง + if'), 'mixed week label: ' + c.lbl)
+  eq([c.val, c.baht], both(share(last, 60) + est(open), share(last, 130.68) + est(open) * paid), 'week across the cycle boundary: bill share of 14 Sep + estimate of 15–20 Sep')
+  ok(c.lbl.includes('บิลจริง + ประมาณ'), 'mixed week label: ' + c.lbl)
   for (const [id, code, name] of [['yCards', '(async()=>{curYear=2026;await renderYear()})()', 'year tab'], ['tCards', 'renderAllTime()', 'all-time tab']]) {
     await A.run(code); c = sellCardOf(A, id)
-    eq([c.val, c.baht], both(60 + ifKwh(open), 130.68 + ifKwh(open) * price), name + ': the whole bill + estimate of the unbilled days')
-    ok(c.lbl.includes('บิลจริง + if'), name + ' label: ' + c.lbl)
+    eq([c.val, c.baht], both(60 + est(open), 130.68 + est(open) * paid), name + ': the whole bill + estimate of the unbilled days')
+    ok(c.lbl.includes('บิลจริง + ประมาณ'), name + ' label: ' + c.lbl)
   }
   // day tab: the label follows the day being shown
   await A.run(`renderDay('2026-09-10')`); ok(dayText(A, 'cSellLbl').includes('บิลจริง'), 'billed day label')
-  await A.run(`renderDay('2026-09-16')`); ok(dayText(A, 'cSellLbl').includes('ขายไฟ(if)'), 'back on an unbilled day the label returns to (if): ' + dayText(A, 'cSellLbl'))
+  await A.run(`renderDay('2026-09-16')`); ok(dayText(A, 'cSellLbl').includes('ขายไฟ (ประมาณ)'), 'on an unbilled day the label changes to the estimate: ' + dayText(A, 'cSellLbl'))
   const d16 = days.find(d => d.date === '2026-09-16')
-  eq([dayText(A, 'cSellKwh'), dayText(A, 'cSellCost')], both(ifKwh([d16]), ifKwh([d16]) * price), 'unbilled day: estimate')
+  eq([dayText(A, 'cSellKwh'), dayText(A, 'cSellCost')], both(est([d16]), est([d16]) * paid), 'unbilled day: estimate')
+  ok(ifKwh(open) > est(open), 'the estimate no longer adds clipping that was never sold')
 })
 test('sell card: which bills count as a real sale', async () => {
   const monthCard = async bills => {
@@ -685,6 +693,91 @@ test('sell card: which bills count as a real sale', async () => {
   ok(c.lbl.includes('ขายไฟ(if)') && c.val === c.est, `registered to sell but nothing sold yet → still the estimate (${c.lbl} ${c.val})`)
   c = await monthCard([{ y: 2026, m: 8, cost: 800, sellKwh: 50, sellAmt: 110, sellWht: 1.1 }, { ...plain, sellKwh: 0, sellAmt: 0 }])
   eq([c.val, c.baht], ['0.0', '0.00'], 'after the first real sale, a cycle whose bill says 0 sold shows the real 0'); ok(c.lbl.includes('บิลจริง'), 'and is labelled as the bill: ' + c.lbl)
+})
+test('sell card: a year holding days before selling began, a billed cycle and an unbilled cycle shows all three', async () => {
+  // three cycles of data; only the middle one (15 Sep–14 Oct) has a sale bill
+  const A = await boot('2026-11-20')
+  await A.sync(dirOf(threeCycles()))
+  A.put('__b', [{ y: 2026, m: 10, cost: 800, sellKwh: 40, sellAmt: 88, sellWht: 0.88 }])   // received 87.12
+  const days = await A.json(`(async()=>{actualBills=__b;await refresh();return allDaysSummary.map(d=>({date:d.date,exp:d.s.exp,clip:d.s.clipKwh||0}))})()`)
+  const c1 = days.filter(d => d.date <= '2026-09-14'), c2 = days.filter(d => d.date >= '2026-09-15' && d.date <= '2026-10-14'), c3 = days.filter(d => d.date >= '2026-10-15')
+  const exp = l => l.reduce((a, d) => a + d.exp, 0), ifKwh = l => l.reduce((a, d) => a + d.exp + d.clip, 0), price = await A.json('getP().sell')
+  ok(exp(c1) > 50 && exp(c2) > 50 && exp(c3) > 50, 'oracle sanity: every cycle exported')
+  const est = exp(c3) * 40 / exp(c2)
+  await A.run('(async()=>{curYear=2026;await renderYear()})()')
+  const c = sellCardOf(A, 'yCards')
+  eq([c.val, c.baht], [(ifKwh(c1) + 40 + est).toFixed(1), (ifKwh(c1) * price + 87.12 + est * 87.12 / 40).toFixed(2)], 'year = (export + clipping) before selling began + the bill + estimate after it')
+  ok(c.lbl.includes('บิลจริง + ประมาณ + if'), 'label names all three kinds: ' + c.lbl)
+  await A.run(`renderDay('2026-08-30')`)
+  ok(!/บิลจริง|ประมาณ/.test(dayText(A, 'cSellLbl')), 'a day before selling began keeps the (if) label: ' + dayText(A, 'cSellLbl'))
+})
+// ── buy cards follow the meter: bill kWh where a bill exists, inverter + the learned gap where it does not (v2.2.27) ──
+const buyCards = (A, id) => { const c = cardsOf(A, id), f = w => { const x = c.find(c => c.lbl.includes(w)); ok(x, `card "${w}" not found in #${id}`); return x }; return { on: f('On-peak'), off: f('Off-peak'), all: f('รวมซื้อ') } }
+// the app's per-day figures the tests build their own expectation from: inverter kWh by period and the day type
+const meterDays = A => A.json(`(async()=>{await refresh();return allDaysSummary.map(d=>({date:d.date,on:d.s._orig.onPeakImp,off:d.s._orig.offPeakImp,imp:d.s._orig.imp,mOn:d.s.meterOnKwh,mOff:d.s.meterOffKwh,kind:d.s.meterKind,cost:d.s.costTotal,cOn:d.s.costOn,cOff:d.s.costOff,
+  offDay:isOffPeakDay(d.date),rawSame:d.s.imp===d.s._orig.imp&&d.s.onPeakImp===d.s._orig.onPeakImp&&d.s.offPeakImp===d.s._orig.offPeakImp}))})()`)
+// meter view of a day before any scaling: inverter kWh + a constant load of W watts the inverter cannot see (13 on-peak hours on a working day)
+const withGap = (d, W) => ({ on: d.offDay ? 0 : d.on + W / 1000 * 13, off: d.off + W / 1000 * (d.offDay ? 24 : 11) })
+test('bill: On/Off-peak cards of a billed cycle show the kWh and baht of the bill, shared out over its days', async () => {
+  const A = await boot('2026-09-20')
+  await A.sync(dirOf(mixedCycle()))
+  const bill = { y: 2026, m: 9, cost: 900, onPeakKwh: 60, offPeakKwh: 150, ft: 0.1 }   // 210 kWh billed, about 124 kWh seen by the inverter
+  A.put('__b', [bill]); A.run('actualBills=__b')
+  const days = await meterDays(A), W = await A.json(`CYCLE_CALIBRATION['2026-09'].hiddenW`)
+  eq(days.length, 31, 'days'); ok(W > 0, 'the bill is above the inverter, so there is a gap to share out')
+  const sum = (l, f) => l.reduce((a, d) => a + f(d), 0)
+  near(sum(days, d => d.mOn), 60, 1e-9, 'on-peak kWh of the days add up to the bill'); near(sum(days, d => d.mOff), 150, 1e-9, 'off-peak kWh of the days add up to the bill')
+  ok(days.every(d => d.kind === 'bill' && d.rawSame), 'every day is marked as billed and the inverter kWh are left as measured')
+  ok(days.filter(d => d.offDay).length >= 8 && days.filter(d => d.offDay).every(d => d.mOn === 0), 'weekends have no on-peak kWh')
+  // a day's share of the bill is in proportion to its own meter-side kWh (inverter + gap)
+  const gOn = sum(days, d => withGap(d, W).on), gOff = sum(days, d => withGap(d, W).off), d5 = days[5]
+  near(d5.mOn, 60 * withGap(d5, W).on / gOn, 1e-9, 'share of one working day, on-peak'); near(d5.mOff, 150 * withGap(d5, W).off / gOff, 1e-9, 'share of one working day, off-peak')
+  // baht: bill kWh × tariff, the whole scaled by one factor so the cycle equals the bill
+  const k = 900 / ((60 * (T.on + 0.1) + 150 * (T.off + 0.1) + T.srv) * T.vat), bahtOn = 60 * (T.on + 0.1) * T.vat * k
+  await A.run(`(async()=>{curMonthKey=billPeriodKey('2026-09-01');await renderMonth()})()`)
+  let c = buyCards(A, 'mCards')
+  eq([c.on.val, c.off.val, c.all.val], ['60.0', '150.0', '210.0'], 'bill-cycle tab kWh')
+  eq([c.on.baht, c.off.baht, c.all.baht], [bahtOn.toFixed(2), (900 - bahtOn).toFixed(2), '900.00'], 'bill-cycle tab baht')
+  const wk = days.filter(d => d.date >= '2026-08-31' && d.date <= '2026-09-06')
+  await A.run(`renderWeek('2026-08-31')`); c = buyCards(A, 'wCards')
+  eq([c.on.val, c.off.val], [(60 * sum(wk, d => withGap(d, W).on) / gOn).toFixed(1), (150 * sum(wk, d => withGap(d, W).off) / gOff).toFixed(1)], 'week tab kWh = the share of those 7 days')
+  await A.run(`renderDay(${JSON.stringify(d5.date)})`)
+  eq([dayText(A, 'cOnImp'), dayText(A, 'cOffImp')], [d5.mOn.toFixed(1), d5.mOff.toFixed(1)], 'day tab kWh')
+  ok(dayText(A, 'cOnCost').startsWith(d5.cOn.toFixed(2)) && Math.abs(d5.cOn - d5.mOn * (T.on + 0.1) * T.vat * k) < 1e-9, 'day tab on-peak baht = its kWh × tariff × the cycle factor')
+})
+// the gap of one billed cycle as a constant load: (bill kWh − inverter kWh) ÷ hours of the cycle
+const gapW = (days, billKwh) => (billKwh - days.reduce((a, d) => a + d.imp, 0)) / (days.length * 24) * 1000
+test('gap: a cycle without a bill shows inverter kWh plus the gap learned from bills of the same meter', async () => {
+  const A = await boot('2026-11-20')
+  await A.sync(dirOf(threeCycles()))
+  const b1 = { y: 2026, m: 9, cost: 900, onPeakKwh: 60, offPeakKwh: 150, ft: 0.1 }, b2 = { y: 2026, m: 10, cost: 800, onPeakKwh: 50, offPeakKwh: 110, ft: 0.1 }
+  const run = async (bills, meterChange) => {
+    A.put('__b', bills); A.run(`actualBills=__b;applySystemInfo({meterChange:${JSON.stringify(meterChange)}})`)
+    const days = await meterDays(A)
+    return { c1: days.filter(d => d.date <= '2026-09-14'), c2: days.filter(d => d.date >= '2026-09-15' && d.date <= '2026-10-14'), c3: days.filter(d => d.date >= '2026-10-15') }
+  }
+  const uses = (list, W, msg) => {
+    ok(list.every(d => d.kind === 'est' && d.rawSame), msg + ': days are marked as estimated, inverter kWh untouched')
+    for (const d of list) { near(d.mOn, withGap(d, W).on, 1e-9, `${msg}: on-peak of ${d.date}`); near(d.mOff, withGap(d, W).off, 1e-9, `${msg}: off-peak of ${d.date}`) }
+  }
+  let r = await run([b1], '')
+  const W1 = gapW(r.c1, 210)
+  eq([r.c1.length, r.c2.length, r.c3.length], [31, 30, 31], 'days per cycle'); ok(W1 > 50, 'oracle sanity: the first bill is well above the inverter')
+  uses(r.c2.concat(r.c3), W1, 'one bill')
+  await A.run(`(async()=>{curMonthKey=billPeriodKey('2026-10-01');await renderMonth()})()`)
+  const c = buyCards(A, 'mCards'), sumOf = (l, f) => l.reduce((a, d) => a + f(d), 0)
+  eq([c.on.val, c.off.val], [sumOf(r.c2, d => withGap(d, W1).on).toFixed(1), sumOf(r.c2, d => withGap(d, W1).off).toFixed(1)], 'bill-cycle tab of the unbilled cycle')
+  ok(/ประมาณ[^"]*inverter วัดได้/.test(A.ctx.document.getElementById('mCards').innerHTML), 'the card says the kWh are an estimate and what the inverter measured')
+  r = await run([b1, b2], '')
+  const W2 = gapW(r.c2, 160)
+  ok(W2 > 20 && Math.abs(W2 - W1) > 20, 'oracle sanity: the two bills give different gaps')
+  uses(r.c3, (W1 + W2) / 2, 'two bills of one meter (middle value)')
+  r = await run([b1, b2], '2026-09-15')
+  uses(r.c3, W2, 'meter replaced 15 Sep: only the bill of the new meter counts for the new meter')
+  r = await run([b1], '2026-09-15')
+  uses(r.c2.concat(r.c3), W1, 'new meter without a bill yet: the gap of the old meter is used meanwhile')
+  r = await run([b1, b2], '2026-10-01')
+  uses(r.c3, W1, 'meter replaced in the middle of cycle 2: that bill mixes two meters and is not used')
 })
 test('files: VAT 1.07 and 30.4 days per month are each written once in the app code', () => {
   const { main } = H.readApp(APP)

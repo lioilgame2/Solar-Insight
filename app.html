@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script>console.log("New Version 2.2.26");</script>
+<script>console.log("New Version 2.2.27");</script>
 <!-- SheetJS 0.20.3 + Chart.js 4.4.0 — integrity (SRI) กันไฟล์บน CDN ถูกแก้ · v2.2.20 เลิก fallback ไป xlsx 0.18.5 (มีช่องโหว่) -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous"></script>
@@ -857,7 +857,8 @@ body{
         <div><b>ค่าที่มี <span style="color:var(--alert)">*</span></b> คือค่าเงินที่ถูกปรับตามบิลจริงหรือ K-Factor แล้ว</div>
         <div><b>Coverage</b> คือสัดส่วนวันที่มีข้อมูล inverter ในรอบบิล — รอบที่ไม่ถึง 90% จะไม่ถูกใช้คำนวณ K-Factor</div>
         <div><b>Baseline</b> คือค่าไฟที่ควรจ่ายถ้าไม่มีโซลาร์ (คิดอัตราก้าวหน้าต่อรอบบิล) ใช้คิดยอดประหยัดและ ROI</div>
-        <div><b>Clipping</b> คือไฟโซลาร์ที่ผลิตได้แต่ถูกตัดทิ้ง เพราะแบตเต็มหรือกันย้อน · <b>ขายไฟ(if)</b> = export จริง + clipping ประมาณการ · รอบบิลที่ขายไฟจริงแล้ว การ์ดเปลี่ยนเป็น <b>ขายไฟ (บิลจริง)</b> = หน่วยและเงินที่ได้รับตามบิล</div>
+        <div><b>Clipping</b> คือไฟโซลาร์ที่ผลิตได้แต่ถูกตัดทิ้ง เพราะแบตเต็มหรือกันย้อน · <b>ขายไฟ(if)</b> = export จริง + clipping ประมาณการ · รอบบิลที่ขายไฟจริงแล้ว การ์ดเปลี่ยนเป็น <b>ขายไฟ (บิลจริง)</b> = หน่วยและเงินที่ได้รับตามบิล · รอบหลังเริ่มขายที่ยังไม่มีบิล = <b>ขายไฟ (ประมาณ)</b></div>
+        <div><b>ซื้อไฟ On/Off-peak (kWh)</b> รอบที่มีบิล = หน่วยตามบิล แบ่งเป็นรายวัน · รอบที่ยังไม่มีบิล = inverter + ส่วนต่างมิเตอร์ที่เรียนรู้จากบิลล่าสุด (มี <span style="color:#ef4444">*</span> ชี้เพื่อดูค่าที่ inverter วัดได้) · กราฟพลังงานและ % พึ่งตัวเองยังใช้ค่า inverter</div>
         <div><b>Self-Sufficiency</b> คือ % ไฟที่ใช้ในบ้านโดยไม่ต้องซื้อ = (ไฟที่ใช้ − ไฟที่ซื้อ) ÷ ไฟที่ใช้ คิดจากพลังงานรวมของช่วงนั้น</div>
         <div><b>EFC (Battery cycle)</b> คือจำนวนรอบชาร์จเต็มเทียบเท่า = (ชาร์จ + จ่าย) ÷ (2 × ความจุแบต nominal) — แบบเดียวกับสเปก cycle ของผู้ผลิต</div>
         <div><b>Simulation</b> คือการจำลองผลลัพธ์เพิ่มเติม เช่น optimizer, ขายไฟ หรือเพิ่มแบต เพื่อดูทิศทางความคุ้มค่า (เปิด/ปิดได้ในปุ่ม <b>ระบบ</b>)</div>
@@ -1653,6 +1654,7 @@ body{
           </div>
           <div class="roi-input"><label>Start date <span class="field-mark calc" title="ใช้คำนวณ"></span></label><input id="sysStartDate" type="date"></div>
           <div class="roi-input"><label>TOU date <span class="field-mark calc" title="ใช้คำนวณ"></span></label><input id="sysTouStart" type="date"></div>
+          <div class="roi-input"><label title="วันที่การไฟฟ้าเปลี่ยนมิเตอร์ตัวล่าสุด เช่นตอนเริ่มขายไฟ — ส่วนต่างระหว่าง inverter กับมิเตอร์ จะเรียนรู้จากบิลของมิเตอร์ตัวใหม่แยกจากตัวเดิม · เว้นว่างถ้าไม่เคยเปลี่ยน">วันเปลี่ยนมิเตอร์ <span class="field-mark calc" title="ใช้คำนวณ"></span></label><input id="sysMeterChange" type="date"></div>
           <div class="roi-input"><label>Bill day <span class="field-mark calc" title="ใช้คำนวณ"></span></label><input id="sysBillDay" type="number" min="1" max="28"></div>
           <div class="sys-note" style="grid-column:1 / -1;font-size:.74rem;color:var(--muted)">ก่อนวันเริ่ม TOU ระบบจะคิดค่าไฟแบบ Flat ทั้งวัน และกราฟเปรียบเทียบ String เวอร์ชันนี้รองรับสูงสุด 2 String</div>
         </div>
@@ -1896,7 +1898,7 @@ body{
 <!-- Helper script template (ดาวน์โหลดจากหน้าตั้งค่า Deye) -->
 <script type="text/plain" id="deyeSyncPs1">
 <#
-  deye-sync.ps1  -  Solar Insight helper (v2.2.26)
+  deye-sync.ps1  -  Solar Insight helper (v2.2.27)
   Pulls daily inverter data from DeyeCloud OpenAPI and saves one JSON file per day
   into the "deye-data" folder next to this script. Then click the cloud button in the app.
   Needs: deye-sync.config.json in the same folder (download it from the app: Deye Cloud settings).
@@ -2570,7 +2572,7 @@ Write-RunStatus $true ('Done: ' + $saved + ' day(s) saved')
 
 <script>
 // เลขเวอร์ชันของแอป — แสดงที่มุมขวาบน · tools/check.js ตรวจให้ตรงกับบรรทัด console.log ด้านบนและหัวไฟล์ deye-sync.ps1
-const APP_VERSION='2.2.26'
+const APP_VERSION='2.2.27'
 
 // ── Sensor colors (hex — CSS vars don't work in Canvas) ──────────────────────
 const CLR={solar:'#4ade80',load:'#fb923c',batt:'#818cf8',grid:'#38bdf8',soc:'#c084fc',
@@ -2581,6 +2583,7 @@ const CFG={
   sys:{panels:10,wp:645,peakSunH:4.5,battKwh:10.24,battAmp:48,battModel:'PYLON LiFePO4',invKw:5,battEmptyPct:21,battRechargePct:25,battCycles:6000,pvModel:'LONGi LR7-72HYD-645M',pvEff:23.9},
   startDate:'2026-04-10',
   touStart:'2026-05-05',   // วันที่ติด meter TOU
+  meterChange:'',          // วันที่เปลี่ยนมิเตอร์ตัวล่าสุด (เช่นตอนเริ่มขายไฟ) · '' = ไม่เคยเปลี่ยน — ส่วนต่าง inverter–มิเตอร์ เรียนรู้แยกตามมิเตอร์
   billDay:15,              // วันเริ่มรอบบิล
   systemCost:152350,
   costNote:{solar:209000,tou:3350,taxDeduction:60000},
@@ -2923,12 +2926,14 @@ function computeCycleCalibrations(validBills, P) {
               invFtKwh: 0,
               daysInCycle: 0,
               normKwh: [],    // v2.2.21: ไฟซื้อรายวันของ "วันก่อน TOU" — คิดเงินรวมกับไฟแฝงทีหลัง (อัตราขั้นบันไดขึ้นกับหน่วยรวมของวัน)
-              hOnH: 0, hOffH: 0, hNormH: 0   // ชั่วโมง on/off/normal ของวันที่มีข้อมูล (ใช้กับไฟที่มิเตอร์นับเพิ่ม)
+              hOnH: 0, hOffH: 0, hNormH: 0,  // ชั่วโมง on/off/normal ของวันที่มีข้อมูล (ใช้กับไฟที่มิเตอร์นับเพิ่ม)
+              mKwh: {on: 0, off: 0, norm: 0}, mH: {on: 0, off: 0, norm: 0}   // v2.2.27: ผลรวม meterParts ของทุกวันเต็ม (kWh ที่ inverter เห็น / ชั่วโมง แยกตามช่วงอัตรา)
           };
       }
       if (isPartial) { cycleSums[cycleKey].partial++; continue; }   // ไฟซื้อของวันไม่เต็มวันไม่ครบ → ไม่เอาไปเทียบบิล
       cycleSums[cycleKey].days++;
       cycleSums[cycleKey].imp += orig.imp || 0;
+      { const mp = meterParts(orig, x.date), cs = cycleSums[cycleKey]; for (const k of METER_PARTS) { cs.mKwh[k] += mp[k].kwh; cs.mH[k] += mp[k].h; } }
       // แยกถังตามประเภทวัน — รอบบิลคาบเกี่ยว pre-TOU/TOU (เช่นรอบที่เปลี่ยนมิเตอร์)
       // ห้ามเอาไฟทั้งวันของวันก่อน TOU ไปอยู่ในตัวหารของ K_off ไม่งั้น K เพี้ยนหนัก
       const isTouK = touActive(x.date);
@@ -2987,10 +2992,16 @@ function computeCycleCalibrations(validBills, P) {
        if (cov >= 0.9 && w > -500 && w < 3000) wHist.push({ y: b.y, m: b.m, w, key });
    }
    wHist.sort((a,b) => (b.y - a.y) || (b.m - a.m));
-   const wr = wHist.slice(0, 3).map(x => x.w).sort((a,b) => a - b);
    // v2.2.20: ไฟแฝงติดลบไม่มีจริง (inverter นับเกินมิเตอร์เล็กน้อย) → ใช้ 0 กันค่าไฟรายวันติดลบ · cycW[].w ยังเก็บค่าดิบไว้แสดงในการ์ด ⚖️
-   const wMed = wr.length ? (wr.length % 2 ? wr[(wr.length-1)/2] : (wr[wr.length/2-1] + wr[wr.length/2]) / 2) : null;
-   const activeW = wMed == null ? null : Math.max(0, wMed);
+   // v2.2.27: แยกตามมิเตอร์ (CFG.meterChange) — บิลของมิเตอร์เก่าไม่ถูกเฉลี่ยปนกับมิเตอร์ใหม่ · ไม่ได้ตั้งวันเปลี่ยน = มิเตอร์เดียว ผลเท่าเดิม
+   const eraW = {};
+   for (const e of [0, 1]) {
+       const top = wHist.filter(x => meterEraOfCycle(x.key) === e).slice(0, 3), wr = top.map(x => x.w).sort((a,b) => a - b);
+       if (wr.length) eraW[e] = { w: Math.max(0, wr.length % 2 ? wr[(wr.length-1)/2] : (wr[wr.length/2-1] + wr[wr.length/2]) / 2), keys: top.map(x => x.key) };
+   }
+   const wOf = cycleKey => { const g = gapWOf(eraW, cycleKey); return g ? g.w : null; };
+   const nowGap = gapWOf(eraW, getCycleKeyForDate(new Date(), bd));   // ของรอบปัจจุบัน — ใช้แสดงผล
+   const activeW = nowGap ? nowGap.w : null;
    // ไฟแฝงของวัน TOU คิดตามชั่วโมง on/off · วันก่อน TOU คิดใน normDaysCost (รวมกับไฟซื้อของวันนั้นก่อนหาอัตราขั้นบันได)
    const hiddenEnergyCost = (sm, W, ft) => W / 1000 * (sm.hOnH * (P.on + ft) + sm.hOffH * (P.off + ft));
    // v2.2.21: ต้องคิดแบบเดียวกับ applyCalibration ทุกตัวอักษร ไม่งั้นผลรวมรายวันของรอบไม่เท่าบิล
@@ -3007,15 +3018,37 @@ function computeCycleCalibrations(validBills, P) {
            const parsedCost = b.cost !== undefined && b.cost !== '' ? parseFloat(b.cost) : NaN;
            const realCost = Number.isFinite(parsedCost) ? parsedCost : null;
            const billFt = b.ft !== undefined && !isNaN(parseFloat(b.ft)) ? parseFloat(b.ft) : P.ft;
-           const hiddenW = Math.max(0, cycW[cycleKey] ? cycW[cycleKey].w : (activeW || 0));
-           const invCostTotal = (sum.invBaseNoFt + (sum.invFtKwh * billFt) + hiddenEnergyCost(sum, hiddenW, billFt) + normDaysCost(sum, hiddenW, billFt) + (P.srv / (sum.daysInCycle || DAYS_PER_MONTH) * sum.days)) * VAT;
+           const hiddenW = Math.max(0, cycW[cycleKey] ? cycW[cycleKey].w : (wOf(cycleKey) || 0));
+           // coverage = สัดส่วนวันที่มีข้อมูล inverter ในรอบบิล — บิลจริงครอบคลุมทั้งรอบ
+           // จึงต้องเทียบเฉพาะส่วนของบิลที่ตรงกับวันที่มีข้อมูล (เดิมเอาบิลเต็มรอบไปหารวันที่มีข้อมูล → ค่าไฟ/K เพี้ยนสูง)
+           const coverage = Math.min(1, sum.days / (sum.daysInCycle || sum.days || 1));
+           // v2.2.27: หน่วยในบิล → ตัวคูณของแต่ละช่วงอัตรา ที่ทำให้ kWh ฝั่งมิเตอร์ของทุกวันรวมกัน = หน่วยในบิล (× coverage)
+           //   kWh ฝั่งมิเตอร์ของวัน (ก่อนคูณ) = ที่ inverter เห็น + ไฟแฝง W × ชั่วโมงของช่วงนั้น   → ดู meterParts / meterKwhOf
+           //   ช่วงที่ inverter ไม่เห็นการซื้อเลยแต่บิลมีหน่วย → แบ่งตามจำนวนชั่วโมง (ph = kWh ต่อชั่วโมง)
+           const kwhOf = v => (v === undefined || v === '' || v === null) ? NaN : parseFloat(v);
+           const bOn = kwhOf(b.onPeakKwh), bOff = kwhOf(b.offPeakKwh), bNorm = kwhOf(b.normalKwh);
+           const mh = sum.mH, comp = k => sum.mKwh[k] + hiddenW / 1000 * mh[k];
+           const scaleTo = (billKwh, c, hrs) => c > 0 ? { f: billKwh * coverage / c, ph: 0 } : { f: 0, ph: hrs > 0 ? billKwh * coverage / hrs : 0 };
+           let meter = null;
+           if (Number.isFinite(bOn) && Number.isFinite(bOff)) {
+               const on = scaleTo(bOn, comp('on'), mh.on);
+               if (Number.isFinite(bNorm)) meter = { on, off: scaleTo(bOff, comp('off'), mh.off), norm: scaleTo(bNorm, comp('norm'), mh.norm) };
+               else { const o = scaleTo(bOff, comp('off') + comp('norm'), mh.off + mh.norm); meter = { on, off: o, norm: o }; }   // บิล TOU: วันก่อน TOU (ถ้ามี) นับเป็น Off-Peak
+           } else if (Number.isFinite(bNorm)) {
+               const a = scaleTo(bNorm, comp('on') + comp('off') + comp('norm'), mh.on + mh.off + mh.norm); meter = { on: a, off: a, norm: a };   // บิลอัตราปกติ: ช่องเดียวทั้งรอบ
+           }
+           const meterTot = k => meter ? comp(k) * meter[k].f + mh[k] * meter[k].ph : 0;
+           const meterOnTotal = meterTot('on'), meterOffTotal = meterTot('off') + meterTot('norm');
+           // บิล TOU ที่ทุกวันในรอบเป็นวัน TOU → คิดเงินจากหน่วยในบิลตรง ๆ (On × อัตรา On, Off × อัตรา Off) แล้วค่อยปรับให้เท่ายอดบิล
+           const touBill = !!meter && Number.isFinite(bOn) && Number.isFinite(bOff) && !Number.isFinite(bNorm) && mh.norm === 0;
+           const srvCycle = P.srv / (sum.daysInCycle || DAYS_PER_MONTH) * sum.days;
+           const invCostTotal = touBill
+               ? (meterOnTotal * (P.on + billFt) + meterOffTotal * (P.off + billFt) + srvCycle) * VAT
+               : (sum.invBaseNoFt + (sum.invFtKwh * billFt) + hiddenEnergyCost(sum, hiddenW, billFt) + normDaysCost(sum, hiddenW, billFt) + srvCycle) * VAT;
            let ratio = 1;
            let isZeroCost = false;
            let avgDailyCost = 0;
            
-           // coverage = สัดส่วนวันที่มีข้อมูล inverter ในรอบบิล — บิลจริงครอบคลุมทั้งรอบ
-           // จึงต้องเทียบเฉพาะส่วนของบิลที่ตรงกับวันที่มีข้อมูล (เดิมเอาบิลเต็มรอบไปหารวันที่มีข้อมูล → ค่าไฟ/K เพี้ยนสูง)
-           const coverage = Math.min(1, sum.days / (sum.daysInCycle || sum.days || 1));
            // ค่าไฟเฉลี่ยต่อวันเต็มของรอบ (ส่วนของบิลจริง) — ใช้กับวันไม่เต็มวัน เพื่อให้ผลรวมทั้งรอบ = บิลจริง
            const fullDayAvg = realCost !== null ? realCost * coverage / sum.days : 0;
            if (realCost !== null) {
@@ -3028,7 +3061,6 @@ function computeCycleCalibrations(validBills, P) {
            }
            
            let kN = 1, kO = 1, kF = 1;
-           const kwhOf = v => (v === undefined || v === '' || v === null) ? NaN : parseFloat(v);
            // เทียบ kWh ของบิลกับ inverter เฉพาะวันประเภทเดียวกัน:
            // Normal ↔ วันก่อน TOU, On/Off ↔ วัน TOU เท่านั้น
            if (Number.isFinite(kwhOf(b.normalKwh)) && sum.normalImp > 0) kN = kwhOf(b.normalKwh) * coverage / sum.normalImp;
@@ -3047,6 +3079,9 @@ function computeCycleCalibrations(validBills, P) {
                ft: billFt,
                coverage: coverage,
                hiddenW: hiddenW,
+               meter: meter,           // ตัวคูณ kWh ตามบิล (null = บิลไม่มีหน่วย)
+               meterAvg: meter ? { on: meterOnTotal / sum.days, off: meterOffTotal / sum.days } : null,   // เฉลี่ยต่อวันเต็ม — ใช้กับวันไม่เต็มวัน
+               touBill: touBill,
                gap: cycW[cycleKey] || null,
                billObj: b
            };
@@ -3082,11 +3117,42 @@ function computeCycleCalibrations(validBills, P) {
    
    result.activeK = activeK;
    result.activeW = activeW;
+   result.eraW = eraW;                              // ไฟแฝงแยกตามมิเตอร์ → gapWOf(eraW, cycleKey)
+   result.wUsedKeys = nowGap ? nowGap.keys : [];    // บิลที่ใช้หาค่าของรอบปัจจุบัน
    result.wHist = wHist;
    result.cycW = cycW;
    return result;
 }
 
+// ── kWh ฝั่งมิเตอร์ (v2.2.27) ────────────────────────────────────────────────
+// inverter เห็นไฟที่ซื้อน้อยกว่ามิเตอร์ของการไฟฟ้า (มีโหลดที่ไม่ผ่าน CT ของ inverter) → การ์ด "ซื้อไฟ" แสดง kWh ฝั่งมิเตอร์:
+//   รอบที่มีบิล   = หน่วยในบิล แบ่งให้แต่ละวันตามสัดส่วน kWh ฝั่งมิเตอร์ของวันนั้น (รวมทั้งรอบ = บิลพอดี)     → meterKind 'bill'
+//   รอบยังไม่มีบิล = ที่ inverter เห็น + ไฟแฝง W × ชั่วโมง (W = ส่วนต่างที่เรียนรู้จากบิลล่าสุด)                  → meterKind 'est'
+//   ตัวอย่าง: วันทำงาน inverter เห็น On 0.9 kWh, W = 60 → 0.9 + 0.060×13 = 1.68 kWh · ถ้าทั้งรอบรวมได้ 28 kWh แต่บิล On = 30 → วันนี้ = 1.68 × 30/28 = 1.80 kWh
+// ค่าที่ inverter วัด (s.imp / s.onPeakImp / s.offPeakImp) ไม่ถูกแก้ — กราฟพลังงานและ % พึ่งตัวเองยังใช้ค่า inverter
+// รอบบิลนี้ใช้มิเตอร์ตัวไหน: 0 = ตัวเดิม · 1 = ตัวใหม่ (ตั้งแต่ CFG.meterChange) · null = รอบที่คร่อมวันเปลี่ยน (สองตัวปนกัน → ไม่ใช้เรียนรู้ส่วนต่าง)
+function meterEraOfCycle(cycleKey){
+  const mc=CFG.meterChange;if(!mc)return 0
+  const [y,m]=cycleKey.split('-').map(Number),start=billCycleStartStr(y,m),next=`${y}-${pad2(m)}-${pad2(CFG.billDay||15)}`
+  return start>=mc?1:next<=mc?0:null
+}
+// ไฟแฝง (W) ที่ใช้กับรอบบิลหนึ่ง = ค่ากลางของ 3 บิลล่าสุดของมิเตอร์ตัวเดียวกัน · มิเตอร์ตัวนั้นยังไม่มีบิล → ใช้ของอีกตัวไปก่อน
+// eraW = {0:{w,keys},1:{w,keys}} จาก computeCycleCalibrations · คืน null เมื่อยังไม่มีบิลที่หาส่วนต่างได้เลย
+function gapWOf(eraW,cycleKey){const e=meterEraOfCycle(cycleKey)||0;return (eraW&&(eraW[e]||eraW[e?0:1]))||null}
+const METER_PARTS=['on','off','norm']
+// ส่วนของวันแยกตามช่วงอัตรา: kWh ที่ inverter เห็น และจำนวนชั่วโมงของช่วงนั้น (norm = วันก่อนเริ่ม TOU)
+function meterParts(orig, dateStr){
+  const tou=touActive(dateStr),offDay=isOffPeakDay(dateStr),z={kwh:0,h:0}
+  if(tou&&!offDay)return {on:{kwh:orig.onPeakImp||0,h:ON_PEAK_HOURS},off:{kwh:orig.offPeakImp||0,h:24-ON_PEAK_HOURS},norm:z}
+  if(tou)return {on:z,off:{kwh:orig.offPeakImp||0,h:24},norm:z}
+  return {on:z,off:z,norm:{kwh:orig.imp||orig.offPeakImp||0,h:24}}
+}
+const METER_NO_SCALE={on:{f:1,ph:0},off:{f:1,ph:0},norm:{f:1,ph:0}}
+// kWh ฝั่งมิเตอร์ของวัน: (inverter + W×ชั่วโมง) × ตัวคูณตามบิล  (+ kWh ต่อชั่วโมง กรณี inverter ไม่เห็นการซื้อเลย)
+function meterKwhOf(mp, scale, W){
+  const hk=Math.max(0,W||0)/1000,part=k=>(mp[k].kwh+hk*mp[k].h)*scale[k].f+mp[k].h*scale[k].ph
+  return {on:part('on'),off:part('off')+part('norm')}
+}
 function applyCalibration(s, dateStr) {
   if (!s || !dateStr) return;
   const bd = CFG.billDay || 15;
@@ -3141,13 +3207,29 @@ function applyCalibration(s, dateStr) {
       };
   };
 
+  // kWh ฝั่งมิเตอร์: เริ่มจากค่า inverter (ไม่ปรับ) แล้วแต่ละกรณีด้านล่างเปลี่ยนเมื่อมีบิล/มีส่วนต่างให้ชดเชย
+  const mp = meterParts(orig, dateStr);
+  let meterOn = orig.onPeakImp, meterOff = orig.offPeakImp, meterAll = orig.imp, meterKind = '';
+  const setMeter = (m, kind) => { meterOn = m.on; meterOff = m.off; meterAll = m.on + m.off; meterKind = kind; };
+
   if (cal && cal.hasBill) {
+      if (!isPartial) {
+          if (cal.meter) setMeter(meterKwhOf(mp, cal.meter, cal.hiddenW), 'bill');
+          else if (cal.hiddenW > 0) setMeter(meterKwhOf(mp, METER_NO_SCALE, cal.hiddenW), 'est');   // บิลมีแต่ยอดเงิน
+      } else if (cal.meterAvg) setMeter(cal.meterAvg, 'bill');   // วันไม่เต็มวัน: เฉลี่ยของรอบ (เหมือนค่าไฟ) → รวมทั้งรอบ = บิล
       if (isPartial) {
           // v2.2.20: เดิมตั้งเป็น 0 → ผลรวมทั้งรอบต่ำกว่าบิลจริง (เช่น ฿935 จากบิล ฿1000)
           s.costOn = 0; s.costOff = cal.fullDayAvg || 0; s.costTotal = cal.fullDayAvg || 0;
           s.isBilledOverride = true;
       } else if (cal.isZeroCost) {
           s.costOn = 0; s.costOff = 0; s.costTotal = cal.avgDailyCost;
+          s.isBilledOverride = true;
+      } else if (cal.touBill) {
+          // บิล TOU: เงินของวัน = หน่วยตามบิลของวัน × อัตรา แล้วคูณ ratio เดียวทั้งรอบให้รวมเท่ายอดบิล
+          const ftB = cal.ft ?? ftDay;
+          s.costOn = meterOn * (P.on + ftB) * vat * cal.ratio;
+          s.costOff = (meterOff * (P.off + ftB) + srvPerDay) * vat * cal.ratio;
+          s.costTotal = s.costOn + s.costOff;
           s.isBilledOverride = true;
       } else {
           const raw = baseCostCalc(1, 1, 1, cal.ft ?? ftDay, cal.hiddenW || 0);
@@ -3165,9 +3247,13 @@ function applyCalibration(s, dateStr) {
       } else {
           const activeK = CYCLE_CALIBRATION.activeK || { kNormal: 1, kOn: 1, kOff: 1 };
           // มีบิลที่ใช้หาค่า W ได้ → ใช้โมเดลบวกคงที่ · ไม่มี → ใช้ K แบบเดิม
-          const proj = CYCLE_CALIBRATION.activeW != null
-            ? baseCostCalc(1, 1, 1, ftDay, CYCLE_CALIBRATION.activeW)
+          const gap = gapWOf(CYCLE_CALIBRATION.eraW, cycleKey), gapW = gap ? gap.w : null;   // ไฟแฝงของมิเตอร์ที่รอบนี้ใช้
+          const proj = gapW != null
+            ? baseCostCalc(1, 1, 1, ftDay, gapW)
             : baseCostCalc(activeK.kNormal, activeK.kOn, activeK.kOff);
+          // kWh ชุดเดียวกับที่ใช้คิดเงินด้านบน
+          if (gapW != null) { if (gapW > 0) setMeter(meterKwhOf(mp, METER_NO_SCALE, gapW), 'est'); }
+          else if (activeK.kOn !== 1 || activeK.kOff !== 1 || activeK.kNormal !== 1) setMeter({ on: mp.on.kwh * activeK.kOn, off: mp.off.kwh * activeK.kOff + mp.norm.kwh * activeK.kNormal }, 'est');
           s.costOn = proj.cOn;
           s.costOff = proj.cOff;
           s.costTotal = proj.cTotal;
@@ -3175,6 +3261,7 @@ function applyCalibration(s, dateStr) {
       }
       s.isBilledOverride = false;
   }
+  s.meterOnKwh = meterOn; s.meterOffKwh = meterOff; s.meterKwh = meterAll; s.meterKind = meterKind;
 }
 
 // v2.2.20: คำขอ dbAll พร้อมกัน (auto-sync + กดแท็บ) ใช้ผลชุดเดียว — เดิมคำนวณ calibration/P90 ซ้ำขนานกัน
@@ -3497,7 +3584,7 @@ function currentSystemInfo(){
     panels:CFG.sys.panels,wp:CFG.sys.wp,peakSunH:CFG.sys.peakSunH,battKwh:CFG.sys.battKwh,battAmp:CFG.sys.battAmp,battEmptyPct:CFG.sys.battEmptyPct??21,battRechargePct:CFG.sys.battRechargePct??25,battCycles:CFG.sys.battCycles||6000,battModel:CFG.sys.battModel||'PYLON LiFePO4',
     pvModel:CFG.sys.pvModel,pvEff:CFG.sys.pvEff,
     pvVoc:CFG.pvSpec.voc,pvVmp:CFG.pvSpec.vmp,pvIsc:CFG.pvSpec.isc,pvImp:CFG.pvSpec.imp,
-    startDate:CFG.startDate,touStart:CFG.touStart,billDay:CFG.billDay,
+    startDate:CFG.startDate,touStart:CFG.touStart,meterChange:CFG.meterChange,billDay:CFG.billDay,
     solarCost:CFG.costNote.solar,touCost:CFG.costNote.tou,taxDeduction:CFG.costNote.taxDeduction,
     stringA:CFG.strings.aSpec,stringB:CFG.strings.bSpec,
     inflationRate:systemInfo.inflationRate??2.89,
@@ -3560,6 +3647,7 @@ function applySystemInfo(info={}){
   CFG.sys.battModel=systemInfo.battModel||CFG.sys.battModel||'PYLON LiFePO4'
   CFG.startDate=systemInfo.startDate||CFG.startDate
   CFG.touStart=systemInfo.touStart||CFG.touStart
+  CFG.meterChange=systemInfo.meterChange||''   // ลบวันที่ออกได้ (ไม่มีค่าเริ่มต้นให้เด้งกลับ)
   CFG.billDay=Math.min(28,Math.max(1,+systemInfo.billDay||CFG.billDay))
   // numOr: กรอก 0 ได้ (เดิมกรอก 0 แล้วเด้งกลับเป็นค่าเริ่มต้น เช่นค่าลดหย่อน 60,000)
   CFG.costNote.solar=numOr(systemInfo.solarCost,CFG.costNote.solar)
@@ -3659,7 +3747,7 @@ function fillSystemInfoForm(){
   const setCheck=(id,v)=>{const el=document.getElementById(id);if(el)el.checked=!!v}
   set('sysAppName',info.appName||'Deye Solar Insight')
   set('sysInvModel',info.invModel||'DEYE SUN-5K-SG04LP1-EU-SM2');set('sysInvKw',info.invKw||5);set('sysPanels',info.panels);set('sysWp',info.wp);set('sysPvModel',info.pvModel||'');set('sysPeakSun',info.peakSunH);set('sysBattKwh',info.battKwh);set('sysBattAmp',info.battAmp||48);set('sysBattEmptyPct',info.battEmptyPct??21);set('sysBattRechargePct',info.battRechargePct??25);set('sysBattCycles',info.battCycles||6000);set('sysBattModel',info.battModel||'PYLON LiFePO4');set('sysStringA',info.stringA||'5 West');set('sysStringB',info.stringB||'3 South + 2 West')
-  set('sysStartDate',info.startDate);set('sysTouStart',info.touStart);set('sysBillDay',info.billDay)
+  set('sysStartDate',info.startDate);set('sysTouStart',info.touStart);set('sysMeterChange',info.meterChange||'');set('sysBillDay',info.billDay)
   set('sysSolarCost',info.solarCost);set('sysTouCost',info.touCost);set('sysTaxDeduct',info.taxDeduction);
   set('sysTaxRate',info.taxRate??20);set('sysEscalation',info.escalationRate??0);set('sysDegradation',info.degradationRate??0.4)
   set('sysInflation',info.inflationRate??2.89);setCheck('sysShowSimulation',info.showSimulation===true)
@@ -3697,7 +3785,7 @@ function readSystemInfoForm(){
     appName:(get('sysAppName')||'').trim()||'Deye Solar Insight',
     invModel:(get('sysInvModel')||'').trim(),invKw:+get('sysInvKw'),panels:+get('sysPanels'),wp:+get('sysWp'),pvModel:get('sysPvModel').trim(),peakSunH:+get('sysPeakSun'),battKwh:+get('sysBattKwh'),battAmp:+get('sysBattAmp'),battEmptyPct:+get('sysBattEmptyPct'),battRechargePct:+get('sysBattRechargePct'),battCycles:+get('sysBattCycles'),
     battModel:(get('sysBattModel')||'').trim()||'PYLON LiFePO4',
-    startDate:get('sysStartDate'),touStart:get('sysTouStart'),billDay:+get('sysBillDay'),
+    startDate:get('sysStartDate'),touStart:get('sysTouStart'),meterChange:get('sysMeterChange')||'',billDay:+get('sysBillDay'),
     solarCost:numOr(get('sysSolarCost'),0),touCost:numOr(get('sysTouCost'),0),taxDeduction:numOr(get('sysTaxDeduct'),0),
     stringA:(get('sysStringA')||'').trim()||'5 West',stringB:(get('sysStringB')||'').trim()||'3 South + 2 West',
     inflationRate:numOr(get('sysInflation'),2.89),taxRate:numOr(get('sysTaxRate'),20),escalationRate:numOr(get('sysEscalation'),0),degradationRate:numOr(get('sysDegradation'),0.4),
@@ -4071,12 +4159,12 @@ async function renderDay(date){
   set('cLoad',fn(s.load));set('cExp',fn(s.exp))
   
   const hAnalysis = renderHourlyAnalysis([day], 'dHourlyInfo', 'dHourlyChart', all)
-  const realSell=realSellByDay().get(day.date)   // v2.2.26: วันในรอบบิลที่ขายไฟจริง → ส่วนแบ่งจากบิล
+  const realSell=sellByDay().get(day.date)   // วันที่มีค่าจากบิล (v2.2.26) หรือค่าประมาณหลังเริ่มขาย (v2.2.27)
   const dynSellKwh = realSell ? realSell.kwh : (s.sellKwh ?? ((s.exp || 0) + (hAnalysis.totalClipped || 0)));
   const dynSellCost = realSell ? realSell.baht : dynSellKwh * getP().sell;
   set('cSellKwh',fn(dynSellKwh));set('cSellCost',fn(dynSellCost,2));set('cSellAvg', '')
   // ป้ายการ์ดอยู่ใน HTML ตั้งแต่ต้น (แบบ if) → เขียนทับเฉพาะตอนที่ข้อความต้องเปลี่ยน
-  const sellLbl=sellCardLabel({mode:realSell?'real':'if',bills:realSell?[realSell.bill]:[]}),sellLblEl=document.getElementById('cSellLbl')
+  const sellLbl=sellCardLabel({n:{bill:realSell&&realSell.kind==='bill'?1:0,est:realSell&&realSell.kind==='est'?1:0,if:realSell?0:1},bills:realSell&&realSell.bill?[realSell.bill]:[],ratio:realSell?realSell.ratio:null}),sellLblEl=document.getElementById('cSellLbl')
   const sellLblKey=sellLbl.lbl+'|'+sellLbl.tip
   if(sellLblEl&&(sellLblEl.dataset.key||'💡 ขายไฟ(if)|'+SELL_IF_TIP)!==sellLblKey){sellLblEl.dataset.key=sellLblKey;sellLblEl.textContent=sellLbl.lbl;sellLblEl.title=sellLbl.tip}
   const ovStr = s.isBilledOverride ? '<span style="color:#ef4444" title="ปรับตามบิลจริง">*</span>' : (s.isProjectedOverride ? '<span style="color:#ef4444" title="ประเมินด้วย K-Factor">*</span>' : '');
@@ -4085,19 +4173,19 @@ async function renderDay(date){
   if(touDay){
     setHtml('cLblOn', '⚡ On-peak ซื้อ');
     setHtml('cLblOff', '🌙 Off-peak ซื้อ');
-    set('cOnImp',fn(s.onPeakImp));set('cOnCost',fn(s.costOn,2)+ovStr);set('cOnAvg', '')
-    set('cOffImp',fn(s.offPeakImp));set('cOffCost',fn(s.costOff,2)+ovStr);set('cOffAvg', '')
+    set('cOnImp',fn(s.meterOnKwh));set('cOnCost',fn(s.costOn,2)+ovStr);set('cOnAvg', meterDayNote(s,s.onPeakImp))
+    set('cOffImp',fn(s.meterOffKwh));set('cOffCost',fn(s.costOff,2)+ovStr);set('cOffAvg', meterDayNote(s,s.offPeakImp))
     set('cSelfP',fn(s.selfP,0))
   }else{
     setHtml('cLblOn', '🧾 Flat ซื้อ');
     setHtml('cLblOff', '⏳ TOU status');
-    set('cOnImp',fn(s.imp));set('cOnCost',fn(s.costTotal,2)+ovStr);set('cOnAvg', 'ใช้ Flat ทั้งวัน')
+    set('cOnImp',fn(s.meterKwh));set('cOnCost',fn(s.costTotal,2)+ovStr);set('cOnAvg', 'ใช้ Flat ทั้งวัน')
     set('cOffImp','—');set('cOffCost','—');set('cOffAvg', 'ยังไม่เริ่ม TOU')
     set('cSelfP','—')
   }
   setHtml('cLblTotal', '🛒 รวมซื้อไฟ');
 
-  set('cTotalImp',fn(s.imp));set('cTotalCost',fn(s.costTotal,2)+ovStr);set('cTotalAvg', '')
+  set('cTotalImp',fn(s.meterKwh));set('cTotalCost',fn(s.costTotal,2)+ovStr);set('cTotalAvg', meterDayNote(s,s.imp))
   set('cSocMin',fn(s.socMin,0));set('cSocMinT',s.socNoRecharge?batteryEmptyTime(s)+' · ไม่ได้ชาร์จ':(batteryEmptyTime(s)||'—'))
   set('cChg',fn(s.chg));set('cDis',fn(s.dis))
   set('cSelf',fn(s.self,0));
@@ -4426,7 +4514,7 @@ function renderTips(s,eff,theo){
   if(clipped) t.push(`☀️ ผลิต ${fn(s.solar)} kWh (${fn(eff,0)}% ของ ${fn(theo,1)} kWh) — วันนี้ระบบถูกจำกัดการผลิตราว ${fn(s.clipKwh,1)} kWh เพราะแบตเต็ม/กันย้อน จึงไม่ใช่ปัญหาแผง`)
   else if(eff<50) t.push(`☀️ Efficiency ${fn(eff,0)}% — ผลิตได้ ${fn(s.solar)} จาก ${fn(theo,1)} kWh ที่ควรได้ — ตรวจ shading/ฝุ่น/panel`)
   else if(eff<70) t.push(`☀️ Efficiency ${fn(eff,0)}% — ต่ำกว่า 70% ลองตรวจ panel และ MPPT setting`)
-  if(s.imp>2) t.push(`🔌 ซื้อไฟ ${fn(s.imp)} kWh · On-peak ${fn(s.onPeakImp)} kWh = ฿${fn(s.costOn,2)} — เลื่อนโหลดหนักมาช่วง 09:00–15:00`)
+  if(s.imp>2) t.push(`🔌 ซื้อไฟ ${fn(s.meterKwh??s.imp)} kWh · On-peak ${fn(s.meterOnKwh??s.onPeakImp)} kWh = ฿${fn(s.costOn,2)} — เลื่อนโหลดหนักมาช่วง 09:00–15:00`)
   if(s.exp>1) t.push(`🌟 ขายไฟคืน ${fn(s.exp)} kWh — Solar ส่วนเกิน ใช้ในบ้านคุ้มกว่าขาย`)
   if(s.self<60) t.push(`🌿 พึ่งพาตัวเอง ${fn(s.self,0)}% — ปรับเวลาใช้ไฟให้ตรงช่วง solar สูงสุด 09:00–15:00`)
   if(s.socE>92) t.push(`🔋 SOC สิ้นวัน ${fn(s.socE,0)}% — LiFePO4 อายุยาวขึ้นถ้า charge ไม่เกิน 90%`)
@@ -4629,6 +4717,7 @@ function mergeSplitDays(ss,dateAt){
     const add=(k,d)=>+((s1[k]||0)+(s2[k]||0)).toFixed(d)
     const mg={load:add('load',1),solar:add('solar',1),imp:add('imp',1),exp:add('exp',1),onPeakImp:add('onPeakImp',1),offPeakImp:add('offPeakImp',1),
       costOn:add('costOn',2),costOff:add('costOff',2),costTotal:add('costTotal',2),pv1:add('pv1',1),pv2:add('pv2',1)}
+    for(const k of ['meterOnKwh','meterOffKwh','meterKwh'])if(s1[k]!=null&&s2[k]!=null)mg[k]=add(k,1)
     Object.assign(s1,mg);Object.assign(s2,mg)
     s2._mergedDup=true
   })
@@ -4749,9 +4838,9 @@ async function renderWeek(date){
     <div class="card cv"><div class="card-lbl">🌿 พึ่งตัวเองสัปดาห์</div><div><span class="card-val">${fn(avgSelf,0)}</span><span class="card-unit">%</span></div><div class="card-sub">คิดจากพลังงานรวม</div></div>
     <div style="width:20px;flex-shrink:0;"></div>
     ${sellCardHtml(sell,`<div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนวัน">เฉลี่ย ฿${fn(sell.baht/wk.length,1)}/วัน</div>`)}
-    <div class="card cg"><div class="card-lbl">⚡ On-peak ซื้อ</div><div><span class="card-val">${fn(tOnI)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(tOn,2)}${hasOv}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนวัน (รวม VAT)">เฉลี่ย ฿${fn(tOn/wk.length,1)}/วัน</div></div>
-    <div class="card co"><div class="card-lbl">🌙 Off-peak ซื้อ</div><div><span class="card-val">${fn(tOffI)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(tOff,2)}${hasOv}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนวัน (รวม VAT)">เฉลี่ย ฿${fn(tOff/wk.length,1)}/วัน</div></div>
-    <div class="card cy"><div class="card-lbl">🛒 รวมซื้อ</div><div><span class="card-val">${fn(tI)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(tCost,2)}${hasOv}</div><div class="card-sub" title="WoW = Week over Week (เทียบสัปดาห์นี้กับสัปดาห์ที่แล้ว)">เฉลี่ย ฿${fn(tCost/wk.length,1)}/วัน<br>WoW ${wow==null?'-':(wow>=0?'+':'')+fn(wow,1)+'%'}</div></div>`
+    <div class="card cg"><div class="card-lbl">⚡ On-peak ซื้อ</div><div><span class="card-val">${fn(wt.meterOnKwh)}</span><span class="card-unit">kWh</span>${meterMark(wt,tOnI)}</div><div class="card-price">฿${fn(tOn,2)}${hasOv}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนวัน (รวม VAT)">เฉลี่ย ฿${fn(tOn/wk.length,1)}/วัน</div></div>
+    <div class="card co"><div class="card-lbl">🌙 Off-peak ซื้อ</div><div><span class="card-val">${fn(wt.meterOffKwh)}</span><span class="card-unit">kWh</span>${meterMark(wt,tOffI)}</div><div class="card-price">฿${fn(tOff,2)}${hasOv}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนวัน (รวม VAT)">เฉลี่ย ฿${fn(tOff/wk.length,1)}/วัน</div></div>
+    <div class="card cy"><div class="card-lbl">🛒 รวมซื้อ</div><div><span class="card-val">${fn(wt.meterKwh)}</span><span class="card-unit">kWh</span>${meterMark(wt,tI)}</div><div class="card-price">฿${fn(tCost,2)}${hasOv}</div><div class="card-sub" title="WoW = Week over Week (เทียบสัปดาห์นี้กับสัปดาห์ที่แล้ว)">เฉลี่ย ฿${fn(tCost/wk.length,1)}/วัน<br>WoW ${wow==null?'-':(wow>=0?'+':'')+fn(wow,1)+'%'}</div></div>`
 
   const wEnergyDs=[{label:'Solar',data:ss.map(s=>s.solar),bg:'rgba(74,222,128,.75)',bp:0.6,cp:0.7},{label:'ใช้ไป',data:ss.map(s=>s.load),bg:'rgba(251,146,60,.75)',bp:0.6,cp:0.7},{label:'On-peak ซื้อ',data:ss.map(s=>s.onPeakImp),bg:'rgba(56,189,248,.75)',bp:0.6,cp:0.7},{label:'Off-peak ซื้อ',data:ss.map(s=>s.offPeakImp),bg:'rgba(107,114,128,.6)',bp:0.6,cp:0.7}]
   mkChart('wEnergy','bar',lbl,wEnergyDs);setChartSummary('wEnergySummary',wEnergyDs,' kWh')
@@ -4899,9 +4988,9 @@ async function renderMonth(){
     <div class="card cv"><div class="card-lbl">🌿 พึ่งตัวเองเดือน</div><div><span class="card-val">${fn(avgSelf,0)}</span><span class="card-unit">%</span></div><div class="card-sub">คิดจากพลังงานรวม</div></div>
     <div style="width:20px;flex-shrink:0;"></div>
     ${sellCardHtml(sell,`<div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนวัน">เฉลี่ย ฿${fn(sell.baht/selectedDays.length,1)}/วัน</div>`)}
-    <div class="card cg"><div class="card-lbl">⚡ On-peak ซื้อ</div><div><span class="card-val">${fn(tOnI)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(tOn,2)}${mark}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนวัน">เฉลี่ย ฿${fn(tOn/selectedDays.length,1)}/วัน</div></div>
-    <div class="card co"><div class="card-lbl">🌙 Off-peak ซื้อ</div><div><span class="card-val">${fn(tOffI)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(tOff,2)}${mark}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนวัน">เฉลี่ย ฿${fn(tOff/selectedDays.length,1)}/วัน</div></div>
-    <div class="card cy"><div class="card-lbl">🛒 รวมซื้อ</div><div><span class="card-val">${fn(tI)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(tC,2)}${mark}</div><div class="card-sub" title="MoM = Month over Month (เทียบเดือนนี้กับเดือนที่แล้ว)">เฉลี่ย ฿${fn(avgCostDay,1)}/วัน<br>MoM ${mom==null?'—':(mom>=0?'+':'')+fn(mom,1)+'%'}</div></div>`
+    <div class="card cg"><div class="card-lbl">⚡ On-peak ซื้อ</div><div><span class="card-val">${fn(selected.meterOnKwh)}</span><span class="card-unit">kWh</span>${meterMark(selected,tOnI)}</div><div class="card-price">฿${fn(tOn,2)}${mark}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนวัน">เฉลี่ย ฿${fn(tOn/selectedDays.length,1)}/วัน</div></div>
+    <div class="card co"><div class="card-lbl">🌙 Off-peak ซื้อ</div><div><span class="card-val">${fn(selected.meterOffKwh)}</span><span class="card-unit">kWh</span>${meterMark(selected,tOffI)}</div><div class="card-price">฿${fn(tOff,2)}${mark}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนวัน">เฉลี่ย ฿${fn(tOff/selectedDays.length,1)}/วัน</div></div>
+    <div class="card cy"><div class="card-lbl">🛒 รวมซื้อ</div><div><span class="card-val">${fn(selected.meterKwh)}</span><span class="card-unit">kWh</span>${meterMark(selected,tI)}</div><div class="card-price">฿${fn(tC,2)}${mark}</div><div class="card-sub" title="MoM = Month over Month (เทียบเดือนนี้กับเดือนที่แล้ว)">เฉลี่ย ฿${fn(avgCostDay,1)}/วัน<br>MoM ${mom==null?'—':(mom>=0?'+':'')+fn(mom,1)+'%'}</div></div>`
   const weekDict={};
   selectedDays.forEach(s=>{
     const wk = weekStartKey(s.date);
@@ -5071,9 +5160,9 @@ async function renderYear(){
     <div class="card cv"><div class="card-lbl">🌿 พึ่งตัวเองปี</div><div><span class="card-val">${fn(avgSelf,0)}</span><span class="card-unit">%</span></div><div class="card-sub">ค่าเฉลี่ยของปี</div></div>
     <div style="grid-column: span 1; min-width:0; padding:0; border:0; background:transparent"></div>
     ${sellCardHtml(sell,`<div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนเดือนจริง">เฉลี่ย ฿${fn(sell.baht/eqM,1)}/เดือน</div>`)}
-    <div class="card cg"><div class="card-lbl">⚡ On-peak ซื้อ</div><div><span class="card-val">${fn(yr.onPeakImp)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(cOn,2)}${hasOv}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนเดือนจริง">เฉลี่ย ฿${fn(cOn/eqM,1)}/เดือน</div></div>
-    <div class="card co"><div class="card-lbl">🌙 Off-peak ซื้อ</div><div><span class="card-val">${fn(yr.offPeakImp)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(cOff,2)}${hasOv}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนเดือนจริง">เฉลี่ย ฿${fn(cOff/eqM,1)}/เดือน</div></div>
-    <div class="card cy"><div class="card-lbl">🛒 รวมซื้อ</div><div><span class="card-val">${fn(yr.imp)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(yCost,2)}${hasOv}</div><div class="card-sub" title="YoY = Year over Year (เทียบปีนี้กับปีที่แล้ว)">เฉลี่ย ฿${fn(yCost/eqM,1)}/เดือน<br>YoY ${yoy==null?'—':(yoy>=0?'+':'')+fn(yoy,1)+'%'}</div></div>`
+    <div class="card cg"><div class="card-lbl">⚡ On-peak ซื้อ</div><div><span class="card-val">${fn(yr.meterOnKwh)}</span><span class="card-unit">kWh</span>${meterMark(yr,yr.onPeakImp)}</div><div class="card-price">฿${fn(cOn,2)}${hasOv}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนเดือนจริง">เฉลี่ย ฿${fn(cOn/eqM,1)}/เดือน</div></div>
+    <div class="card co"><div class="card-lbl">🌙 Off-peak ซื้อ</div><div><span class="card-val">${fn(yr.meterOffKwh)}</span><span class="card-unit">kWh</span>${meterMark(yr,yr.offPeakImp)}</div><div class="card-price">฿${fn(cOff,2)}${hasOv}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนเดือนจริง">เฉลี่ย ฿${fn(cOff/eqM,1)}/เดือน</div></div>
+    <div class="card cy"><div class="card-lbl">🛒 รวมซื้อ</div><div><span class="card-val">${fn(yr.meterKwh)}</span><span class="card-unit">kWh</span>${meterMark(yr,yr.imp)}</div><div class="card-price">฿${fn(yCost,2)}${hasOv}</div><div class="card-sub" title="YoY = Year over Year (เทียบปีนี้กับปีที่แล้ว)">เฉลี่ย ฿${fn(yCost/eqM,1)}/เดือน<br>YoY ${yoy==null?'—':(yoy>=0?'+':'')+fn(yoy,1)+'%'}</div></div>`
   const lbl=TH_M
   const yEnergyDs=[{label:'Solar',data:agg.map(a=>a.solar),bg:'rgba(74,222,128,.75)'},{label:'ใช้ไป',data:agg.map(a=>a.load),bg:'rgba(251,146,60,.75)'}]
   const yCostDs=[{label:'ค่าไฟ ฿ (เดือนปฏิทิน)',data:agg.map(a=>a.costTotal),bg:'rgba(251,191,36,.8)'}]
@@ -6039,8 +6128,8 @@ function renderPeakShaving(day){
   const tempSub=hot&&hot.v>=hot.thr?'ตรวจ airflow/fan':'ปกติ'
   const rows=touDay?[
     ['วันที่',fmtD(day.date)],
-    ['On-peak ซื้อ',fn(s.onPeakImp,1)+' kWh','฿'+fn(s.costOn,2),s.onPeakImp>0?'var(--warn)':'var(--good)'],
-    ['Off-peak ซื้อ',fn(s.offPeakImp,1)+' kWh','฿'+fn(s.costOff,2)],
+    ['On-peak ซื้อ',fn(s.meterOnKwh??s.onPeakImp,1)+' kWh','฿'+fn(s.costOn,2),s.onPeakImp>0?'var(--warn)':'var(--good)'],
+    ['Off-peak ซื้อ',fn(s.meterOffKwh??s.offPeakImp,1)+' kWh','฿'+fn(s.costOff,2)],
     ['Self on-peak',fn(s.selfP,0)+'%','พึ่งตัวเองช่วงพีค'],
     ['แบตหมด',st.time,st.label,st.severity==='warn'?'var(--warn)':'var(--good)'],
     ['Clipping est.',clipKwh==null?'—':fn(clipKwh,2)+' kWh',isPartial?'partial day':'P90'],
@@ -6344,6 +6433,10 @@ function aggregateDays(days){
   const out={days:src.length}
   AGG_SUM_KEYS.forEach(k=>{out[k]=counted.reduce((a,d)=>a+(+d.s[k]||0),0)})
   out.self=selfOf(out.load,out.imp)   // ถ่วงน้ำหนักด้วยพลังงาน ไม่ใช่ค่าเฉลี่ยของ % รายวัน
+  // kWh ฝั่งมิเตอร์ (ตามบิล/ประมาณ — ดู applyCalibration) · วันที่ไม่ได้ปรับ = ค่า inverter
+  const meterSum=(k,raw)=>counted.reduce((a,d)=>a+(d.s[k]!=null?+d.s[k]:(+d.s[raw]||0)),0)
+  out.meterOnKwh=meterSum('meterOnKwh','onPeakImp');out.meterOffKwh=meterSum('meterOffKwh','offPeakImp');out.meterKwh=meterSum('meterKwh','imp')
+  out.meterBillDays=counted.filter(d=>d.s.meterKind==='bill').length;out.meterEstDays=counted.filter(d=>d.s.meterKind==='est').length
   // จำนวนนาทีที่ inverter (ฝั่ง AC) ร้อนในแต่ละช่วงอุณหภูมิ
   out.acT={bands:Object.fromEntries(TEMP_BANDS.map(b=>[b,counted.reduce((a,d)=>a+bandVal(d.s.acT,b),0)]))}
   // เวลาแบตหมดเฉลี่ยของช่วง: ไม่นับวันไม่เต็มวัน · เวลาหลังเที่ยงคืนนับเป็น 24+ ชม. (batteryEmptySortVal) แล้วแปลงกลับเป็น HH:MM
@@ -6411,7 +6504,7 @@ function noSolarBaselineMap(days){
   ;(days||[]).forEach(d=>{if(!d||!d.s)return;const k=billPeriodKey(d.date);(byCyc[k]||(byCyc[k]=[])).push(d)})
   Object.entries(byCyc).forEach(([k,arr])=>{
     const nDays=billCycleDays(k)
-    const hid=d=>{const c=(typeof CYCLE_CALIBRATION!=='undefined'&&CYCLE_CALIBRATION)||{};const cc=c[getCycleKeyForDate(toDate(d.date),CFG.billDay||15)];const w=cc&&cc.hiddenW!=null?cc.hiddenW:(c.activeW||0);return Math.max(0,w)*24/1000}
+    const hid=d=>{const c=(typeof CYCLE_CALIBRATION!=='undefined'&&CYCLE_CALIBRATION)||{};const cc=c[getCycleKeyForDate(toDate(d.date),CFG.billDay||15)];const g=gapWOf(c.eraW,getCycleKeyForDate(toDate(d.date),CFG.billDay||15));const w=cc&&cc.hiddenW!=null?cc.hiddenW:(g?g.w:0);return Math.max(0,w)*24/1000}
     const load=arr.reduce((s,d)=>s+(d.s.load||0)+hid(d),0)
     const monthLoad=load/arr.length*nDays                // เทียบเป็นทั้งรอบบิล
     const perKwh=monthLoad>0?tieredEnergyCost(monthLoad,P)/monthLoad:P.t1
@@ -8122,11 +8215,13 @@ function renderMeterGap(){
   const c=CYCLE_CALIBRATION||{},cw=c.cycW||{}
   const keys=Object.keys(cw).filter(k=>cw[k].cov>=0.5).sort().reverse().slice(0,6)
   if(!keys.length){el.innerHTML='<div class="an-sub">ต้องมีบิลที่มีหน่วย kWh และข้อมูล inverter อย่างน้อยครึ่งรอบบิล</div>';return}
-  const used=new Set((c.wHist||[]).slice(0,3).map(x=>x.key))
+  const used=new Set(c.wUsedKeys||[])
   const lbl=k=>{const [y,m]=k.split('-').map(Number);return `${TH_M[m-1]} ${String(y+543).slice(2)}`}
   const rows=keys.map(k=>{const g=cw[k],inv=g.invKwh/g.cov;return `<tr${used.has(k)?'':' style="opacity:.6"'}><td>${lbl(k)}${g.cov<0.9?` <span title="ข้อมูล inverter ${fn(g.cov*100,0)}% ของรอบ">◐</span>`:''}</td><td class="r">${fn(g.billKwh,0)}</td><td class="r">${fn(inv,0)}</td><td class="r">${g.billKwh>=inv?'+':''}${fn((g.billKwh/inv-1)*100,0)}%</td><td class="r"><b>${fn(g.w,0)} W</b></td></tr>`}).join('')
   const aW=c.activeW,P=getP()
-  el.innerHTML=`${aW!=null?`<div class="ins-big">${fn(aW,0)} W<span style="font-size:.8rem;color:var(--muted);font-weight:500"> ≈ ${fn(aW*24/1000,1)} kWh/วัน · ${fn(aW*24*DAYS_PER_MONTH/1000,0)} kWh/เดือน</span></div><div class="an-sub">มิเตอร์นับเพิ่มจากที่ inverter บันทึก (มัธยฐาน 3 รอบล่าสุดที่ข้อมูลครบ)</div>`:''}
+  // v2.2.27: บอกว่าค่าด้านบนมาจากบิลของมิเตอร์ตัวไหน (เมื่อตั้งวันเปลี่ยนมิเตอร์ไว้)
+  const eraNote=!CFG.meterChange?'':c.eraW&&c.eraW[1]?` · มิเตอร์ใหม่ (ตั้งแต่ ${fmtD(CFG.meterChange)}): ใช้เฉพาะบิลของมิเตอร์ใหม่ ${c.eraW[1].keys.length} ใบ`:` · มิเตอร์ใหม่ (ตั้งแต่ ${fmtD(CFG.meterChange)}) ยังไม่มีบิล → ใช้ค่าของมิเตอร์เดิมไปก่อน`
+  el.innerHTML=`${aW!=null?`<div class="ins-big">${fn(aW,0)} W<span style="font-size:.8rem;color:var(--muted);font-weight:500"> ≈ ${fn(aW*24/1000,1)} kWh/วัน · ${fn(aW*24*DAYS_PER_MONTH/1000,0)} kWh/เดือน</span></div><div class="an-sub">มิเตอร์นับเพิ่มจากที่ inverter บันทึก (มัธยฐาน 3 รอบล่าสุดที่ข้อมูลครบ)${eraNote}</div>`:''}
     <table class="bill-table" style="margin-top:8px"><thead><tr><th>รอบบิล</th><th class="r">บิล kWh</th><th class="r">Inverter</th><th class="r">ต่าง</th><th class="r">≈ W</th></tr></thead><tbody>${rows}</tbody></table>
     <div class="ins-note">💡 ถ้าค่า W ใกล้เคียงกันทุกรอบ แปลว่ามี<b>โหลดคงที่ที่ไม่ผ่าน CT ของ inverter</b> (เช่น ปั๊มน้ำ ไฟรั้ว/กล้อง ประตูรีโมท วงจรที่ต่อก่อน CT) หรือไฟเลี้ยงอุปกรณ์ — แอปบวกส่วนนี้ให้แล้วทั้งในค่าไฟประมาณการและ "ถ้าไม่มี Solar"
     ${aW!=null&&aW>20?`<br>💸 ส่วนนี้คิดเป็นเงินราว ฿${fn(aW*24*DAYS_PER_MONTH/1000*(P.off+P.ft)*VAT,0)}–${fn(aW*24*DAYS_PER_MONTH/1000*(P.on+P.ft)*VAT,0)}/เดือน`:''}
@@ -8160,44 +8255,70 @@ function realSellRate(){
   const baht=used.reduce((a,b)=>a+billSellNet(b),0),kwh=used.reduce((a,b)=>a+numOr(b.sellKwh,0),0)
   return {perDay:days>0?baht/days:0,cycles:used.length,days,baht,kwh}
 }
-// ── การ์ด "ขายไฟ" ใช้ค่าจากบิลแทนค่าประมาณ (if) เมื่อรอบนั้นมีบิลขายไฟจริง (v2.2.26) ──────────
-// บิลบอกยอดขายของทั้งรอบ (หน่วย + เงิน) แต่การ์ดแสดงเป็นวัน/สัปดาห์ → แบ่งยอดของบิลให้แต่ละวันในรอบ
-// ตามสัดส่วนไฟที่ inverter ส่งออก (export) วันนั้น · ผลรวมทุกวันในรอบ = ยอดในบิลพอดี
+// ── การ์ด "ขายไฟ": ค่าจากบิลเมื่อมีบิล · ยังไม่มีบิลแต่ขายอยู่แล้ว = ประมาณจาก inverter · ก่อนเริ่มขาย = (if) ──────────
+// v2.2.26 บิลบอกยอดขายของทั้งรอบ (หน่วย + เงิน) แต่การ์ดแสดงเป็นวัน/สัปดาห์ → แบ่งยอดของบิลให้แต่ละวันในรอบ
+//   ตามสัดส่วนไฟที่ inverter ส่งออก (export) วันนั้น · ผลรวมทุกวันในรอบ = ยอดในบิลพอดี                                  → kind 'bill'
 //   ส่วนของวัน = ยอดในบิล × export ของวัน ÷ export รวมทั้งรอบ
 //   ตัวอย่าง: บิลขาย 60 หน่วย ได้รับ ฿130.68 · ทั้งรอบ export 120 kWh · วันนี้ export 6 kWh → 60×6÷120 = 3 หน่วย, 130.68×6÷120 = ฿6.53
+// v2.2.27 รอบหลังจากเริ่มขายแล้วที่ยังไม่มีบิล (เช่นเดือนปัจจุบัน) → ชดเชยส่วนต่าง inverter–มิเตอร์ จากบิลขายไฟล่าสุด         → kind 'est'
+//   หน่วยของวัน = export ของวัน × (หน่วยขายในบิล ÷ export ของ inverter) ของบิลขายไฟ 3 ใบล่าสุดที่ข้อมูลครบ ≥ 90% ของรอบ
+//   เงินของวัน  = หน่วยของวัน × (เงินที่ได้รับ ÷ หน่วยขาย) ของบิลชุดเดียวกัน
+//   ตัวอย่าง: บิลล่าสุดขาย 74 หน่วย inverter ส่งออก 76.6 kWh → 0.966 · วันนี้ export 5 kWh → 4.83 หน่วย × ฿2.178 = ฿10.52
 // เงิน = ที่ได้รับจริงหลังหักภาษี ณ ที่จ่าย (billSellNet) — ตัวเดียวกับที่ ROI และอีเมลสรุปใช้
 // ข้อจำกัด: รอบที่ inverter ไม่มี export เลยแต่บิลมียอดขาย → แบ่งเท่ากันทุกวัน
 //          วันในรอบที่แอปไม่มีข้อมูล ไม่ได้ส่วนแบ่ง (ยอดของบิลไปอยู่กับวันที่มีข้อมูลทั้งหมด)
-function realSellByDay(){
-  const out=new Map()
-  for(const b of sellBills()){
+function sellByDay(){
+  const out=new Map(),bills=sellBills();if(!bills.length)return out
+  const exp=d=>Math.max(0,+d.s.exp||0),billed=new Set(),learn=[]
+  for(const b of bills){
+    const key=billCycleStartStr(b.y,b.m);billed.add(key)
     const days=cycleDaysOf(b.y,b.m);if(!days.length)continue
-    const kwh=numOr(b.sellKwh,0),baht=billSellNet(b),exp=d=>Math.max(0,+d.s.exp||0)
-    const expSum=days.reduce((a,d)=>a+exp(d),0)
-    days.forEach(d=>{const w=expSum>0?exp(d)/expSum:1/days.length;out.set(d.date,{kwh:kwh*w,baht:baht*w,bill:b})})
+    const kwh=numOr(b.sellKwh,0),baht=billSellNet(b),expSum=days.reduce((a,d)=>a+exp(d),0)
+    days.forEach(d=>{const w=expSum>0?exp(d)/expSum:1/days.length;out.set(d.date,{kwh:kwh*w,baht:baht*w,kind:'bill',bill:b})})
+    if(kwh>0&&expSum>0&&days.length/billCycleDays(key)>=0.9)learn.push({kwh,baht,expSum})
   }
+  // รอบหลังเริ่มขายที่ยังไม่มีบิล: ใช้สัดส่วนจากบิลขายไฟล่าสุด (bills เรียงเก่า→ใหม่)
+  const last=learn.slice(-3);if(!last.length)return out
+  const sum=k=>last.reduce((a,x)=>a+x[k],0),ratio=sum('kwh')/sum('expSum'),price=sum('baht')/sum('kwh')
+  const first=billCycleStartStr(bills[0].y,bills[0].m)
+  allDaysSummary.forEach(d=>{
+    if(!d.s||out.has(d.date))return
+    const key=billPeriodKey(d.date);if(key<=first||billed.has(key))return
+    const kwh=exp(d)*ratio;out.set(d.date,{kwh,baht:kwh*price,kind:'est',ratio})
+  })
   return out
 }
-// ตัวเลขของการ์ด "ขายไฟ" สำหรับวันชุดหนึ่ง ([{date,s}] ชุดเดียวกับที่ส่งให้ aggregateDays · agg = ผลรวมของชุดนั้น):
-//   วันที่อยู่ในรอบบิลที่ขายไฟจริง → ส่วนแบ่งจากบิล · วันที่เหลือ → ค่าประมาณ (if) = (export + clipping) × ราคาขาย
-// mode: 'if' ไม่มีวันไหนใช้บิล (เลขเท่าเดิมทุกหลัก) · 'real' ทุกวันใช้บิล · 'mix' ปนกัน
+// ตัวเลขของการ์ด "ขายไฟ" สำหรับวันชุดหนึ่ง ([{date,s}] ชุดเดียวกับที่ส่งให้ aggregateDays · agg = ผลรวมของชุดนั้น)
+//   วันที่ sellByDay มีค่า → ใช้ค่านั้น · วันที่เหลือ → (if) = (export + clipping) × ราคาขาย
+// n = จำนวนวันแต่ละแบบ {bill, est, if} · ไม่มีบิลขายไฟเลย → เลขเท่าเดิมทุกหลัก
 function sellCard(dayObjs,agg){
-  const real=realSellByDay(),hit=dayObjs.filter(d=>real.has(d.date))
-  const est=hit.length?aggregateDays(dayObjs.filter(d=>!real.has(d.date))):agg
-  const estKwh=est.exp+est.clipKwh
-  return {kwh:hit.reduce((a,d)=>a+real.get(d.date).kwh,0)+estKwh,baht:hit.reduce((a,d)=>a+real.get(d.date).baht,0)+estKwh*getP().sell,
-    mode:!hit.length?'if':hit.length===dayObjs.length?'real':'mix',realDays:hit.length,estDays:dayObjs.length-hit.length,
-    bills:[...new Set(hit.map(d=>real.get(d.date).bill))]}
+  const by=sellByDay(),hit=dayObjs.filter(d=>by.has(d.date))
+  const rest=hit.length?aggregateDays(dayObjs.filter(d=>!by.has(d.date))):agg
+  const ifKwh=rest.exp+rest.clipKwh,of=k=>hit.filter(d=>by.get(d.date).kind===k)
+  const est=of('est')
+  return {kwh:hit.reduce((a,d)=>a+by.get(d.date).kwh,0)+ifKwh,baht:hit.reduce((a,d)=>a+by.get(d.date).baht,0)+ifKwh*getP().sell,
+    n:{bill:of('bill').length,est:est.length,if:dayObjs.length-hit.length},
+    bills:[...new Set(of('bill').map(d=>by.get(d.date).bill))],ratio:est.length?by.get(est[0].date).ratio:null}
 }
 const SELL_IF_TIP='คิดจากไฟ Export ปกติ + ประเมินไฟ Clipping ที่จะขายได้ (ถ้าปลดกันย้อน)'
-// ป้ายและคำอธิบายของการ์ด — บอกชัดว่าเลขมาจากบิลจริงหรือเป็นค่าประมาณ
+// ป้ายและคำอธิบายของการ์ด — บอกชัดว่าเลขมาจากบิลจริง ค่าประมาณ หรือ (if)   c = {n:{bill,est,if},bills,ratio}
 function sellCardLabel(c){
-  if(c.mode==='if')return {lbl:'💡 ขายไฟ(if)',tip:SELL_IF_TIP}
-  const bills=c.bills.map(b=>`บิล ${TH_M[b.m-1]} ${String(b.y+543).slice(2)}: ขาย ${fn(numOr(b.sellKwh,0),0)} kWh = ฿${fn(numOr(b.sellAmt,0),2)}`+(numOr(b.sellWht,0)>0?` หักภาษี ณ ที่จ่าย ฿${fn(+b.sellWht,2)}`:'')).join(' · ')
-  const how=`${bills} — เงินที่แสดง = ที่ได้รับจริงหลังหักภาษี · แบ่งให้แต่ละวันตามสัดส่วนไฟที่ inverter ส่งออกวันนั้น`
-  return c.mode==='real'?{lbl:'💰 ขายไฟ (บิลจริง)',tip:how}
-    :{lbl:'💰 ขายไฟ (บิลจริง + if)',tip:`${c.realDays} วันใช้ค่าจากบิล · ${c.estDays} วันที่ยังไม่มีบิลใช้ค่าประมาณ (export + clipping) | ${how}`}
+  if(!c.n.bill&&!c.n.est)return {lbl:'💡 ขายไฟ(if)',tip:SELL_IF_TIP}
+  const names=[c.n.bill&&'บิลจริง',c.n.est&&'ประมาณ',c.n.if&&'if'].filter(Boolean),tip=[]
+  if(c.n.bill)tip.push(c.bills.map(b=>`บิล ${TH_M[b.m-1]} ${String(b.y+543).slice(2)}: ขาย ${fn(numOr(b.sellKwh,0),0)} kWh = ฿${fn(numOr(b.sellAmt,0),2)}`+(numOr(b.sellWht,0)>0?` หักภาษี ณ ที่จ่าย ฿${fn(+b.sellWht,2)}`:'')).join(' · ')
+    +` (${c.n.bill} วัน · เงินที่แสดง = ที่ได้รับจริงหลังหักภาษี · แบ่งให้แต่ละวันตามสัดส่วนไฟที่ inverter ส่งออกวันนั้น)`)
+  if(c.n.est)tip.push(`ประมาณ ${c.n.est} วันที่ยังไม่มีบิล = export ของ inverter × ${fn(c.ratio,3)} (สัดส่วนหน่วยขายในบิล ÷ export ของ inverter จากบิลขายไฟล่าสุด)`)
+  if(c.n.if)tip.push(`${c.n.if} วันก่อนเริ่มขายไฟ = ค่า (if): export + clipping`)
+  return {lbl:`💰 ขายไฟ (${names.join(' + ')})`,tip:tip.join(' | ')}
 }
+// การ์ด "ซื้อไฟ": บอกเมื่อ kWh ที่แสดงไม่ใช่ค่าที่ inverter วัดตรง ๆ (a = aggregateDays ของช่วง · rawKwh = ที่ inverter วัดได้)
+function meterMark(a,rawKwh){
+  if(!a.meterBillDays&&!a.meterEstDays)return ''
+  const src=a.meterBillDays&&a.meterEstDays?`หน่วยตามบิล ${a.meterBillDays} วัน · ประมาณ (inverter + ส่วนต่างมิเตอร์) ${a.meterEstDays} วัน`:a.meterBillDays?'หน่วยตามบิลจริง':'ประมาณ: inverter + ส่วนต่างมิเตอร์ที่เรียนรู้จากบิลล่าสุด'
+  return `<span style="color:#ef4444;cursor:help" title="${src} · inverter วัดได้ ${fn(rawKwh)} kWh">*</span>`
+}
+// แท็บรายวัน: บรรทัดเล็กใต้การ์ด
+function meterDayNote(s,rawKwh){return s.meterKind==='bill'?`ตามบิล · inverter วัดได้ ${fn(rawKwh)}`:s.meterKind==='est'?`ประมาณ · inverter วัดได้ ${fn(rawKwh)}`:''}
 // การ์ด "ขายไฟ" ของแท็บสัปดาห์/รอบบิล/ปี/ทั้งหมด (sub = บรรทัดเฉลี่ยของแท็บนั้น)
 function sellCardHtml(c,sub){
   const l=sellCardLabel(c)
@@ -8302,7 +8423,7 @@ function buildMonthlySummary(y,m){
   ${tile('ค่าไฟจริง',money(cost),pb?`${chgTxt(cost,+pb.cost)} จาก ${TH_M[pm-1]}`:kwhTxt,'#0f172a')}
   ${tile('ประหยัดได้',saving!=null?money(saving):'—',base?`จาก ${money(base)} ถ้าไม่มี Solar`:'','#16a34a')}
   ${tile('พึ่งพาตัวเอง',fn(selfP,0)+'%',`Solar ${fn(solar,0)} kWh`,'#0284c7')}
-  ${tile(prV!=null?'ประสิทธิภาพแผง':'ซื้อ On-Peak',prV!=null?fn(prV*100,0)+'%':money(onCost),prV!=null?'PR แบบ DC (ปกติ 78–88%)':`${fn(onImp,0)} kWh ที่ inverter เห็น`,prV!=null?(prV>=0.78?'#16a34a':'#d97706'):'#dc2626')}
+  ${tile(prV!=null?'ประสิทธิภาพแผง':'ซื้อ On-Peak',prV!=null?fn(prV*100,0)+'%':money(onCost),prV!=null?'PR แบบ DC (ปกติ 78–88%)':(ct.meterBillDays?`${fn(ct.meterOnKwh,0)} kWh ตามบิล`:`${fn(onImp,0)} kWh ที่ inverter เห็น`),prV!=null?(prV>=0.78?'#16a34a':'#d97706'):'#dc2626')}
 </tr></table></td></tr>
 ${images.bills?card('📊 ค่าไฟ 13 เดือน — จริง vs ถ้าไม่มี Solar',`<img src="cid:bills" width="600" alt="กราฟค่าไฟ" style="width:100%;max-width:600px;height:auto;display:block">`):''}
 ${flow.length?card('🔌 ไฟที่บ้านใช้ '+fn(load,0)+' kWh มาจากไหน',segBar(flow)+`<div>${legend(flow)}</div>`):''}

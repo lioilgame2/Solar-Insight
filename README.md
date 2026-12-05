@@ -11,6 +11,11 @@ Deye Solar Insight เป็น dashboard สำหรับวิเครา�
 
 ## มีอะไรใหม่ใน v2.2
 
+- **⚖️ v2.2.27 — การ์ดซื้อไฟ On/Off-peak ตามบิล + ชดเชยส่วนต่างมิเตอร์ไปเดือนถัดไป**
+  - รอบที่มีบิล: การ์ด On-peak / Off-peak / รวมซื้อ แสดง **หน่วยตามบิล** (เดิมเป็นค่าที่ inverter วัด ซึ่งน้อยกว่ามิเตอร์) และเงิน On/Off คิดจากหน่วยในบิล × อัตรา · รายวัน/สัปดาห์ = ส่วนแบ่งของบิล รวมทั้งรอบเท่าบิลพอดี
+  - รอบที่ยังไม่มีบิล: หน่วย = inverter + ส่วนต่างมิเตอร์ที่เรียนรู้จากบิลล่าสุด (เดิมชดเชยเฉพาะเงิน) · การ์ดขายไฟหลังเริ่มขาย = export ของ inverter × สัดส่วนจากบิลขายไฟล่าสุด ป้าย **ขายไฟ (ประมาณ)**
+  - ตัวเลขที่ไม่ใช่ค่า inverter ตรง ๆ มีเครื่องหมาย `*` สีแดง ชี้เพื่อดูค่าที่ inverter วัดได้ · กราฟพลังงานและ % พึ่งตัวเองยังใช้ค่า inverter
+  - ช่องใหม่ **วันเปลี่ยนมิเตอร์** (⚙ ระบบ): ส่วนต่างเรียนรู้แยกตามมิเตอร์ — มิเตอร์ใหม่ยังไม่มีบิลจะใช้ค่าของมิเตอร์เดิมไปก่อน พอมีบิลใบแรกจะใช้เฉพาะบิลของมิเตอร์ใหม่
 - **💰 v2.2.26 — การ์ด "ขายไฟ" ใช้ค่าจริงจากบิล**
   - รอบบิลที่มีบิลแบบซื้อ/ขายไฟฟ้าและขายได้จริงแล้ว การ์ดเปลี่ยนจาก **ขายไฟ(if)** (ค่าประมาณ = export + clipping) เป็น **ขายไฟ (บิลจริง)** = หน่วยที่ขายและเงินที่ได้รับตามบิล (หลังหักภาษี ณ ที่จ่าย)
   - แท็บรายวัน/สัปดาห์: แบ่งยอดของบิลให้แต่ละวันตามสัดส่วนไฟที่ inverter ส่งออกวันนั้น (รวมทั้งรอบ = ยอดในบิลพอดี) · ตัวอย่าง: บิลขาย 60 หน่วย ทั้งรอบ export 120 kWh วันนี้ export 6 kWh → 3 หน่วย
@@ -286,6 +291,7 @@ The app is built and tested primarily around Deye hybrid inverters. Other brands
 - Same-day imports now **merge** instead of overwrite; one bad file no longer stops a batch.
 - Better ROI: tiered no-solar baseline, real tax refund (deduction × marginal rate), separate discount / tariff-escalation / panel-degradation rates, last ≤365 full days.
 - Logic fixes: yearly heatmap, zero-value inputs, coverage-aware bill calibration, no-recharge (cloudy) battery days, double-counted service fee, simulation column misuse.
+- **v2.2.27 buy cards follow the meter:** in a billed cycle the On-peak / Off-peak / total-buy cards show the bill's kWh (shared over the days in proportion to each day's meter-side kWh) and On/Off baht are bill kWh × tariff scaled to the bill. In an unbilled cycle kWh = inverter + the gap learned from recent bills (cost already was), and after selling began the sell card is inverter export × (kWh sold ÷ inverter export) of the latest sale bills, labelled "ประมาณ". New setting "meter change date": the gap is learned per meter; a new meter without a bill uses the old meter's gap until its first bill. Energy charts and self-sufficiency still use inverter values.
 - **v2.2.26 sell card from the bill:** in a bill cycle whose buy/sell bill reports a real sale, the "ขายไฟ(if)" card (estimate = export + clipping × sell price) becomes "ขายไฟ (บิลจริง)": kWh sold and money received (sale amount − withholding tax) from the bill. Day and week tabs get each day's share of the bill in proportion to that day's inverter export (shares of a cycle add up to the bill). Periods holding both billed and unbilled days are labelled "บิลจริง + if". Cycles without such a bill are unchanged.
 - **v2.2.25 internal clean-up, no number changes:** week / bill-cycle / year / all-time / analysis / e-mail totals now come from one function (`aggregateDays`) instead of seven copies, and VAT, 30.4 days per month and the 09:00–22:00 on-peak window are defined once. Checked on 239 real days: every card, chart, analysis row and e-mail of every week, bill cycle and year is unchanged.
 - **v2.2.24 real sale income:** money actually received from selling to the grid (bill sale amount − withholding tax) is added to the ROI saving per day (`realSellRate()`: total received ÷ days of the bill cycles since the first cycle with a real sale) and to "saved" in the monthly e-mail; the "if we sold" payback line shows the fact instead of a simulation once such a bill exists. Without buy/sell bills every number is unchanged.
