@@ -146,13 +146,13 @@ function sampleAt(t, o = {}) {
     DCCurrentPV2: 4, DCPowerPV1: Math.round(solarW * 0.55), DCPowerPV2: Math.round(solarW * 0.45), ACVoltageRUA: 232, TotalDCInputPower: solarW,
     TotalConsumptionPower: t >= 1080 && t < 1320 ? 2100 : 600, GridCurrentL1L2: 1, BatteryVoltage: 52, GridVoltageL1L2: 232, ACCurrentRUA: 3,
     BatteryPower: battW, BatteryCurrent: +(battW / 52).toFixed(2), DailyChargingEnergy: +lin(t, [[390, 0], [780, 7]]).toFixed(2),
-    DailyGridFeedIn: +lin(t, [[780, 0], [1050, 3]]).toFixed(2), DailyActiveProduction: +lin(t, [[390, 0], [1050, 24]]).toFixed(2),
+    DailyGridFeedIn: +(lin(t, [[780, 0], [1050, 3]]) * (o.feedIn == null ? 1 : o.feedIn)).toFixed(2), DailyActiveProduction: +lin(t, [[390, 0], [1050, 24]]).toFixed(2),
     DailyDischargingEnergy: +lin(t, [[0, 0], [360, 3], [1080, 3], [1440, 6]]).toFixed(2), TotalGridPower: 100,
     DailyEnergyPurchased: +(lin(t, PURCHASE) * k).toFixed(3),
     DailyConsumption: +lin(t, [[0, 0], [1440, 20]]).toFixed(2), 'Temperature- Battery': 33, 'AC Temperature': 44, 'DC Temperature': 43,
   }
 }
-// One day as the sync script saves it. opts: untilMin (partial day), dropParts:[i], scale (purchase multiplier), stepMin
+// One day as the sync script saves it. opts: untilMin (partial day), dropParts:[i], scale (purchase multiplier), feedIn (export multiplier, 0 = nothing exported), stepMin
 function apiDay(date, opts = {}) {
   const [y, m, d] = date.split('-').map(Number)
   const base = Date.UTC(y, m - 1, d, -TZ_OFFSET_H, 0, 20) / 1000

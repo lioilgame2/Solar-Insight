@@ -1,5 +1,5 @@
 ﻿<#
-  deye-sync.ps1  -  Solar Insight helper (v2.2.25)
+  deye-sync.ps1  -  Solar Insight helper (v2.2.26)
   Pulls daily inverter data from DeyeCloud OpenAPI and saves one JSON file per day
   into the "deye-data" folder next to this script. Then click the cloud button in the app.
   Needs: deye-sync.config.json in the same folder (download it from the app: Deye Cloud settings).

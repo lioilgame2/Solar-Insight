@@ -607,6 +607,85 @@ test('totals: week, bill-cycle, year, all-time, analysis and e-mail all show the
   ok(html.includes(`Solar ${add(days, 'solar').toFixed(0)} kWh`), 'e-mail: solar kWh of the cycle')
   ok(html.includes(`ไฟที่บ้านใช้ ${add(days, 'load').toFixed(0)} kWh`), 'e-mail: load kWh of the cycle')
 })
+// ── "sell" card: the real sale from the bill replaces the "(if)" estimate ──
+// 31 days of bill cycle 15 Aug–14 Sep 2026 plus 6 days of the next cycle (no bill yet).
+// Export differs by day and the first 10 days export nothing (selling began in the middle of the cycle).
+const sellDays = () => datesFrom('2026-08-15', 37).map((d, i) => H.apiDayFile(d, { feedIn: i < 10 ? 0 : 1 + (i % 3) }))
+const SALE_BILL = { y: 2026, m: 9, cost: 900, onPeakKwh: 30, offPeakKwh: 55, ft: 0.1, sellKwh: 60, sellAmt: 132, sellWht: 1.32 }   // received 132.00 − 1.32 = 130.68
+// what the cards of a tab show: [{label, big number, baht}]
+const cardsOf = (A, id) => [...A.ctx.document.getElementById(id).innerHTML.matchAll(/card-lbl"[^>]*>([^<]*)<\/div>(?:<div><span class="card-val"[^>]*>([^<]*)<\/span>)?(?:(?:(?!card-lbl).)*?card-price"[^>]*>฿([\d.]+))?/gs)].map(m => ({ lbl: m[1], val: m[2], baht: m[3] }))
+const sellCardOf = (A, id) => { const c = cardsOf(A, id).find(c => c.lbl.includes('ขายไฟ')); ok(c, `sell card not found in #${id}`); return c }
+const dayText = (A, id) => { const el = A.ctx.document.getElementById(id); return String(el.innerHTML || el.textContent) }
+async function sellApp(bills) {
+  const A = await boot('2026-09-21')
+  await A.sync(dirOf(sellDays()))
+  A.put('__b', bills)
+  const days = await A.json(`(async()=>{actualBills=__b;await refresh();return allDaysSummary.map(d=>({date:d.date,exp:d.s.exp,clip:d.s.clipKwh||0}))})()`)
+  const cyc = days.filter(d => d.date <= '2026-09-14'), expSum = cyc.reduce((a, d) => a + d.exp, 0)
+  ok(days.length === 37 && cyc.length === 31 && cyc.slice(0, 10).every(d => d.exp === 0) && expSum > 50, 'oracle sanity: 31 cycle days, none exported in the first 10, the rest did')
+  // the test's own split of a bill over its days: in proportion to what the inverter exported that day
+  const share = (list, total) => list.reduce((a, d) => a + total * d.exp / expSum, 0)
+  const ifKwh = list => list.reduce((a, d) => a + d.exp + d.clip, 0)
+  return { A, days, cyc, share, ifKwh }
+}
+test('sell card: a cycle with a buy/sell bill shows the bill, split over days by what each day exported', async () => {
+  const { A, cyc, share } = await sellApp([SALE_BILL])
+  await A.run(`(async()=>{curMonthKey=billPeriodKey('2026-09-01');await renderMonth()})()`)
+  const m = sellCardOf(A, 'mCards')
+  eq([m.val, m.baht], ['60.0', '130.68'], 'bill-cycle tab: kWh sold and baht received, straight from the bill')
+  ok(m.lbl.includes('บิลจริง') && !m.lbl.includes('if'), 'bill-cycle tab label says it is the real bill: ' + m.lbl)
+  const wk = cyc.filter(d => d.date >= '2026-08-31' && d.date <= '2026-09-06')
+  await A.run(`renderWeek('2026-08-31')`)
+  const w = sellCardOf(A, 'wCards')
+  eq([w.val, w.baht], [share(wk, 60).toFixed(1), share(wk, 130.68).toFixed(2)], 'week tab: the share of the bill that belongs to these 7 days')
+  ok(w.lbl.includes('บิลจริง') && !w.lbl.includes('if'), 'week tab label: ' + w.lbl)
+  const late = cyc[20]
+  await A.run(`renderDay(${JSON.stringify(late.date)})`)
+  eq([dayText(A, 'cSellKwh'), dayText(A, 'cSellCost')], [share([late], 60).toFixed(1), share([late], 130.68).toFixed(2)], 'day tab: that day\'s share')
+  ok(dayText(A, 'cSellLbl').includes('บิลจริง'), 'day tab label: ' + dayText(A, 'cSellLbl'))
+  await A.run(`renderDay('2026-08-16')`)
+  eq([dayText(A, 'cSellKwh'), dayText(A, 'cSellCost')], ['0.0', '0.00'], 'a day before selling began (nothing exported) gets nothing from the bill')
+})
+test('sell card: days without a real sale keep the "(if)" estimate, and a period holding both kinds says so', async () => {
+  const { A, days, cyc, share, ifKwh } = await sellApp([SALE_BILL])
+  const price = await A.json('getP().sell'), open = days.filter(d => d.date > '2026-09-14')
+  ok(ifKwh(open) > 10 && price > 0, 'oracle sanity: the unbilled days have an estimate')
+  const both = (kwh, baht) => [kwh.toFixed(1), baht.toFixed(2)]
+  // next cycle has no bill yet → estimate = export + clipping, × the sell price
+  await A.run(`(async()=>{curMonthKey=billPeriodKey('2026-09-16');await renderMonth()})()`)
+  let c = sellCardOf(A, 'mCards')
+  eq([c.val, c.baht], both(ifKwh(open), ifKwh(open) * price), 'cycle without a bill: estimate'); ok(c.lbl.includes('ขายไฟ(if)'), 'cycle without a bill keeps the (if) label: ' + c.lbl)
+  // week Mon 14 Sep – Sun 20 Sep: one billed day + six estimated days
+  await A.run(`renderWeek('2026-09-14')`)
+  c = sellCardOf(A, 'wCards')
+  const last = cyc.slice(-1)
+  eq([c.val, c.baht], both(share(last, 60) + ifKwh(open), share(last, 130.68) + ifKwh(open) * price), 'week across the cycle boundary: bill share of 14 Sep + estimate of 15–20 Sep')
+  ok(c.lbl.includes('บิลจริง + if'), 'mixed week label: ' + c.lbl)
+  for (const [id, code, name] of [['yCards', '(async()=>{curYear=2026;await renderYear()})()', 'year tab'], ['tCards', 'renderAllTime()', 'all-time tab']]) {
+    await A.run(code); c = sellCardOf(A, id)
+    eq([c.val, c.baht], both(60 + ifKwh(open), 130.68 + ifKwh(open) * price), name + ': the whole bill + estimate of the unbilled days')
+    ok(c.lbl.includes('บิลจริง + if'), name + ' label: ' + c.lbl)
+  }
+  // day tab: the label follows the day being shown
+  await A.run(`renderDay('2026-09-10')`); ok(dayText(A, 'cSellLbl').includes('บิลจริง'), 'billed day label')
+  await A.run(`renderDay('2026-09-16')`); ok(dayText(A, 'cSellLbl').includes('ขายไฟ(if)'), 'back on an unbilled day the label returns to (if): ' + dayText(A, 'cSellLbl'))
+  const d16 = days.find(d => d.date === '2026-09-16')
+  eq([dayText(A, 'cSellKwh'), dayText(A, 'cSellCost')], both(ifKwh([d16]), ifKwh([d16]) * price), 'unbilled day: estimate')
+})
+test('sell card: which bills count as a real sale', async () => {
+  const monthCard = async bills => {
+    const { A, cyc, ifKwh } = await sellApp(bills)
+    await A.run(`(async()=>{curMonthKey=billPeriodKey('2026-09-01');await renderMonth()})()`)
+    return { ...sellCardOf(A, 'mCards'), est: ifKwh(cyc).toFixed(1) }
+  }
+  const plain = { y: 2026, m: 9, cost: 900, onPeakKwh: 30, offPeakKwh: 55, ft: 0.1 }
+  let c = await monthCard([plain])
+  ok(c.lbl.includes('ขายไฟ(if)') && c.val === c.est, `ordinary bill → estimate (${c.lbl} ${c.val}, expected ${c.est})`)
+  c = await monthCard([{ ...plain, sellKwh: 0, sellAmt: 0 }])
+  ok(c.lbl.includes('ขายไฟ(if)') && c.val === c.est, `registered to sell but nothing sold yet → still the estimate (${c.lbl} ${c.val})`)
+  c = await monthCard([{ y: 2026, m: 8, cost: 800, sellKwh: 50, sellAmt: 110, sellWht: 1.1 }, { ...plain, sellKwh: 0, sellAmt: 0 }])
+  eq([c.val, c.baht], ['0.0', '0.00'], 'after the first real sale, a cycle whose bill says 0 sold shows the real 0'); ok(c.lbl.includes('บิลจริง'), 'and is labelled as the bill: ' + c.lbl)
+})
 test('files: VAT 1.07 and 30.4 days per month are each written once in the app code', () => {
   const { main } = H.readApp(APP)
   const uses = /[-+*\/(,=?:]\s*(1\.07|30\.4)(?![\d.])|(?<![\d.])(1\.07|30\.4)\s*[-+*\/),;:]/

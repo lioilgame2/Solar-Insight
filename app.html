@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script>console.log("New Version 2.2.25");</script>
+<script>console.log("New Version 2.2.26");</script>
 <!-- SheetJS 0.20.3 + Chart.js 4.4.0 — integrity (SRI) กันไฟล์บน CDN ถูกแก้ · v2.2.20 เลิก fallback ไป xlsx 0.18.5 (มีช่องโหว่) -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous"></script>
@@ -857,7 +857,7 @@ body{
         <div><b>ค่าที่มี <span style="color:var(--alert)">*</span></b> คือค่าเงินที่ถูกปรับตามบิลจริงหรือ K-Factor แล้ว</div>
         <div><b>Coverage</b> คือสัดส่วนวันที่มีข้อมูล inverter ในรอบบิล — รอบที่ไม่ถึง 90% จะไม่ถูกใช้คำนวณ K-Factor</div>
         <div><b>Baseline</b> คือค่าไฟที่ควรจ่ายถ้าไม่มีโซลาร์ (คิดอัตราก้าวหน้าต่อรอบบิล) ใช้คิดยอดประหยัดและ ROI</div>
-        <div><b>Clipping</b> คือไฟโซลาร์ที่ผลิตได้แต่ถูกตัดทิ้ง เพราะแบตเต็มหรือกันย้อน · <b>ขายไฟ(if)</b> = export จริง + clipping ประมาณการ</div>
+        <div><b>Clipping</b> คือไฟโซลาร์ที่ผลิตได้แต่ถูกตัดทิ้ง เพราะแบตเต็มหรือกันย้อน · <b>ขายไฟ(if)</b> = export จริง + clipping ประมาณการ · รอบบิลที่ขายไฟจริงแล้ว การ์ดเปลี่ยนเป็น <b>ขายไฟ (บิลจริง)</b> = หน่วยและเงินที่ได้รับตามบิล</div>
         <div><b>Self-Sufficiency</b> คือ % ไฟที่ใช้ในบ้านโดยไม่ต้องซื้อ = (ไฟที่ใช้ − ไฟที่ซื้อ) ÷ ไฟที่ใช้ คิดจากพลังงานรวมของช่วงนั้น</div>
         <div><b>EFC (Battery cycle)</b> คือจำนวนรอบชาร์จเต็มเทียบเท่า = (ชาร์จ + จ่าย) ÷ (2 × ความจุแบต nominal) — แบบเดียวกับสเปก cycle ของผู้ผลิต</div>
         <div><b>Simulation</b> คือการจำลองผลลัพธ์เพิ่มเติม เช่น optimizer, ขายไฟ หรือเพิ่มแบต เพื่อดูทิศทางความคุ้มค่า (เปิด/ปิดได้ในปุ่ม <b>ระบบ</b>)</div>
@@ -901,7 +901,7 @@ body{
         <div class="card-group" style="margin-bottom:0">
           <div class="card-group-lbl">💰 ค่าไฟ</div>
           <div class="cards">
-            <div class="card" style="border-color:#10b981"><div class="card-lbl" style="color:#10b981" title="คิดจากไฟ Export ปกติ + ประเมินไฟ Clipping ที่จะขายได้ (ถ้าปลดกันย้อน)">💡 ขายไฟ(if)</div><div><span class="card-val" id="cSellKwh" style="color:#10b981">—</span><span class="card-unit" style="color:#10b981">kWh</span></div><div class="card-price" style="color:#10b981">฿<span id="cSellCost">—</span></div><div class="card-sub" id="cSellAvg" style="color:var(--success)"></div></div>
+            <div class="card" style="border-color:#10b981"><div class="card-lbl" id="cSellLbl" style="color:#10b981" title="คิดจากไฟ Export ปกติ + ประเมินไฟ Clipping ที่จะขายได้ (ถ้าปลดกันย้อน)">💡 ขายไฟ(if)</div><div><span class="card-val" id="cSellKwh" style="color:#10b981">—</span><span class="card-unit" style="color:#10b981">kWh</span></div><div class="card-price" style="color:#10b981">฿<span id="cSellCost">—</span></div><div class="card-sub" id="cSellAvg" style="color:var(--success)"></div></div>
             <div class="card cg">
               <div class="card-lbl" id="cLblOn">⚡ On-peak ซื้อ</div>
               <div><span class="card-val" id="cOnImp">—</span><span class="card-unit">kWh</span></div>
@@ -1462,6 +1462,7 @@ body{
               ClippingWh = min(max(0, P90 − ActualSolar), 1.5 kW) × Δt และจำกัดทั้งวันไม่เกิน 5 kWh<br>
               นับเฉพาะช่วงที่แบตเต็ม (SOC ≥ 95% และไม่ชาร์จ) หรือแบตชาร์จชนลิมิต (Max Charge A) — กันวันเมฆมากถูกนับเป็น clipping<br>
               ขายไฟ(if) = Export จริง + Clipping<br>
+              ขายไฟ (บิลจริง) ของวัน = ยอดในบิลแบบซื้อ/ขาย × Export ของวัน ÷ Export รวมทั้งรอบบิล (เงิน = ที่ได้รับหลังหักภาษี ณ ที่จ่าย)<br>
               <b>ตัวอย่าง:</b> P90 4.8 kW, ผลิตจริง 3.6 kW นาน 30 นาที<br>
               Clipping = min(1.2, 1.5) × 0.5 = 0.6 kWh
             </div>
@@ -1895,7 +1896,7 @@ body{
 <!-- Helper script template (ดาวน์โหลดจากหน้าตั้งค่า Deye) -->
 <script type="text/plain" id="deyeSyncPs1">
 <#
-  deye-sync.ps1  -  Solar Insight helper (v2.2.25)
+  deye-sync.ps1  -  Solar Insight helper (v2.2.26)
   Pulls daily inverter data from DeyeCloud OpenAPI and saves one JSON file per day
   into the "deye-data" folder next to this script. Then click the cloud button in the app.
   Needs: deye-sync.config.json in the same folder (download it from the app: Deye Cloud settings).
@@ -2569,7 +2570,7 @@ Write-RunStatus $true ('Done: ' + $saved + ' day(s) saved')
 
 <script>
 // เลขเวอร์ชันของแอป — แสดงที่มุมขวาบน · tools/check.js ตรวจให้ตรงกับบรรทัด console.log ด้านบนและหัวไฟล์ deye-sync.ps1
-const APP_VERSION='2.2.25'
+const APP_VERSION='2.2.26'
 
 // ── Sensor colors (hex — CSS vars don't work in Canvas) ──────────────────────
 const CLR={solar:'#4ade80',load:'#fb923c',batt:'#818cf8',grid:'#38bdf8',soc:'#c084fc',
@@ -4070,9 +4071,14 @@ async function renderDay(date){
   set('cLoad',fn(s.load));set('cExp',fn(s.exp))
   
   const hAnalysis = renderHourlyAnalysis([day], 'dHourlyInfo', 'dHourlyChart', all)
-  const dynSellKwh = s.sellKwh ?? ((s.exp || 0) + (hAnalysis.totalClipped || 0));
-  const dynSellCost = dynSellKwh * getP().sell;
+  const realSell=realSellByDay().get(day.date)   // v2.2.26: วันในรอบบิลที่ขายไฟจริง → ส่วนแบ่งจากบิล
+  const dynSellKwh = realSell ? realSell.kwh : (s.sellKwh ?? ((s.exp || 0) + (hAnalysis.totalClipped || 0)));
+  const dynSellCost = realSell ? realSell.baht : dynSellKwh * getP().sell;
   set('cSellKwh',fn(dynSellKwh));set('cSellCost',fn(dynSellCost,2));set('cSellAvg', '')
+  // ป้ายการ์ดอยู่ใน HTML ตั้งแต่ต้น (แบบ if) → เขียนทับเฉพาะตอนที่ข้อความต้องเปลี่ยน
+  const sellLbl=sellCardLabel({mode:realSell?'real':'if',bills:realSell?[realSell.bill]:[]}),sellLblEl=document.getElementById('cSellLbl')
+  const sellLblKey=sellLbl.lbl+'|'+sellLbl.tip
+  if(sellLblEl&&(sellLblEl.dataset.key||'💡 ขายไฟ(if)|'+SELL_IF_TIP)!==sellLblKey){sellLblEl.dataset.key=sellLblKey;sellLblEl.textContent=sellLbl.lbl;sellLblEl.title=sellLbl.tip}
   const ovStr = s.isBilledOverride ? '<span style="color:#ef4444" title="ปรับตามบิลจริง">*</span>' : (s.isProjectedOverride ? '<span style="color:#ef4444" title="ประเมินด้วย K-Factor">*</span>' : '');
   const touDay=touActive(day.date)
   const setHtml=(id,v)=>{const el=document.getElementById(id);if(el)el.innerHTML=v}
@@ -4725,8 +4731,7 @@ async function renderWeek(date){
   const wt=aggregateDays(wkDays)   // wkDays[i].s คือ ss[i] (สำเนาที่ merge วันแล้ว)
   const tS=wt.solar,tL=wt.load,tOnI=wt.onPeakImp,tOffI=wt.offPeakImp
   const tOn=wt.costOn,tOff=wt.costOff,tCost=+wt.costTotal.toFixed(2),tI=wt.imp,tE=wt.exp   // ใช้ costTotal เหมือนแท็บอื่น
-  const dynSellKwh = tE + wt.clipKwh;
-  const dynSellCost = dynSellKwh * getP().sell;
+  const sell=sellCard(wkDays,wt)   // การ์ด "ขายไฟ": ค่าจากบิลถ้ามี ไม่มีใช้ค่าประมาณ (if)
   const tPV1=wt.pv1,tPV2=wt.pv2
   const avgSelf=wt.self
 
@@ -4743,7 +4748,7 @@ async function renderWeek(date){
     <div class="card cl"><div class="card-lbl">🏠 ใช้ทั้งสัปดาห์</div><div><span class="card-val">${fn(tL)}</span><span class="card-unit">kWh</span></div><div class="card-sub">เฉลี่ย ${fn(tL/wk.length,1)} kWh/วัน</div></div>
     <div class="card cv"><div class="card-lbl">🌿 พึ่งตัวเองสัปดาห์</div><div><span class="card-val">${fn(avgSelf,0)}</span><span class="card-unit">%</span></div><div class="card-sub">คิดจากพลังงานรวม</div></div>
     <div style="width:20px;flex-shrink:0;"></div>
-    <div class="card" style="border-color:#10b981"><div class="card-lbl" style="color:#10b981" title="คิดจากไฟ Export ปกติ + ประเมินไฟ Clipping ที่จะขายได้ (ถ้าปลดกันย้อน)">💡 ขายไฟ(if)</div><div><span class="card-val" style="color:#10b981">${fn(dynSellKwh)}</span><span class="card-unit" style="color:#10b981">kWh</span></div><div class="card-price" style="color:#10b981">฿${fn(dynSellCost,2)}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนวัน">เฉลี่ย ฿${fn(dynSellCost/wk.length,1)}/วัน</div></div>
+    ${sellCardHtml(sell,`<div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนวัน">เฉลี่ย ฿${fn(sell.baht/wk.length,1)}/วัน</div>`)}
     <div class="card cg"><div class="card-lbl">⚡ On-peak ซื้อ</div><div><span class="card-val">${fn(tOnI)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(tOn,2)}${hasOv}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนวัน (รวม VAT)">เฉลี่ย ฿${fn(tOn/wk.length,1)}/วัน</div></div>
     <div class="card co"><div class="card-lbl">🌙 Off-peak ซื้อ</div><div><span class="card-val">${fn(tOffI)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(tOff,2)}${hasOv}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนวัน (รวม VAT)">เฉลี่ย ฿${fn(tOff/wk.length,1)}/วัน</div></div>
     <div class="card cy"><div class="card-lbl">🛒 รวมซื้อ</div><div><span class="card-val">${fn(tI)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(tCost,2)}${hasOv}</div><div class="card-sub" title="WoW = Week over Week (เทียบสัปดาห์นี้กับสัปดาห์ที่แล้ว)">เฉลี่ย ฿${fn(tCost/wk.length,1)}/วัน<br>WoW ${wow==null?'-':(wow>=0?'+':'')+fn(wow,1)+'%'}</div></div>`
@@ -4882,8 +4887,7 @@ async function renderMonth(){
   const totAll=k=>selected[k]||0
   const tS=totAll('solar'),tI=totAll('imp'),tOnI=totAll('onPeakImp'),tOffI=totAll('offPeakImp'),tE=totAll('exp')
   const tOn=+totAll('costOn').toFixed(2),tOff=+totAll('costOff').toFixed(2),tC=+totAll('costTotal').toFixed(2)   // ใช้ costTotal เหมือนแท็บอื่น
-  const dynSellKwh = tE + selected.clipKwh;
-  const dynSellCost = dynSellKwh * getP().sell;
+  const sell=sellCard(asDays(selectedDays),selected)
   const avgSelf=selected.self
     const isOverridden = selectedDays.some(s => s.isBilledOverride || s.isProjectedOverride);
     const mark = isOverridden ? '<span style="color:#ef4444" title="ปรับตามบิลจริงหรือประเมินด้วย K-Factor">*</span>' : '';
@@ -4894,7 +4898,7 @@ async function renderMonth(){
     <div class="card cl"><div class="card-lbl">🏠 ใช้ทั้งเดือน</div><div><span class="card-val">${fn(totAll('load'))}</span><span class="card-unit">kWh</span></div><div class="card-sub" title="เฉลี่ยการใช้ไฟต่อวันในรอบบิลนี้">เฉลี่ย ${fn(totAll('load')/selected.days,1)} kWh/วัน</div></div>
     <div class="card cv"><div class="card-lbl">🌿 พึ่งตัวเองเดือน</div><div><span class="card-val">${fn(avgSelf,0)}</span><span class="card-unit">%</span></div><div class="card-sub">คิดจากพลังงานรวม</div></div>
     <div style="width:20px;flex-shrink:0;"></div>
-    <div class="card" style="border-color:#10b981"><div class="card-lbl" style="color:#10b981" title="คิดจากไฟ Export ปกติ + ประเมินไฟ Clipping ที่จะขายได้ (ถ้าปลดกันย้อน)">💡 ขายไฟ(if)</div><div><span class="card-val" style="color:#10b981">${fn(dynSellKwh)}</span><span class="card-unit" style="color:#10b981">kWh</span></div><div class="card-price" style="color:#10b981">฿${fn(dynSellCost,2)}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนวัน">เฉลี่ย ฿${fn(dynSellCost/selectedDays.length,1)}/วัน</div></div>
+    ${sellCardHtml(sell,`<div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนวัน">เฉลี่ย ฿${fn(sell.baht/selectedDays.length,1)}/วัน</div>`)}
     <div class="card cg"><div class="card-lbl">⚡ On-peak ซื้อ</div><div><span class="card-val">${fn(tOnI)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(tOn,2)}${mark}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนวัน">เฉลี่ย ฿${fn(tOn/selectedDays.length,1)}/วัน</div></div>
     <div class="card co"><div class="card-lbl">🌙 Off-peak ซื้อ</div><div><span class="card-val">${fn(tOffI)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(tOff,2)}${mark}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนวัน">เฉลี่ย ฿${fn(tOff/selectedDays.length,1)}/วัน</div></div>
     <div class="card cy"><div class="card-lbl">🛒 รวมซื้อ</div><div><span class="card-val">${fn(tI)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(tC,2)}${mark}</div><div class="card-sub" title="MoM = Month over Month (เทียบเดือนนี้กับเดือนที่แล้ว)">เฉลี่ย ฿${fn(avgCostDay,1)}/วัน<br>MoM ${mom==null?'—':(mom>=0?'+':'')+fn(mom,1)+'%'}</div></div>`
@@ -5056,8 +5060,7 @@ async function renderYear(){
 
   const P = getP();
   const cOn=yr.costOn, cOff=yr.costOff;
-  const dynSellKwh = yr.exp + yr.clipKwh;
-  const dynSellCost = dynSellKwh * P.sell;
+  const sell=sellCard(days,yr)
 
   const eqM = days.length > 0 ? (days.length / DAYS_PER_MONTH) : 1;
 
@@ -5067,7 +5070,7 @@ async function renderYear(){
     <div class="card cl"><div class="card-lbl">🏠 ใช้ทั้งปี</div><div><span class="card-val">${fn(yr.load)}</span><span class="card-unit">kWh</span></div><div class="card-sub" title="เฉลี่ยการใช้ไฟต่อเดือน">เฉลี่ย ${fn(yr.load/eqM,1)} kWh/เดือน</div></div>
     <div class="card cv"><div class="card-lbl">🌿 พึ่งตัวเองปี</div><div><span class="card-val">${fn(avgSelf,0)}</span><span class="card-unit">%</span></div><div class="card-sub">ค่าเฉลี่ยของปี</div></div>
     <div style="grid-column: span 1; min-width:0; padding:0; border:0; background:transparent"></div>
-    <div class="card" style="border-color:#10b981"><div class="card-lbl" style="color:#10b981" title="คิดจากไฟ Export ปกติ + ประเมินไฟ Clipping ที่จะขายได้ (ถ้าปลดกันย้อน)">💡 ขายไฟ(if)</div><div><span class="card-val" style="color:#10b981">${fn(dynSellKwh)}</span><span class="card-unit" style="color:#10b981">kWh</span></div><div class="card-price" style="color:#10b981">฿${fn(dynSellCost,2)}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนเดือนจริง">เฉลี่ย ฿${fn(dynSellCost/eqM,1)}/เดือน</div></div>
+    ${sellCardHtml(sell,`<div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนเดือนจริง">เฉลี่ย ฿${fn(sell.baht/eqM,1)}/เดือน</div>`)}
     <div class="card cg"><div class="card-lbl">⚡ On-peak ซื้อ</div><div><span class="card-val">${fn(yr.onPeakImp)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(cOn,2)}${hasOv}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนเดือนจริง">เฉลี่ย ฿${fn(cOn/eqM,1)}/เดือน</div></div>
     <div class="card co"><div class="card-lbl">🌙 Off-peak ซื้อ</div><div><span class="card-val">${fn(yr.offPeakImp)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(cOff,2)}${hasOv}</div><div class="card-sub" title="คิดจากยอดรวมหารด้วยจำนวนเดือนจริง">เฉลี่ย ฿${fn(cOff/eqM,1)}/เดือน</div></div>
     <div class="card cy"><div class="card-lbl">🛒 รวมซื้อ</div><div><span class="card-val">${fn(yr.imp)}</span><span class="card-unit">kWh</span></div><div class="card-price">฿${fn(yCost,2)}${hasOv}</div><div class="card-sub" title="YoY = Year over Year (เทียบปีนี้กับปีที่แล้ว)">เฉลี่ย ฿${fn(yCost/eqM,1)}/เดือน<br>YoY ${yoy==null?'—':(yoy>=0?'+':'')+fn(yoy,1)+'%'}</div></div>`
@@ -5223,15 +5226,14 @@ async function renderAllTime(){
 
   const P = getP();
   const cOn=at.costOn, cOff=at.costOff;
-  const dynSellKwh = at.exp + at.clipKwh;
-  const dynSellCost = dynSellKwh * P.sell;
+  const sell=sellCard(days,at)
 
   document.getElementById('tCards').innerHTML=`
     <div class="card cs"><div class="card-lbl">☀️ ผลิตรวมทั้งหมด</div><div><span class="card-val">${fn(at.solar)}</span><span class="card-unit">kWh</span></div><div class="card-sub">${days.length} วัน</div></div>
     <div class="card cl"><div class="card-lbl">🏠 ใช้รวมทั้งหมด</div><div><span class="card-val">${fn(at.load)}</span><span class="card-unit">kWh</span></div></div>
     <div class="card cv"><div class="card-lbl">🌿 พึ่งตัวเองทั้งหมด</div><div><span class="card-val">${fn(avgSelf,0)}</span><span class="card-unit">%</span></div><div class="card-sub">เฉลี่ยรวม</div></div>
     <div style="grid-column: span 1; min-width:0; padding:0; border:0; background:transparent"></div>
-    <div class="card" style="border-color:#10b981"><div class="card-lbl" style="color:#10b981" title="คิดจากไฟ Export ปกติ + ประเมินไฟ Clipping ที่จะขายได้ (ถ้าปลดกันย้อน)">💡 ขายไฟ(if)</div><div><span class="card-val" style="color:#10b981">${fn(dynSellKwh)}</span><span class="card-unit" style="color:#10b981">kWh</span></div><div class="card-price" style="color:#10b981">฿${fn(dynSellCost,2)}</div></div>
+    ${sellCardHtml(sell,'')}
     <div class="card" style="border-color:#f59e0b"><div class="card-lbl" style="color:#f59e0b">⚡ ค่าไฟ On-Peak</div><div class="card-price" style="color:#f59e0b">฿${fn(cOn,2)}</div><div class="card-sub">ซื้อเฉพาะ Peak</div></div>
     <div class="card" style="border-color:#9ca3af"><div class="card-lbl" style="color:#9ca3af">🌙 ค่าไฟ Off-Peak</div><div class="card-price" style="color:#9ca3af">฿${fn(cOff,2)}</div><div class="card-sub">ซื้อช่วง Off-Peak</div></div>
     <div class="card cy"><div class="card-lbl">🛒 ค่าไฟรวมทั้งหมด</div><div class="card-price">฿${fn(tCost,2)}</div></div>`
@@ -8145,14 +8147,61 @@ function billSellNet(b){const a=numOr(b&&b.sellAmt,0),w=numOr(b&&b.sellWht,0);re
 //   เริ่มนับที่รอบบิลแรกที่ "ขายได้จริง" (รอบที่ลงทะเบียนแล้วแต่ยังขายไม่ได้ ไม่นับ) ถึงรอบบิลแบบซื้อ/ขายล่าสุด
 //   รอบหลังจากนั้นที่ขายได้ 0 นับด้วย (เป็นเดือนจริงที่ไม่มีไฟเหลือขาย) · หารด้วยจำนวนวันของรอบบิลเหล่านั้น
 //   ข้อจำกัด: รอบแรกมักเริ่มขายกลางรอบ → ช่วงแรกค่านี้ต่ำกว่าจริง และแม่นขึ้นเมื่อมีบิลมากขึ้น
-function realSellRate(){
+// บิลที่นับเป็น "ขายไฟจริง": บิลแบบซื้อ/ขาย (มีช่อง sell*) ตั้งแต่รอบแรกที่ขายได้จริงเป็นต้นไป — ใช้ทั้ง ROI และการ์ด "ขายไฟ"
+function sellBills(){
   const bills=(actualBills||[]).filter(b=>b&&b.y&&b.m).sort((a,c)=>(a.y*100+a.m)-(c.y*100+c.m))
   const i=bills.findIndex(b=>billSellNet(b)>0)
-  if(i<0)return {perDay:0,cycles:0,days:0,baht:0,kwh:0}
-  const used=bills.slice(i).filter(b=>b.sellKwh!=null||b.sellAmt!=null)
+  return i<0?[]:bills.slice(i).filter(b=>b.sellKwh!=null||b.sellAmt!=null)
+}
+function realSellRate(){
+  const used=sellBills()
+  if(!used.length)return {perDay:0,cycles:0,days:0,baht:0,kwh:0}
   const days=used.reduce((a,b)=>a+billCycleDays(billCycleStartStr(b.y,b.m)),0)
   const baht=used.reduce((a,b)=>a+billSellNet(b),0),kwh=used.reduce((a,b)=>a+numOr(b.sellKwh,0),0)
   return {perDay:days>0?baht/days:0,cycles:used.length,days,baht,kwh}
+}
+// ── การ์ด "ขายไฟ" ใช้ค่าจากบิลแทนค่าประมาณ (if) เมื่อรอบนั้นมีบิลขายไฟจริง (v2.2.26) ──────────
+// บิลบอกยอดขายของทั้งรอบ (หน่วย + เงิน) แต่การ์ดแสดงเป็นวัน/สัปดาห์ → แบ่งยอดของบิลให้แต่ละวันในรอบ
+// ตามสัดส่วนไฟที่ inverter ส่งออก (export) วันนั้น · ผลรวมทุกวันในรอบ = ยอดในบิลพอดี
+//   ส่วนของวัน = ยอดในบิล × export ของวัน ÷ export รวมทั้งรอบ
+//   ตัวอย่าง: บิลขาย 60 หน่วย ได้รับ ฿130.68 · ทั้งรอบ export 120 kWh · วันนี้ export 6 kWh → 60×6÷120 = 3 หน่วย, 130.68×6÷120 = ฿6.53
+// เงิน = ที่ได้รับจริงหลังหักภาษี ณ ที่จ่าย (billSellNet) — ตัวเดียวกับที่ ROI และอีเมลสรุปใช้
+// ข้อจำกัด: รอบที่ inverter ไม่มี export เลยแต่บิลมียอดขาย → แบ่งเท่ากันทุกวัน
+//          วันในรอบที่แอปไม่มีข้อมูล ไม่ได้ส่วนแบ่ง (ยอดของบิลไปอยู่กับวันที่มีข้อมูลทั้งหมด)
+function realSellByDay(){
+  const out=new Map()
+  for(const b of sellBills()){
+    const days=cycleDaysOf(b.y,b.m);if(!days.length)continue
+    const kwh=numOr(b.sellKwh,0),baht=billSellNet(b),exp=d=>Math.max(0,+d.s.exp||0)
+    const expSum=days.reduce((a,d)=>a+exp(d),0)
+    days.forEach(d=>{const w=expSum>0?exp(d)/expSum:1/days.length;out.set(d.date,{kwh:kwh*w,baht:baht*w,bill:b})})
+  }
+  return out
+}
+// ตัวเลขของการ์ด "ขายไฟ" สำหรับวันชุดหนึ่ง ([{date,s}] ชุดเดียวกับที่ส่งให้ aggregateDays · agg = ผลรวมของชุดนั้น):
+//   วันที่อยู่ในรอบบิลที่ขายไฟจริง → ส่วนแบ่งจากบิล · วันที่เหลือ → ค่าประมาณ (if) = (export + clipping) × ราคาขาย
+// mode: 'if' ไม่มีวันไหนใช้บิล (เลขเท่าเดิมทุกหลัก) · 'real' ทุกวันใช้บิล · 'mix' ปนกัน
+function sellCard(dayObjs,agg){
+  const real=realSellByDay(),hit=dayObjs.filter(d=>real.has(d.date))
+  const est=hit.length?aggregateDays(dayObjs.filter(d=>!real.has(d.date))):agg
+  const estKwh=est.exp+est.clipKwh
+  return {kwh:hit.reduce((a,d)=>a+real.get(d.date).kwh,0)+estKwh,baht:hit.reduce((a,d)=>a+real.get(d.date).baht,0)+estKwh*getP().sell,
+    mode:!hit.length?'if':hit.length===dayObjs.length?'real':'mix',realDays:hit.length,estDays:dayObjs.length-hit.length,
+    bills:[...new Set(hit.map(d=>real.get(d.date).bill))]}
+}
+const SELL_IF_TIP='คิดจากไฟ Export ปกติ + ประเมินไฟ Clipping ที่จะขายได้ (ถ้าปลดกันย้อน)'
+// ป้ายและคำอธิบายของการ์ด — บอกชัดว่าเลขมาจากบิลจริงหรือเป็นค่าประมาณ
+function sellCardLabel(c){
+  if(c.mode==='if')return {lbl:'💡 ขายไฟ(if)',tip:SELL_IF_TIP}
+  const bills=c.bills.map(b=>`บิล ${TH_M[b.m-1]} ${String(b.y+543).slice(2)}: ขาย ${fn(numOr(b.sellKwh,0),0)} kWh = ฿${fn(numOr(b.sellAmt,0),2)}`+(numOr(b.sellWht,0)>0?` หักภาษี ณ ที่จ่าย ฿${fn(+b.sellWht,2)}`:'')).join(' · ')
+  const how=`${bills} — เงินที่แสดง = ที่ได้รับจริงหลังหักภาษี · แบ่งให้แต่ละวันตามสัดส่วนไฟที่ inverter ส่งออกวันนั้น`
+  return c.mode==='real'?{lbl:'💰 ขายไฟ (บิลจริง)',tip:how}
+    :{lbl:'💰 ขายไฟ (บิลจริง + if)',tip:`${c.realDays} วันใช้ค่าจากบิล · ${c.estDays} วันที่ยังไม่มีบิลใช้ค่าประมาณ (export + clipping) | ${how}`}
+}
+// การ์ด "ขายไฟ" ของแท็บสัปดาห์/รอบบิล/ปี/ทั้งหมด (sub = บรรทัดเฉลี่ยของแท็บนั้น)
+function sellCardHtml(c,sub){
+  const l=sellCardLabel(c)
+  return `<div class="card" style="border-color:#10b981"><div class="card-lbl" style="color:#10b981" title="${l.tip}">${l.lbl}</div><div><span class="card-val" style="color:#10b981">${fn(c.kwh)}</span><span class="card-unit" style="color:#10b981">kWh</span></div><div class="card-price" style="color:#10b981">฿${fn(c.baht,2)}</div>${sub}</div>`
 }
 function prevYM(y,m,k=1){let yy=y,mm=m-k;while(mm<1){mm+=12;yy--}return [yy,mm]}
 function cycleDaysOf(y,m){const k=billCycleStartStr(y,m);return allDaysSummary.filter(d=>d.s&&billPeriodKey(d.date)===k)}
