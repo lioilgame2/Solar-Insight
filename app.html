@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script>console.log("New Version 2.2.29");</script>
+<script>console.log("New Version 2.2.30");</script>
 <!-- SheetJS 0.20.3 + Chart.js 4.4.0 — integrity (SRI) กันไฟล์บน CDN ถูกแก้ · v2.2.20 เลิก fallback ไป xlsx 0.18.5 (มีช่องโหว่) -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous"></script>
@@ -317,6 +317,8 @@ body{
 .an-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));grid-auto-rows:1fr;gap:14px;margin-bottom:14px}
 .an-grid-flow{grid-auto-rows:auto;align-items:start}
 .an-grid-flow .an-box{height:auto}
+.an-wide{grid-column:1 / -1}   /* การ์ดที่มีตารางหรือกราฟกว้าง: ใช้เต็มแถว */
+.an-sec{font-size:.86rem;font-weight:700;color:var(--text);margin:6px 2px 10px}   /* หัวข้อกลุ่มของแท็บวิเคราะห์ */
 .an-grid-flow .an-box > div:last-child{margin-top:0}
 .an-box-top > div:last-child{margin-top:0!important}
 .an-row span:first-child{min-width:0;overflow-wrap:anywhere}
@@ -1272,41 +1274,20 @@ body{
   <div id="aContent">
     <!-- Overview analysis -->
     <div id="aPaneOverview">
-      <div class="an-grid" style="margin-bottom: 20px;">
-        <div class="an-box">
-          <div class="an-ttl">☀️ การผลิตไฟ <span class="src-tag src-meas" title="ตัวเลขจาก inverter โดยตรง">วัดจริง</span></div>
-          <div class="an-big" id="aAvgProdBig">-<span style="font-size:1rem;font-family:var(--font-ui)"> kWh/วัน</span></div>
-          <div class="an-sub">ผลิตเฉลี่ยต่อวัน (เฉพาะวันเต็ม) · ประสิทธิภาพแผงดูที่การ์ด “ประสิทธิภาพแผงเทียบแดดจริง”</div>
-          <div style="margin-top:12px">
-            <div class="an-row"><span>ระบบ</span><b>6.45 kWp (645Wx10)</b></div>
-            <div class="an-row"><span>ผลิตดีที่สุด</span><b id="aBestDayOverview">-</b></div>
-            <div class="an-row"><span>ต่ำสุด</span><b id="aWorstDayOverview">-</b></div>
-            <div class="an-row" title="คำนวณจากพลังงานโซลาร์ที่ใช้เอง / การใช้พลังงานทั้งหมด"><span>Self-Sufficiency</span><b id="aSelfOverview">-</b></div>
-          </div>
-        </div>
-        <div class="an-box">
-          <div class="an-ttl" title="ประเมินรอบการชาร์จ/ดิสชาร์จแบตเตอรี่ (1 Cycle = ชาร์จเต็ม 100% และใช้จนหมด) คำนวณจากยอด kWh ทั้งเดือน">🔋 Battery Cycle Estimation <span class="src-tag src-meas" title="ตัวเลขจาก inverter โดยตรง">วัดจริง</span> <span style="font-size:0.8rem;color:var(--muted);cursor:help">ℹ️</span></div>
-          <div class="an-big" id="battCyclesUsed">-<span style="font-size:1rem;font-family:var(--font-ui)"> cycles</span></div>
-          <div class="an-sub" id="battCycleSub">ประมวลผลข้อมูล...</div>
-          <div style="margin-top:12px" id="battCycleRows"></div>
-        </div>
-        <div class="an-box">
-          <div class="an-ttl" title="เทียบข้อมูลสัปดาห์ปัจจุบัน (1-7 วันล่าสุด) กับสัปดาห์ก่อนหน้า เพื่อดูแนวโน้มการผลิตไฟฟ้าและการใช้ไฟในบ้าน">📉 Trend Snapshot <span class="src-tag src-meas" title="ตัวเลขจาก inverter โดยตรง">วัดจริง</span> <span style="font-size:0.8rem;color:var(--muted);cursor:help">ℹ️</span></div>
-          <div id="trendRows" style="font-size:.83rem; margin-top: 12px !important;"></div>
-        </div>
-      </div>
+      <div class="an-sec">💰 ประหยัดได้เท่าไร</div>
       <div class="an-grid an-grid-flow" style="margin-bottom: 20px;">
-        <div class="an-box">
+        <div class="an-box an-box-top an-wide">
+          <div class="an-ttl" title="แต่ละเดือนใช้ไฟไม่เท่ากัน จึงเทียบด้วย บาทต่อหน่วยที่ใช้ และ % ที่ประหยัดเทียบกับถ้าไม่มี Solar (คิดจากการใช้ไฟของรอบนั้นเอง)">🧮 ประหยัดได้เท่าไร (ปรับตามการใช้ไฟ) <span class="src-tag src-bill" title="ตัวเลขจากบิลค่าไฟจริง">ตามบิล</span><span class="src-tag src-what" title="ตั้งอยู่บนสมมติฐาน ไม่มีค่าจริงให้เทียบ — ใช้ดูทิศทางเท่านั้น">สมมติ</span></div>
+          <div id="savingRows" style="font-size:.83rem"><div class="an-sub">ต้องมีบิลหลังติด Solar และข้อมูล inverter อย่างน้อยครึ่งรอบบิล</div></div>
+        </div>
+        <div class="an-box an-wide">
           <div class="an-ttl">📉 เปรียบเทียบค่าไฟ (ก่อน vs หลังติดโซลาร์) <span class="src-tag src-bill" title="ตัวเลขจากบิลค่าไฟจริง">ตามบิล</span></div>
           <div id="histSummary" style="font-size:0.85rem;margin-bottom:8px;"></div>
           <div class="cwrap-sm" style="max-height:250px; margin-top: 0 !important;"><canvas id="histChart"></canvas></div>
         </div>
-        <div class="an-box an-box-top" style="grid-column:1 / -1">
-          <div class="an-ttl" title="แต่ละเดือนใช้ไฟไม่เท่ากัน จึงเทียบด้วย บาทต่อหน่วยที่ใช้ และ % ที่ประหยัดเทียบกับถ้าไม่มี Solar (คิดจากการใช้ไฟของรอบนั้นเอง)">🧮 ประหยัดได้เท่าไร (ปรับตามการใช้ไฟ) <span class="src-tag src-bill" title="ตัวเลขจากบิลค่าไฟจริง">ตามบิล</span><span class="src-tag src-what" title="ตั้งอยู่บนสมมติฐาน ไม่มีค่าจริงให้เทียบ — ใช้ดูทิศทางเท่านั้น">สมมติ</span></div>
-          <div id="savingRows" style="font-size:.83rem"><div class="an-sub">ต้องมีบิลหลังติด Solar และข้อมูล inverter อย่างน้อยครึ่งรอบบิล</div></div>
-        </div>
       </div>
-      <div class="an-grid" style="margin-bottom: 20px;">
+      <div class="an-sec">📈 คุ้มทุนเมื่อไร · จุดที่ยังเสียเงิน</div>
+      <div class="an-grid an-grid-flow" style="margin-bottom: 20px;">
         <div class="an-box">
           <div class="an-ttl" title="คำนวณการคืนทุนจากค่าไฟที่ประหยัดได้ต่อปี เทียบกับเงินลงทุนระบบ (Solar + ค่าเปลี่ยนมิเตอร์ TOU)">💰 ROI / คุ้มทุน (ประมาณการ) <span class="src-tag src-what" title="ตั้งอยู่บนสมมติฐาน ไม่มีค่าจริงให้เทียบ — ใช้ดูทิศทางเท่านั้น">สมมติ</span> <span style="font-size:0.8rem;color:var(--muted);cursor:help">ℹ️</span></div>
           <div class="roi-input">
@@ -1344,13 +1325,9 @@ body{
             <div class="an-row"><span>คืนทุนแบบคิดลด (PV)</span><b id="roiDiscountPayback">-</b></div>
             <div class="an-row"><span>คาดว่าจะคุ้มทุน</span><b id="roiPaybackDate">-</b></div>
           </div>
-        </div>
-        <div class="an-box" id="simBox">
-          <div class="an-ttl" title="จำลองว่าถ้าคุณสามารถแก้ปัญหา Clipping หรือใส่แบตเตอรี่เพิ่ม จะช่วยลดค่าไฟลงได้เท่าไหร่ใน 1 ปี (หักลบ Loss ต่างๆ แล้ว)">🔮 Simulation (ลดค่าไฟ) <span class="src-tag src-what" title="ตั้งอยู่บนสมมติฐาน ไม่มีค่าจริงให้เทียบ — ใช้ดูทิศทางเท่านั้น">สมมติ</span> <span style="font-size:0.8rem;color:var(--muted);cursor:help">ℹ️</span></div>
-          <div class="an-sub">จำลองผลลัพธ์จากพฤติกรรมการใช้ไฟ <b>(หัก Clipping แล้ว)</b></div>
-          <div style="margin-top:16px">
-            <div class="an-row" style="flex-direction:column;align-items:flex-start;gap:4px">
-              <span style="font-weight:600;color:var(--text)">+ แบตเตอรี่ 10 → 16 kWh</span>
+          <div id="simBox" style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.08)">
+            <div class="an-row" style="flex-direction:column;align-items:flex-start;gap:4px" title="จำลองจากไฟส่วนเกินกลางวัน (export + clipping) ที่แบตก้อนใหญ่ขึ้นจะเก็บได้ × 90% — ดูทิศทางเท่านั้น">
+              <span style="font-weight:600;color:var(--text)">🔮 ถ้าเพิ่มแบตเตอรี่ 10 → 16 kWh <span class="src-tag src-what" title="ตั้งอยู่บนสมมติฐาน ไม่มีค่าจริงให้เทียบ — ใช้ดูทิศทางเท่านั้น">สมมติ</span></span>
               <div style="display:flex;justify-content:space-between;width:100%">
                 <span style="color:var(--muted)">ประหยัดเพิ่มประมาณ</span>
                 <b id="simBatt" style="color:var(--good)">-</b>
@@ -1358,9 +1335,6 @@ body{
             </div>
           </div>
         </div>
-      </div>
-
-      <div class="an-grid an-grid-flow" style="margin-bottom: 20px;">
         <div class="an-box an-box-top">
           <div class="an-ttl" title="ไฟที่ซื้อช่วง On-Peak (จ–ศ 09:00–22:00) แยกเป็น ซื้อหลังแบตหมด กับ ซื้อทั้งที่แบตยังมีไฟ">🔋 ค่าไฟ On-Peak หลังแบตหมด <span class="src-tag src-meas" title="ตัวเลขจาก inverter โดยตรง">วัดจริง</span> <span style="font-size:.72rem;color:var(--muted);font-weight:400">30 วันล่าสุด</span></div>
           <div id="onPkRows" style="font-size:.83rem"><div class="an-sub">ต้องมีข้อมูลหลังเริ่ม TOU</div></div>
@@ -1369,7 +1343,33 @@ body{
           <div class="an-ttl" title="เทียบหน่วยในบิลจริงกับไฟที่ inverter บันทึกว่าซื้อ ในรอบบิลเดียวกัน">⚖️ Inverter vs มิเตอร์จริง <span class="src-tag src-bill" title="ตัวเลขจากบิลค่าไฟจริง">ตามบิล</span></div>
           <div id="meterGapRows" style="font-size:.83rem"><div class="an-sub">ต้องมีบิลที่มีหน่วย kWh และข้อมูล inverter ในรอบเดียวกัน</div></div>
         </div>
-        <div class="an-box an-box-top">
+      </div>
+      <div class="an-sec">☀️ ระบบทำงานเป็นอย่างไร</div>
+      <div class="an-grid" style="margin-bottom: 20px;">
+        <div class="an-box">
+          <div class="an-ttl">☀️ การผลิตไฟ <span class="src-tag src-meas" title="ตัวเลขจาก inverter โดยตรง">วัดจริง</span></div>
+          <div class="an-big" id="aAvgProdBig">-<span style="font-size:1rem;font-family:var(--font-ui)"> kWh/วัน</span></div>
+          <div class="an-sub">ผลิตเฉลี่ยต่อวัน (เฉพาะวันเต็ม) · ประสิทธิภาพแผงดูที่การ์ด “ประสิทธิภาพแผงเทียบแดดจริง”</div>
+          <div style="margin-top:12px">
+            <div class="an-row"><span>ระบบ</span><b>6.45 kWp (645Wx10)</b></div>
+            <div class="an-row"><span>ผลิตดีที่สุด</span><b id="aBestDayOverview">-</b></div>
+            <div class="an-row"><span>ต่ำสุด</span><b id="aWorstDayOverview">-</b></div>
+            <div class="an-row" title="คำนวณจากพลังงานโซลาร์ที่ใช้เอง / การใช้พลังงานทั้งหมด"><span>Self-Sufficiency</span><b id="aSelfOverview">-</b></div>
+          </div>
+        </div>
+        <div class="an-box">
+          <div class="an-ttl" title="ประเมินรอบการชาร์จ/ดิสชาร์จแบตเตอรี่ (1 Cycle = ชาร์จเต็ม 100% และใช้จนหมด) คำนวณจากยอด kWh ทั้งเดือน">🔋 Battery Cycle Estimation <span class="src-tag src-meas" title="ตัวเลขจาก inverter โดยตรง">วัดจริง</span> <span style="font-size:0.8rem;color:var(--muted);cursor:help">ℹ️</span></div>
+          <div class="an-big" id="battCyclesUsed">-<span style="font-size:1rem;font-family:var(--font-ui)"> cycles</span></div>
+          <div class="an-sub" id="battCycleSub">ประมวลผลข้อมูล...</div>
+          <div style="margin-top:12px" id="battCycleRows"></div>
+        </div>
+        <div class="an-box">
+          <div class="an-ttl" title="เทียบข้อมูลสัปดาห์ปัจจุบัน (1-7 วันล่าสุด) กับสัปดาห์ก่อนหน้า เพื่อดูแนวโน้มการผลิตไฟฟ้าและการใช้ไฟในบ้าน">📉 Trend Snapshot <span class="src-tag src-meas" title="ตัวเลขจาก inverter โดยตรง">วัดจริง</span> <span style="font-size:0.8rem;color:var(--muted);cursor:help">ℹ️</span></div>
+          <div id="trendRows" style="font-size:.83rem; margin-top: 12px !important;"></div>
+        </div>
+      </div>
+      <div class="an-grid an-grid-flow" style="margin-bottom: 20px;">
+        <div class="an-box an-box-top an-wide">
           <div class="an-ttl" title="Performance Ratio = ไฟที่ผลิตได้จริง ÷ ไฟที่ควรผลิตได้จากแสงแดดจริง (Open-Meteo) — ไม่ขึ้นกับเมฆ">☀️ ประสิทธิภาพแผงเทียบแดดจริง (PR) <span class="src-tag src-est" title="คำนวณจากข้อมูลจริงด้วยสูตรประมาณ — ใช้ดูแนวโน้ม">ประมาณ</span></div>
           <div id="prRows" style="font-size:.83rem"><div class="an-sub">กำลังโหลดข้อมูลแสงแดด...</div></div>
           <div class="cwrap-md" style="height:170px;margin-top:8px"><canvas id="prChart"></canvas></div>
@@ -1881,7 +1881,7 @@ body{
 <!-- Helper script template (ดาวน์โหลดจากหน้าตั้งค่า Deye) -->
 <script type="text/plain" id="deyeSyncPs1">
 <#
-  deye-sync.ps1  -  Solar Insight helper (v2.2.29)
+  deye-sync.ps1  -  Solar Insight helper (v2.2.30)
   Pulls daily inverter data from DeyeCloud OpenAPI and saves one JSON file per day
   into the "deye-data" folder next to this script. Then click the cloud button in the app.
   Needs: deye-sync.config.json in the same folder (download it from the app: Deye Cloud settings).
@@ -2555,7 +2555,7 @@ Write-RunStatus $true ('Done: ' + $saved + ' day(s) saved')
 
 <script>
 // เลขเวอร์ชันของแอป — แสดงที่มุมขวาบน · tools/check.js ตรวจให้ตรงกับบรรทัด console.log ด้านบนและหัวไฟล์ deye-sync.ps1
-const APP_VERSION='2.2.29'
+const APP_VERSION='2.2.30'
 
 // ── Sensor colors (hex — CSS vars don't work in Canvas) ──────────────────────
 const CLR={solar:'#4ade80',load:'#fb923c',batt:'#818cf8',grid:'#38bdf8',soc:'#c084fc',
@@ -4701,6 +4701,8 @@ function mergeSplitDays(ss,dateAt){
     const mg={load:add('load',1),solar:add('solar',1),imp:add('imp',1),exp:add('exp',1),onPeakImp:add('onPeakImp',1),offPeakImp:add('offPeakImp',1),
       costOn:add('costOn',2),costOff:add('costOff',2),costTotal:add('costTotal',2),pv1:add('pv1',1),pv2:add('pv2',1)}
     for(const k of ['meterOnKwh','meterOffKwh','meterKwh'])if(s1[k]!=null&&s2[k]!=null)mg[k]=add(k,1)
+    // v2.2.30: clipping ของทั้งสองวันต้องอยู่ในยอดรวมด้วย (เดิมวันที่สองถูกข้าม ทำให้การ์ดขายไฟ(if) ของแท็บสัปดาห์/รอบบิล ต่ำกว่าแท็บปี)
+    if(s1.clipKwh!=null||s2.clipKwh!=null)mg.clipKwh=(s1.clipKwh||0)+(s2.clipKwh||0)
     Object.assign(s1,mg);Object.assign(s2,mg)
     s2._mergedDup=true
   })

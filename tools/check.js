@@ -807,6 +807,19 @@ test('files: the analysis tab no longer carries the optimizer and "if I could se
   for (const id of ['simS2', 'simSellRoi']) ok(!html.includes(id), id + ' must be gone from the page and from the code')
   ok(html.includes('id="simBatt"'), 'the battery simulation stays')
 })
+test('sell card: a day split over two dates by a power cut keeps the clipping of both dates in the week and bill-cycle tabs', async () => {
+  const A = await boot('2026-09-20')
+  await A.sync(dirOf(sellDays().slice(0, 31)))
+  const days = await A.json(`(async()=>{CFG.splitDays=[['2026-09-02','2026-09-03']];await refresh();return allDaysSummary.map(d=>({date:d.date,exp:d.s.exp,clip:d.s.clipKwh||0}))})()`)
+  const wk = days.filter(d => d.date >= '2026-08-31' && d.date <= '2026-09-06'), ifKwh = l => l.reduce((a, d) => a + d.exp + d.clip, 0)
+  ok(days.find(d => d.date === '2026-09-03').clip > 0.5, 'oracle sanity: the second date of the pair has clipping of its own')
+  await A.run(`renderWeek('2026-08-31')`)
+  eq(sellCardOf(A, 'wCards').val, ifKwh(wk).toFixed(1), 'week tab: export + clipping of all 7 dates')
+  await A.run(`(async()=>{curMonthKey=billPeriodKey('2026-09-01');await renderMonth()})()`)
+  eq(sellCardOf(A, 'mCards').val, ifKwh(days).toFixed(1), 'bill-cycle tab: export + clipping of all 31 dates')
+  await A.run('(async()=>{curYear=2026;await renderYear()})()')
+  eq(sellCardOf(A, 'yCards').val, ifKwh(days).toFixed(1), 'year tab agrees')
+})
 test('files: VAT 1.07 and 30.4 days per month are each written once in the app code', () => {
   const { main } = H.readApp(APP)
   const uses = /[-+*\/(,=?:]\s*(1\.07|30\.4)(?![\d.])|(?<![\d.])(1\.07|30\.4)\s*[-+*\/),;:]/

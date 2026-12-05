@@ -335,6 +335,8 @@ pre-solar       = Σ cost ÷ Σ kWh of 'pre' bills that carry kWh, else of the 1
 
 Purpose: bills of different months cannot be compared directly because usage differs; both figures are worked out on the cycle's own usage. The pre-solar baht/kWh comes from real bills and is the check on the assumed no-solar cost. The history chart next to it still compares the same calendar month before/after and says it is not adjusted for usage.
 
+Layout (v2.2.30): the overview is three groups under `.an-sec` headings — saving (saving table + before/after chart, both `.an-wide` = full row), payback and remaining cost (ROI with the battery simulation `#simBox` at its end, on-peak after battery empty, meter gap), system health (production, battery cycles, trend, PR full row). A card with a wide table or chart must be `.an-wide`; a grid cell is only ≥ 290 px.
+
 Source tags (`.src-tag`): every analysis card title says whether its numbers are measured (inverter), from the bill, an estimate or an assumption.
 
 ### Simulations (directional)
@@ -467,7 +469,7 @@ Uses `showDirectoryPicker` (Edge/Chrome). The handle is stored in IndexedDB; per
 | Risk | Notes |
 |---|---|
 | Single large HTML file | Easy to run, harder to maintain. Period totals were unified in v2.2.25 (`aggregateDays`, §4); the chart/legend code of the Week / Month / Year / All-time renderers is still four near-copies |
-| Split-day clipping | In the Week and Month tabs the second day of a `CFG.splitDays` pair is `_mergedDup`, so its `clipKwh` is left out of "ขายไฟ(if)" (`mergeSplitDays` merges energy and cost but not `clipKwh`); the Year and All-time tabs count it. Kept as it was in v2.2.25 (behaviour-preserving refactor) |
+| Split-day clipping (fixed v2.2.30) | `mergeSplitDays` now also merges `clipKwh`, so the Week and Month "ขายไฟ(if)" cards count the clipping of both dates of a `CFG.splitDays` pair like the Year and All-time tabs |
 | DeyeCloud API changes | Workarounds in §11 are empirical; quotas/rate limits may be introduced by Deye |
 | ≈ 90-day API history | Users must keep `deye-data/` and full backups |
 | Helper script is Windows-only | macOS/Linux users use XLSX import |
