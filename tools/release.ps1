@@ -78,7 +78,7 @@ else {
         & node $snap diff (Join-Path $tmp 'old.json') (Join-Path $tmp 'new.json')
         if ($LASTEXITCODE -eq 2) {
           Write-Host 'Numbers above change with the new version. Each one should match a fix you expect.' -ForegroundColor Yellow
-          if (-not $Yes) { $a = Read-Host 'Install anyway? (y/N)'; if ($a -notmatch '^[yY]') { Fail 'cancelled - nothing was installed' } }
+          if (-not $Yes) { $a = Read-Host 'Install anyway? (y/N)'; if ("$a" -notmatch '^[yY]') { Fail 'cancelled - nothing was installed (no answer counts as No; run with -Yes to install without asking)' } }
         } else { Write-Host 'No calculated number changes on your data.' -ForegroundColor Green }
       }
     } finally { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }

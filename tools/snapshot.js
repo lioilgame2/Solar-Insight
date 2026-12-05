@@ -33,7 +33,7 @@ async function screens(A) {
     for (const [id, el] of A.els) {
       if (id === 'appVersion') continue   // the version label differs between any two versions; it is not a calculated value
       const v =String(el.innerHTML || '') + (el.textContent ? ' [text] ' + el.textContent : '')
-      if (prev.get(id) !== v) { prev.set(id, v); o['#' + id] = pack(v) }
+      if ((prev.get(id) ?? '') !== v) { prev.set(id, v); o['#' + id] = pack(v) }   // an element that was only looked up and is still empty is not a change
     }
     const seen = {}
     for (const [fnName, a] of JSON.parse(A.run('JSON.stringify(__rec)'))) {
