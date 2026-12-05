@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script>console.log("New Version 2.2.27");</script>
+<script>console.log("New Version 2.2.28");</script>
 <!-- SheetJS 0.20.3 + Chart.js 4.4.0 — integrity (SRI) กันไฟล์บน CDN ถูกแก้ · v2.2.20 เลิก fallback ไป xlsx 0.18.5 (มีช่องโหว่) -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous"></script>
@@ -323,6 +323,9 @@ body{
 .an-row b{text-align:right}
 .an-box{background:var(--surface);border-radius:var(--r);padding:17px;border:1px solid var(--border)}
 .an-ttl{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:11px}
+/* ที่มาของตัวเลขในการ์ดวิเคราะห์: วัดจริง (inverter) / ตามบิล / ประมาณ / สมมติ */
+.src-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:.62rem;font-weight:600;letter-spacing:0;text-transform:none;border:1px solid currentColor;vertical-align:middle;cursor:help}
+.src-meas{color:#4ade80}.src-bill{color:#38bdf8}.src-est{color:#fbbf24}.src-what{color:#f87171}
 .an-big{font-size:2.2rem;font-weight:700;line-height:1;font-family:var(--font-num);letter-spacing:-.03em}
 .an-sub{font-size:.76rem;color:var(--muted);margin-top:5px}
 .an-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:.81rem}
@@ -1271,39 +1274,41 @@ body{
     <div id="aPaneOverview">
       <div class="an-grid" style="margin-bottom: 20px;">
         <div class="an-box">
-          <div class="an-ttl">⚡ Solar Efficiency & Stats</div>
-          <div class="an-big" id="aEffAvgOverview">-<span style="font-size:1rem;font-family:var(--font-ui)">%</span></div>
-          <div class="an-sub">ประสิทธิภาพเฉลี่ย (เฉพาะวันที่รันเต็มวัน)</div>
+          <div class="an-ttl">☀️ การผลิตไฟ <span class="src-tag src-meas" title="ตัวเลขจาก inverter โดยตรง">วัดจริง</span></div>
+          <div class="an-big" id="aAvgProdBig">-<span style="font-size:1rem;font-family:var(--font-ui)"> kWh/วัน</span></div>
+          <div class="an-sub">ผลิตเฉลี่ยต่อวัน (เฉพาะวันเต็ม) · ประสิทธิภาพแผงดูที่การ์ด “ประสิทธิภาพแผงเทียบแดดจริง”</div>
           <div style="margin-top:12px">
             <div class="an-row"><span>ระบบ</span><b>6.45 kWp (645Wx10)</b></div>
-            <div class="an-row" title="คิด 6.45 kWp x 4.5 Peak Sun Hours"><span>Theoretical</span><b id="aTheoKwhOverview">-</b></div>
             <div class="an-row"><span>ผลิตดีที่สุด</span><b id="aBestDayOverview">-</b></div>
-            <div class="an-row"><span>เฉลี่ย/วัน</span><b id="aAvgProdOverview">-</b></div>
             <div class="an-row"><span>ต่ำสุด</span><b id="aWorstDayOverview">-</b></div>
             <div class="an-row" title="คำนวณจากพลังงานโซลาร์ที่ใช้เอง / การใช้พลังงานทั้งหมด"><span>Self-Sufficiency</span><b id="aSelfOverview">-</b></div>
           </div>
         </div>
         <div class="an-box">
-          <div class="an-ttl" title="ประเมินรอบการชาร์จ/ดิสชาร์จแบตเตอรี่ (1 Cycle = ชาร์จเต็ม 100% และใช้จนหมด) คำนวณจากยอด kWh ทั้งเดือน">🔋 Battery Cycle Estimation <span style="font-size:0.8rem;color:var(--muted);cursor:help">ℹ️</span></div>
+          <div class="an-ttl" title="ประเมินรอบการชาร์จ/ดิสชาร์จแบตเตอรี่ (1 Cycle = ชาร์จเต็ม 100% และใช้จนหมด) คำนวณจากยอด kWh ทั้งเดือน">🔋 Battery Cycle Estimation <span class="src-tag src-meas" title="ตัวเลขจาก inverter โดยตรง">วัดจริง</span> <span style="font-size:0.8rem;color:var(--muted);cursor:help">ℹ️</span></div>
           <div class="an-big" id="battCyclesUsed">-<span style="font-size:1rem;font-family:var(--font-ui)"> cycles</span></div>
           <div class="an-sub" id="battCycleSub">ประมวลผลข้อมูล...</div>
           <div style="margin-top:12px" id="battCycleRows"></div>
         </div>
         <div class="an-box">
-          <div class="an-ttl" title="เทียบข้อมูลสัปดาห์ปัจจุบัน (1-7 วันล่าสุด) กับสัปดาห์ก่อนหน้า เพื่อดูแนวโน้มการผลิตไฟฟ้าและการใช้ไฟในบ้าน">📉 Trend Snapshot <span style="font-size:0.8rem;color:var(--muted);cursor:help">ℹ️</span></div>
+          <div class="an-ttl" title="เทียบข้อมูลสัปดาห์ปัจจุบัน (1-7 วันล่าสุด) กับสัปดาห์ก่อนหน้า เพื่อดูแนวโน้มการผลิตไฟฟ้าและการใช้ไฟในบ้าน">📉 Trend Snapshot <span class="src-tag src-meas" title="ตัวเลขจาก inverter โดยตรง">วัดจริง</span> <span style="font-size:0.8rem;color:var(--muted);cursor:help">ℹ️</span></div>
           <div id="trendRows" style="font-size:.83rem; margin-top: 12px !important;"></div>
         </div>
       </div>
       <div class="an-grid an-grid-flow" style="margin-bottom: 20px;">
         <div class="an-box">
-          <div class="an-ttl">📉 เปรียบเทียบค่าไฟ (ก่อน vs หลังติดโซลาร์)</div>
+          <div class="an-ttl">📉 เปรียบเทียบค่าไฟ (ก่อน vs หลังติดโซลาร์) <span class="src-tag src-bill" title="ตัวเลขจากบิลค่าไฟจริง">ตามบิล</span></div>
           <div id="histSummary" style="font-size:0.85rem;margin-bottom:8px;"></div>
           <div class="cwrap-sm" style="max-height:250px; margin-top: 0 !important;"><canvas id="histChart"></canvas></div>
+        </div>
+        <div class="an-box an-box-top">
+          <div class="an-ttl" title="แต่ละเดือนใช้ไฟไม่เท่ากัน จึงเทียบด้วย บาทต่อหน่วยที่ใช้ และ % ที่ประหยัดเทียบกับถ้าไม่มี Solar (คิดจากการใช้ไฟของรอบนั้นเอง)">🧮 ประหยัดได้เท่าไร (ปรับตามการใช้ไฟ) <span class="src-tag src-bill" title="ตัวเลขจากบิลค่าไฟจริง">ตามบิล</span><span class="src-tag src-what" title="ตั้งอยู่บนสมมติฐาน ไม่มีค่าจริงให้เทียบ — ใช้ดูทิศทางเท่านั้น">สมมติ</span></div>
+          <div id="savingRows" style="font-size:.83rem"><div class="an-sub">ต้องมีบิลหลังติด Solar และข้อมูล inverter อย่างน้อยครึ่งรอบบิล</div></div>
         </div>
       </div>
       <div class="an-grid" style="margin-bottom: 20px;">
         <div class="an-box">
-          <div class="an-ttl" title="คำนวณการคืนทุนจากค่าไฟที่ประหยัดได้ต่อปี เทียบกับเงินลงทุนระบบ (Solar + ค่าเปลี่ยนมิเตอร์ TOU)">💰 ROI / คุ้มทุน (ประมาณการ) <span style="font-size:0.8rem;color:var(--muted);cursor:help">ℹ️</span></div>
+          <div class="an-ttl" title="คำนวณการคืนทุนจากค่าไฟที่ประหยัดได้ต่อปี เทียบกับเงินลงทุนระบบ (Solar + ค่าเปลี่ยนมิเตอร์ TOU)">💰 ROI / คุ้มทุน (ประมาณการ) <span class="src-tag src-what" title="ตั้งอยู่บนสมมติฐาน ไม่มีค่าจริงให้เทียบ — ใช้ดูทิศทางเท่านั้น">สมมติ</span> <span style="font-size:0.8rem;color:var(--muted);cursor:help">ℹ️</span></div>
           <div class="roi-input">
             <label>ต้นทุนระบบ (฿)</label>
             <input type="number" id="roiCost" value="152350" oninput="calcROI()">
@@ -1321,7 +1326,7 @@ body{
             <input type="number" id="roiDegradation" value="0.4" step="0.05" oninput="calcROI()">
           </div>
           <div class="an-sub" id="roiCostNote">ต้นทุน: Solar ฿209,000 + TOU ฿3,350<br>- เงินภาษีที่ได้คืนจริง</div>
-          <div class="an-sub">ใช้ค่าไฟหลังปรับบิลจริง/K-Factor แล้ว · ค่าไฟก่อนติด Solar คิดอัตราก้าวหน้าต่อรอบบิล · ยังไม่รวมค่าเปลี่ยน inverter/แบตในอนาคต</div>
+          <div class="an-sub">ใช้ค่าไฟหลังปรับตามบิลจริง/ชดเชยส่วนต่างมิเตอร์แล้ว · ค่าไฟก่อนติด Solar คิดอัตราก้าวหน้าต่อรอบบิล · ยังไม่รวมค่าเปลี่ยน inverter/แบตในอนาคต</div>
           <div class="an-big" id="roiYears">-<span style="font-size:1rem;font-family:var(--font-ui)"> ปี</span></div>
           <div class="an-sub" id="roiSub">คำนวณ...</div>
           <div style="margin-top:12px">
@@ -1341,23 +1346,9 @@ body{
           </div>
         </div>
         <div class="an-box" id="simBox">
-          <div class="an-ttl" title="จำลองว่าถ้าคุณสามารถแก้ปัญหา Clipping หรือใส่แบตเตอรี่เพิ่ม จะช่วยลดค่าไฟลงได้เท่าไหร่ใน 1 ปี (หักลบ Loss ต่างๆ แล้ว)">🔮 Simulation (ลดค่าไฟ) <span style="font-size:0.8rem;color:var(--muted);cursor:help">ℹ️</span></div>
+          <div class="an-ttl" title="จำลองว่าถ้าคุณสามารถแก้ปัญหา Clipping หรือใส่แบตเตอรี่เพิ่ม จะช่วยลดค่าไฟลงได้เท่าไหร่ใน 1 ปี (หักลบ Loss ต่างๆ แล้ว)">🔮 Simulation (ลดค่าไฟ) <span class="src-tag src-what" title="ตั้งอยู่บนสมมติฐาน ไม่มีค่าจริงให้เทียบ — ใช้ดูทิศทางเท่านั้น">สมมติ</span> <span style="font-size:0.8rem;color:var(--muted);cursor:help">ℹ️</span></div>
           <div class="an-sub">จำลองผลลัพธ์จากพฤติกรรมการใช้ไฟ <b>(หัก Clipping แล้ว)</b></div>
           <div style="margin-top:16px">
-            <div class="an-row" style="flex-direction:column;align-items:flex-start;gap:4px;margin-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.05);padding-bottom:12px">
-              <span style="font-weight:600;color:var(--text)">+ ติด Optimizer (String 2)</span>
-              <div style="display:flex;justify-content:space-between;width:100%">
-                <span style="color:var(--muted)">ประหยัดเพิ่มประมาณ</span>
-                <b id="simS2" style="color:var(--good)">-</b>
-              </div>
-            </div>
-            <div class="an-row" style="flex-direction:column;align-items:flex-start;gap:4px;margin-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.05);padding-bottom:12px">
-              <span style="font-weight:600;color:var(--text)" title="คิดจากหน่วยไฟฟ้าที่ Export ออกสายส่งเฉลี่ยต่อปี × 2.20 บาท/หน่วย">+ ถ้าขายไฟให้ MEA ได้</span>
-              <div style="display:flex;justify-content:space-between;width:100%">
-                <span style="color:var(--muted)">จุดคุ้มทุนจะลดลงเหลือ</span>
-                <b id="simSellRoi" style="color:var(--good)">-</b>
-              </div>
-            </div>
             <div class="an-row" style="flex-direction:column;align-items:flex-start;gap:4px">
               <span style="font-weight:600;color:var(--text)">+ แบตเตอรี่ 10 → 16 kWh</span>
               <div style="display:flex;justify-content:space-between;width:100%">
@@ -1371,15 +1362,15 @@ body{
 
       <div class="an-grid an-grid-flow" style="margin-bottom: 20px;">
         <div class="an-box an-box-top">
-          <div class="an-ttl" title="ไฟที่ซื้อช่วง On-Peak (จ–ศ 09:00–22:00) แยกเป็น ซื้อหลังแบตหมด กับ ซื้อทั้งที่แบตยังมีไฟ">🔋 ค่าไฟ On-Peak หลังแบตหมด <span style="font-size:.72rem;color:var(--muted);font-weight:400">30 วันล่าสุด</span></div>
+          <div class="an-ttl" title="ไฟที่ซื้อช่วง On-Peak (จ–ศ 09:00–22:00) แยกเป็น ซื้อหลังแบตหมด กับ ซื้อทั้งที่แบตยังมีไฟ">🔋 ค่าไฟ On-Peak หลังแบตหมด <span class="src-tag src-meas" title="ตัวเลขจาก inverter โดยตรง">วัดจริง</span> <span style="font-size:.72rem;color:var(--muted);font-weight:400">30 วันล่าสุด</span></div>
           <div id="onPkRows" style="font-size:.83rem"><div class="an-sub">ต้องมีข้อมูลหลังเริ่ม TOU</div></div>
         </div>
         <div class="an-box an-box-top">
-          <div class="an-ttl" title="เทียบหน่วยในบิลจริงกับไฟที่ inverter บันทึกว่าซื้อ ในรอบบิลเดียวกัน">⚖️ Inverter vs มิเตอร์จริง</div>
+          <div class="an-ttl" title="เทียบหน่วยในบิลจริงกับไฟที่ inverter บันทึกว่าซื้อ ในรอบบิลเดียวกัน">⚖️ Inverter vs มิเตอร์จริง <span class="src-tag src-bill" title="ตัวเลขจากบิลค่าไฟจริง">ตามบิล</span></div>
           <div id="meterGapRows" style="font-size:.83rem"><div class="an-sub">ต้องมีบิลที่มีหน่วย kWh และข้อมูล inverter ในรอบเดียวกัน</div></div>
         </div>
         <div class="an-box an-box-top">
-          <div class="an-ttl" title="Performance Ratio = ไฟที่ผลิตได้จริง ÷ ไฟที่ควรผลิตได้จากแสงแดดจริง (Open-Meteo) — ไม่ขึ้นกับเมฆ">☀️ ประสิทธิภาพแผงเทียบแดดจริง (PR)</div>
+          <div class="an-ttl" title="Performance Ratio = ไฟที่ผลิตได้จริง ÷ ไฟที่ควรผลิตได้จากแสงแดดจริง (Open-Meteo) — ไม่ขึ้นกับเมฆ">☀️ ประสิทธิภาพแผงเทียบแดดจริง (PR) <span class="src-tag src-est" title="คำนวณจากข้อมูลจริงด้วยสูตรประมาณ — ใช้ดูแนวโน้ม">ประมาณ</span></div>
           <div id="prRows" style="font-size:.83rem"><div class="an-sub">กำลังโหลดข้อมูลแสงแดด...</div></div>
           <div class="cwrap-md" style="height:170px;margin-top:8px"><canvas id="prChart"></canvas></div>
           <details class="pr-site"><summary>ตำแหน่ง / มุมแผง</summary>
@@ -1408,7 +1399,7 @@ body{
               Off 20 kWh → (20 × (2.6369 + 0.0972) + 24.62 ÷ 30.4) × 1.07 = ฿59.06<br>
               ถ้ายังไม่ถึงวันเริ่ม TOU ระบบใช้ FlatCost ทั้งวัน แม้กรอกในช่อง off-peak เพื่อเก็บข้อมูลรอบก่อน TOU<br>
               วัน Off-peak ทั้งวัน = เสาร์–อาทิตย์ + วันหยุดราชการตามประกาศ กกพ./MEA (<b>ไม่รวมวันหยุดชดเชย วันพืชมงคล และวันหยุดพิเศษ ครม.</b>)<br>
-              <i>kWh ที่โชว์ยังเป็นค่าจาก inverter; เฉพาะค่าเงินบาทที่มี * จะถูก override หรือ apply K-Factor</i>
+              <i>ตัวเลขที่มี * ไม่ใช่ค่า inverter ตรง ๆ: รอบที่มีบิล = ตามบิล · รอบที่ยังไม่มีบิล = inverter + ส่วนต่างมิเตอร์ (ชี้ที่ * เพื่อดูค่าที่ inverter วัดได้)</i>
             </div>
             <div>
               <b style="color:var(--text)">ค่าไฟก่อนมี Solar (No-solar baseline):</b><br>
@@ -1421,6 +1412,15 @@ body{
               ถ้าวันนั้นค่าไฟจริงหลัง solar = ฿35 → ประหยัด = ฿54.75/วัน
             </div>
             <div>
+              <b style="color:var(--text)">🧮 ประหยัดได้เท่าไร (ปรับตามการใช้ไฟ):</b><br>
+              หน่วยที่บ้านใช้ = (Load ที่ inverter เห็น + ไฟที่มิเตอร์นับเพิ่ม) เฉลี่ย/วัน × วันในรอบบิล<br>
+              จ่ายสุทธิ = ยอดบิล − เงินขายไฟที่ได้รับ<br>
+              บาท/หน่วย = จ่ายสุทธิ ÷ หน่วยที่บ้านใช้ · ประหยัด = ค่าไฟถ้าไม่มี Solar − จ่ายสุทธิ<br>
+              <b>ตัวอย่าง:</b> ใช้ 700 หน่วย จ่าย ฿900 → ฿1.29/หน่วย · ถ้าไม่มี Solar ฿3,150 (฿4.50/หน่วย) → ประหยัด ฿2,250 = 71%<br>
+              ก่อนติด Solar: บาท/หน่วย = ยอดบิล ÷ หน่วยในบิล (บิลจริง) ใช้ตรวจว่าค่า “ถ้าไม่มี Solar” สมเหตุสมผล<br>
+              <i>เดือนที่ใช้ไฟมากจ่ายมากขึ้นได้ แต่บาท/หน่วยและ % ที่ประหยัดยังเทียบกันได้</i>
+            </div>
+            <div>
               <b style="color:var(--text)">ROI / จุดคุ้มทุน:</b><br>
               Investment = SolarCost + TOUCost − (TaxDeduction × อัตราภาษีขั้นสูงสุด)<br>
               Saving/day = ค่าเฉลี่ยของ (Baseline − ค่าไฟจริง) จากวันเต็ม ไม่เกิน 365 วันล่าสุด<br>
@@ -1430,23 +1430,6 @@ body{
               <b>ตัวอย่าง:</b> 209,000 + 3,350 − 60,000 × 20% = ฿200,350 และ Saving ฿80/วัน<br>
               Payback = 200,350 ÷ (80 × 365) ≈ 6.9 ปี (ก่อนคิดลด)<br>
               <i>ยังไม่รวมค่าเปลี่ยน inverter/แบตในอนาคต · รายการ “ก่อน vs หลังติด solar” ใช้บิลจริง/ฐานย้อนหลังถ้ามีข้อมูล</i>
-            </div>
-            <div>
-              <b style="color:var(--text)">🔮 Simulation: + ติด Optimizer</b><br>
-              RecoverableWh = max(0, min(max(PV1, PV2) × 2, InverterW) − SolarW) × Δt<br>
-              OptimizerWh = RecoverableWh × 50%<br>
-              GridImportWh = ส่วนต่างของตัวนับ Daily Energy Purchased แยกช่วง 09:00–22:00 / นอกช่วง<br>
-              Saving = min(OptimizerWh, GridImportWh) × ค่าไฟช่วงเวลานั้น (รวม Ft, VAT)<br>
-              <b>ตัวอย่าง:</b> ถ้า recoverable 4 kWh/วัน → ใช้ได้จริง 2 kWh<br>
-              และแทนไฟ on-peak ฿6.31/kWh ได้ → 2 × 6.31 × 30.4 = ฿384/เดือน
-            </div>
-            <div>
-              <b style="color:var(--text)">🔮 Simulation: + ขายไฟให้ MEA</b><br>
-              SellValue/day = (Export_kWh + EstimatedClipping_kWh) × SellRate<br>
-              PaybackWithSell = Investment ÷ (Saving/year + SellValue/year)<br>
-              <b>ตัวอย่าง:</b> Export+clip 3 kWh/วัน, SellRate ฿2.20/kWh<br>
-              SellValue/year = 3 × 2.20 × 365 = ฿2,409/ปี<br>
-              <i>ค่าที่โชว์คือ “จุดคุ้มทุนใหม่” ถ้าขายไฟได้ ไม่ใช่เงินประหยัดต่อเดือน</i>
             </div>
             <div>
               <b style="color:var(--text)">🔮 Simulation: + แบตเตอรี่ 10 → 16 kWh</b><br>
@@ -1898,7 +1881,7 @@ body{
 <!-- Helper script template (ดาวน์โหลดจากหน้าตั้งค่า Deye) -->
 <script type="text/plain" id="deyeSyncPs1">
 <#
-  deye-sync.ps1  -  Solar Insight helper (v2.2.27)
+  deye-sync.ps1  -  Solar Insight helper (v2.2.28)
   Pulls daily inverter data from DeyeCloud OpenAPI and saves one JSON file per day
   into the "deye-data" folder next to this script. Then click the cloud button in the app.
   Needs: deye-sync.config.json in the same folder (download it from the app: Deye Cloud settings).
@@ -2572,7 +2555,7 @@ Write-RunStatus $true ('Done: ' + $saved + ' day(s) saved')
 
 <script>
 // เลขเวอร์ชันของแอป — แสดงที่มุมขวาบน · tools/check.js ตรวจให้ตรงกับบรรทัด console.log ด้านบนและหัวไฟล์ deye-sync.ps1
-const APP_VERSION='2.2.27'
+const APP_VERSION='2.2.28'
 
 // ── Sensor colors (hex — CSS vars don't work in Canvas) ──────────────────────
 const CLR={solar:'#4ade80',load:'#fb923c',batt:'#818cf8',grid:'#38bdf8',soc:'#c084fc',
@@ -4428,7 +4411,7 @@ function renderHistROI(days) {
   const kStr = CYCLE_CALIBRATION.activeW!=null
     ? `<span class="stat-chip" style="font-size:0.78rem;color:var(--muted)" title="ไฟที่มิเตอร์นับแต่ inverter ไม่เห็น (มัธยฐาน 3 บิลล่าสุดที่มีข้อมูลครบ)">🔮 มิเตอร์นับเพิ่ม ≈ ${fn(CYCLE_CALIBRATION.activeW,0)} W</span>`
     : `<span class="stat-chip" style="font-size:0.78rem;color:var(--muted)" title="ตัวคูณพยากรณ์ค่าไฟเดือนปัจจุบัน (จากบิลล่าสุด/ค่าเฉลี่ย 3 เดือนล่าสุด)">🔮 Active K-Factors: On ${cal.kOn.toFixed(3)}, Off ${cal.kOff.toFixed(3)}</span>`;
-  document.getElementById('histSummary').innerHTML = `<span class="stat-chip">เปรียบเทียบ ${lbls.length} เดือนที่ผ่านมา ประหยัดไฟไปแล้วรวม <b style="color:var(--good)">฿${fn(totalSaved, 2)}</b></span><span class="stat-chip"><span class="cdot" style="background:rgba(156,163,175,0.65)"></span>ก่อนติด</span><span class="stat-chip"><span class="cdot" style="background:rgba(56,189,248,0.85)"></span>หลังติด</span>${usesRealBill ? ' <span class="stat-chip" style="font-size:0.78rem;color:var(--good)">✅ ใช้บิลจริงจาก MEA/PEA</span>' : ''} ${kStr}`;
+  document.getElementById('histSummary').innerHTML = `<span class="stat-chip">เปรียบเทียบ ${lbls.length} เดือนที่ผ่านมา จ่ายน้อยกว่าเดือนเดียวกันก่อนติดรวม <b style="color:var(--good)">฿${fn(totalSaved, 2)}</b> <span style="color:var(--muted)" title="เทียบยอดบิลตรง ๆ ไม่ได้ปรับตามการใช้ไฟที่ต่างกัน — ดูตาราง “ประหยัดได้เท่าไร” ด้านข้าง">(ยังไม่ปรับตามการใช้ไฟ)</span></span><span class="stat-chip"><span class="cdot" style="background:rgba(156,163,175,0.65)"></span>ก่อนติด</span><span class="stat-chip"><span class="cdot" style="background:rgba(56,189,248,0.85)"></span>หลังติด</span>${usesRealBill ? ' <span class="stat-chip" style="font-size:0.78rem;color:var(--good)">✅ ใช้บิลจริงจาก MEA/PEA</span>' : ''} ${kStr}`;
 }
 
 function getDayProblems(s, rows, date, cols) {
@@ -5615,18 +5598,14 @@ async function renderAnalysis(){
   const theo=+(CFG.sys.panels*CFG.sys.wp*CFG.sys.peakSunH/1000).toFixed(1)
   const set=(id,v)=>{const el=document.getElementById(id);if(el)el.innerHTML=v}
   set('aTheoKwh',fn(theo,1)+' kWh/วัน')
-  set('aTheoKwhOverview',fn(theo,1)+' kWh/วัน')
   const prods=calcDays.map(d=>d.s.solar).filter(v=>v>0)
   const avgProd=prods.length?prods.reduce((s,v)=>s+v,0)/prods.length:0
-  const avgEff=prods.length?+(prods.reduce((s,v)=>s+v/theo*100,0)/prods.length).toFixed(0):0
   const latestDay=days[days.length-1]
   const latestEff=latestDay&&latestDay.s&&theo?Math.round((latestDay.s.solar||0)/theo*100):0
   const aEffEl=document.getElementById('aEffAvg')
   if(aEffEl)aEffEl.innerHTML=latestEff+'<span style="font-size:1rem;font-family:var(--font-ui)">%</span>'
-  const aEffOverview=document.getElementById('aEffAvgOverview')
-  if(aEffOverview)aEffOverview.innerHTML=avgEff+'<span style="font-size:1rem;font-family:var(--font-ui)">%</span>'
+  set('aAvgProdBig',fn(avgProd,1)+'<span style="font-size:1rem;font-family:var(--font-ui)"> kWh/วัน</span>')
   set('aAvgProd',fn(avgProd,2)+' kWh')
-  set('aAvgProdOverview',fn(avgProd,2)+' kWh')
   if(calcDays.length>0){
     const bestD=calcDays.reduce((b,x)=>x.s.solar>b.s.solar?x:b,calcDays[0])
     const worstD=calcDays.reduce((b,x)=>x.s.solar<b.s.solar&&x.s.solar>0?x:b,calcDays[0])
@@ -5638,9 +5617,9 @@ async function renderAnalysis(){
     set('aSelfOverview',fn(selfAvg,0)+'% (พลังงานรวม)')
   }
 
-  // Simulation for String 2 and Battery
+  // Simulation: เพิ่มแบต (v2.2.28: ตัด Optimizer ออก — ใช้ค่าคงที่ 50% ที่ไม่มีข้อมูลวัดรองรับ)
   const P=getP();
-  let s2Save=0, battSave=0, dCount=0;
+  let battSave=0, dCount=0;
   const extraBattNominal=Math.max(0,16-(CFG.sys.battKwh||10.24))   // จำลอง "แบต 10 → 16 kWh"
   calcDays.forEach(d=>{
     if(!d.rows)return;
@@ -5649,7 +5628,7 @@ async function renderAnalysis(){
     const offDay=isOffPeakDay(d.date)
     const pFlat=(P.flat+P.ft)*VAT
     const pPeak=isTou?(offDay?(P.off+P.ft)*VAT:(P.on+P.ft)*VAT):pFlat, pOff=isTou?(P.off+P.ft)*VAT:pFlat;
-    let extraSWh=0, gPeakWh=0, gOffWh=0;
+    let gPeakWh=0, gOffWh=0;
     for(let i=1;i<d.rows.length;i++){
       const r=d.rows[i], r0=d.rows[i-1];
       const tStr=(r[C.time]||'').substring(11,16);
@@ -5658,16 +5637,9 @@ async function renderAnalysis(){
       const sol=parseFloat(r[C.solar])||0;
       // พลังงานซื้อจาก grid = ส่วนต่างของตัวนับสะสม "Daily Energy Purchased" (เดิมเอาค่าสะสม kWh ไปคูณเวลาเหมือนเป็น W)
       const gridWh=Math.max(0,(parseFloat(r[C.purchase])||0)-(parseFloat(r0[C.purchase])||0))*1000;
-      const p1=parseFloat(r[C.pv1])||0, p2=parseFloat(r[C.pv2])||0;
-      const extra=Math.max(0, Math.min(Math.max(p1,p2)*2, CFG.sys.invKw*1000) - sol);
-      if(extra>0) extraSWh+=extra*(dt/60);
       const isPk=tStr>=ON_PEAK_START&&tStr<ON_PEAK_END;
       if(isPk) gPeakWh+=gridWh; else gOffWh+=gridWh;
     }
-    const recoveredSWh = extraSWh * 0.5; // optimizer estimate: recover 50% of imbalance clipping
-    let s2p=Math.min(recoveredSWh, gPeakWh), s2o=Math.min(recoveredSWh-s2p, gOffWh);
-    s2Save += (s2p/1000)*pPeak + (s2o/1000)*pOff;
-
     // แบตเพิ่ม: ไฟส่วนเกิน (export + clipping ประมาณการ) × round-trip 90%
     // วัน TOU ทำงานจะช่วยลด on-peak ก่อน (แพงกว่า) แล้วค่อย off-peak
     const excessKwh=(d.s.exp||0)+(d.s.clipKwh||0);
@@ -5681,7 +5653,6 @@ async function renderAnalysis(){
     }
   });
   if(dCount){
-    set('simS2','≈ ฿'+fn((s2Save/dCount)*DAYS_PER_MONTH,0)+'/เดือน <span title="คำนวณจากพลังงานสูญเสีย (Clipping) ที่จะดึงกลับมาได้ 50% เฉลี่ยต่อวันแล้วคูณ 30.4 วัน" style="font-size:0.8rem;cursor:help;color:var(--muted)">ℹ️</span>');
     set('simBatt','≈ ฿'+fn((battSave/dCount)*DAYS_PER_MONTH,0)+'/เดือน <span title="ไฟส่วนเกินกลางวัน (export + clipping) เก็บเข้าแบตที่เพิ่ม × 90% แล้วใช้แทนไฟ on-peak ก่อน เฉลี่ยต่อวันคูณ 30.4" style="font-size:0.8rem;cursor:help;color:var(--muted)">ℹ️</span>');
   }
 
@@ -5694,7 +5665,7 @@ async function renderAnalysis(){
   const aK = CYCLE_CALIBRATION.activeK || { kNormal: 1, kOn: 1, kOff: 1 };
   const aW = CYCLE_CALIBRATION.activeW;
   let akHtml = aW!=null
-    ? `<b>ไฟที่มิเตอร์นับเพิ่มจาก inverter:</b> <span style="color:#f59e0b">${fn(aW,0)} W</span> (≈ ${fn(aW*24/1000,2)} kWh/วัน) — ใช้ประมาณรอบที่ยังไม่มีบิล และรวมใน "ถ้าไม่มี Solar"<br><span style="color:var(--muted)">K เดิม (อ้างอิง): On ${fn(aK.kOn,3)} · Off ${fn(aK.kOff,3)} · Flat ${fn(aK.kNormal,3)}</span>`
+    ? `<b>ไฟที่มิเตอร์นับเพิ่มจาก inverter:</b> <span style="color:#f59e0b">${fn(aW,0)} W</span> (≈ ${fn(aW*24/1000,2)} kWh/วัน) — ใช้ประมาณรอบที่ยังไม่มีบิล และรวมใน "ถ้าไม่มี Solar"`
     : `<b>Active K-Factors:</b> On-Peak <span style="color:#f59e0b">${fn(aK.kOn, 3)}</span> &middot; Off-Peak <span style="color:#10b981">${fn(aK.kOff, 3)}</span> &middot; Flat <span style="color:#38bdf8">${fn(aK.kNormal, 3)}</span>`;
   // เตือนเมื่อรอบบิลจริงมีข้อมูล inverter ไม่ครบรอบ — ค่า * รายวันจะกระจายคลาดเคลื่อน
   const lowCov=Object.entries(CYCLE_CALIBRATION)
@@ -5715,6 +5686,7 @@ async function renderAnalysis(){
   renderMonthAnalysis(days)
   renderYearAnalysis(days)
   renderHistROI(days)
+  try{renderSavingTable()}catch(e){console.warn('saving table',e)}
 }
 
 function pctChange(cur,prev){return prev>0?(cur-prev)/prev*100:null}
@@ -5999,22 +5971,6 @@ function renderYearAnalysis(days){
   ])
 }
 
-function estimateSellProjection(days, allDaysForP90=null){
-  const usable=(days||[]).filter(d=>d&&d.s)
-  if(!usable.length)return{sellPerYear:0,sellKwh:0,sellCost:0,days:0,method:'none'}
-  const rowDays=usable.filter(d=>d.rows&&d.rows.length&&!isPartialDay(d.date))
-  if(rowDays.length){
-    const p=getP()
-    const p90Src=(allDaysForP90&&allDaysForP90.length?allDaysForP90:usable).filter(d=>d&&d.rows&&d.rows.length)
-    const rt=aggregateDays(rowDays)
-    const sellKwh=rt.exp+rt.clipKwh
-    const sellCost=sellKwh*p.sell
-    return{sellPerYear:(sellCost/rowDays.length)*365,sellKwh,sellCost,days:rowDays.length,method:'p90'}
-  }
-  const {sellCost,sellKwh}=aggregateDays(usable)
-  return{sellPerYear:(sellCost/usable.length)*365,sellKwh,sellCost,days:usable.length,method:'summary'}
-}
-
 function fmtMonths(totalMonths){
   if(totalMonths==null||!isFinite(totalMonths))return '—'
   const m=Math.max(0,Math.ceil(totalMonths))
@@ -6091,22 +6047,6 @@ function calcROI(){
   } else {
     document.getElementById('roiYears').innerHTML='—<span style="font-size:1rem;font-family:var(--font-ui)"> ปี</span>'
     document.getElementById('roiSub').textContent=cv>0?'ข้อมูลไม่พอคำนวณ':'กรอกต้นทุนเพื่อคำนวณ'
-  }
-  const sellRate = getP().sell;
-  const sellProjection = estimateSellProjection(roiDays, allDaysSummary);
-  const sellPerYear = sellProjection.sellPerYear || 0;
-  const roiPerYear = saving * 365;
-  const simSellEl = document.getElementById('simSellRoi');
-  if (simSellEl) {
-    if(sell.perDay > 0) {
-      // ขายไฟจริงแล้ว → ตัวเลขด้านบนรวมรายได้นี้อยู่แล้ว ไม่ต้องจำลอง "ถ้าขาย" ซ้อนอีกชั้น
-      simSellEl.innerHTML = `<span style="font-size:.82rem">ขายจริงแล้ว — รวมอยู่ในจุดคุ้มทุนด้านบน</span> <span title="จากบิลแบบซื้อ/ขายไฟฟ้า ${sell.cycles} รอบ: ขาย ${fn(sell.kwh,0)} kWh ได้รับ ฿${fn(sell.baht,2)} (หลังหักภาษี ณ ที่จ่าย) ÷ ${sell.days} วัน = ฿${fn(sell.perDay,2)}/วัน · รอบแรกมักเริ่มขายกลางรอบ ค่านี้จึงต่ำกว่าจริงในช่วงแรก" style="font-size:0.8rem;cursor:help;color:var(--muted)">ⓘ ฿${fn(sell.perDay*365,0)}/ปี</span>`;
-    } else if(roiPerYear > 0 && sellPerYear > 0 && cv > 0) {
-      const months = cv / ((roiPerYear + sellPerYear) / 12);
-      simSellEl.innerHTML = `${fmtMonths(months)} <span title="คิดจากไฟ Export ปกติ + ประเมินไฟ Clipping ที่จะขายได้ (ถ้าปลดกันย้อน) แล้วนำมาคูณ ${sellRate} ฿/หน่วย (ไม่คิดลด)" style="font-size:0.8rem;cursor:help;color:var(--muted)">ℹ️</span>`;
-    } else {
-      simSellEl.textContent = '—';
-    }
   }
 }
 
@@ -8323,6 +8263,46 @@ function meterDayNote(s,rawKwh){return s.meterKind==='bill'?`ตามบิล 
 function sellCardHtml(c,sub){
   const l=sellCardLabel(c)
   return `<div class="card" style="border-color:#10b981"><div class="card-lbl" style="color:#10b981" title="${l.tip}">${l.lbl}</div><div><span class="card-val" style="color:#10b981">${fn(c.kwh)}</span><span class="card-unit" style="color:#10b981">kWh</span></div><div class="card-price" style="color:#10b981">฿${fn(c.baht,2)}</div>${sub}</div>`
+}
+// ── ประหยัดได้เท่าไร เมื่อแต่ละเดือนใช้ไฟไม่เท่ากัน (v2.2.28) ─────────────────────────────
+// เทียบยอดบิลเดือนต่อเดือนตรง ๆ ไม่ได้ เพราะใช้ไฟไม่เท่ากัน → ใช้ 2 ตัวที่ไม่ขึ้นกับปริมาณการใช้ คิดจากการใช้ไฟของรอบนั้นเอง
+//   บาท/หน่วยที่ใช้ = จ่ายสุทธิ ÷ หน่วยที่บ้านใช้ทั้งรอบ        จ่ายสุทธิ = ยอดบิล − เงินขายไฟที่ได้รับ (billSellNet)
+//   % ที่ประหยัด     = (ค่าไฟถ้าไม่มี Solar − จ่ายสุทธิ) ÷ ค่าไฟถ้าไม่มี Solar     ค่าไฟถ้าไม่มี Solar = cycleBaseline (อัตราก้าวหน้า)
+//   หน่วยที่บ้านใช้ = (Load ที่ inverter เห็น + ไฟแฝง W × 24 ชม.) เฉลี่ยต่อวันเต็ม × จำนวนวันของรอบบิล
+//   ตัวอย่าง: ใช้ 700 หน่วย จ่าย ฿900 → ฿1.29/หน่วย · ถ้าไม่มี Solar ฿3,150 (฿4.50/หน่วย) → ประหยัด ฿2,250 = 71%
+// ก่อนติด Solar: บาท/หน่วย = ยอดบิล ÷ หน่วยในบิล (ตอนนั้นซื้อ = ใช้ทั้งหมด) — เป็นบิลจริง ใช้ตรวจค่า "ถ้าไม่มี Solar" ที่เป็นค่าสมมติ
+// ข้อจำกัด: นับเฉพาะรอบที่มีบิลและมีข้อมูล inverter อย่างน้อยครึ่งรอบ · ค่า "ถ้าไม่มี Solar" เป็นค่าสมมติ ไม่มีบิลจริงให้เทียบ
+function cycleSavings(){
+  const kwhOfBill=b=>{const n=numOr(b.normalKwh,NaN),o=numOr(b.onPeakKwh,NaN),f=numOr(b.offPeakKwh,NaN);return Number.isFinite(o)||Number.isFinite(f)?(Number.isFinite(o)?o:0)+(Number.isFinite(f)?f:0)+(Number.isFinite(n)?n:0):n}
+  const bills=(actualBills||[]).filter(b=>b&&b.y&&b.m&&Number.isFinite(numOr(b.cost,NaN))).sort((a,c)=>(a.y*100+a.m)-(c.y*100+c.m)),rows=[]
+  for(const b of bills){
+    if(billSolarStatus(b)!=='post')continue
+    const key=billCycleStartStr(b.y,b.m),n=billCycleDays(key),full=cycleDaysOf(b.y,b.m).filter(d=>!isPartialDay(d.date))
+    if(full.length/n<0.5)continue
+    const cal=CYCLE_CALIBRATION[`${b.y}-${pad2(b.m)}`]||{},hid=Math.max(0,cal.hiddenW||0)*24/1000
+    const used=full.reduce((a,d)=>a+(d.s.load||0)+hid,0)/full.length*n,base=cycleBaseline(b.y,b.m)
+    const paid=+b.cost,sell=billSellNet(b),net=paid-sell
+    rows.push({y:b.y,m:b.m,days:full.length,cycleDays:n,used,paid,sell,net,base,saved:base-net,pct:base>0?(base-net)/base*100:null,unit:used>0?net/used:null,baseUnit:used>0?base/used:null})
+  }
+  // ก่อนติด Solar: บิลจริงที่มีหน่วย · ไม่มี → ตาราง 12 เดือนฐานที่ผู้ใช้กรอก (histBills)
+  let pre=bills.filter(b=>billSolarStatus(b)==='pre'&&kwhOfBill(b)>0).map(b=>({kwh:kwhOfBill(b),cost:+b.cost})),src='bill'
+  if(!pre.length){pre=(histBills||[]).filter(h=>numOr(h.kwh,0)>0&&numOr(h.cost,0)>0).map(h=>({kwh:+h.kwh,cost:+h.cost}));src='base'}
+  const sum=(l,k)=>l.reduce((a,x)=>a+x[k],0),preKwh=sum(pre,'kwh'),preCost=sum(pre,'cost')
+  const tot={used:sum(rows,'used'),net:sum(rows,'net'),base:sum(rows,'base')}
+  return {rows,pre:{bills:pre.length,src,kwh:preKwh,cost:preCost,unit:preKwh>0?preCost/preKwh:null},
+    total:rows.length?{...tot,saved:tot.base-tot.net,pct:tot.base>0?(tot.base-tot.net)/tot.base*100:null,unit:tot.used>0?tot.net/tot.used:null,baseUnit:tot.used>0?tot.base/tot.used:null}:null}
+}
+function renderSavingTable(){
+  const el=document.getElementById('savingRows');if(!el)return
+  const t=cycleSavings()
+  if(!t.rows.length){el.innerHTML='<div class="an-sub">ต้องมีบิลหลังติด Solar และข้อมูล inverter อย่างน้อยครึ่งรอบบิล</div>';return}
+  const lbl=r=>`${TH_M[r.m-1]} ${String(r.y+543).slice(2)}`,T=t.total,ref=t.pre.unit!=null?t.pre.unit:T.baseUnit
+  const tr=(name,r,bold)=>`<tr${bold?' style="font-weight:700"':''}><td>${name}</td><td class="r">${fn(r.used,0)}</td><td class="r"${r.sell>0?` title="บิล ฿${fn(r.paid,2)} − ขายไฟได้รับ ฿${fn(r.sell,2)}"`:''}>฿${fn(r.net,0)}${r.sell>0?'<span style="color:#10b981">▾</span>':''}</td><td class="r">฿${fn(r.base,0)}</td><td class="r" style="color:var(--good)">฿${fn(r.saved,0)} (${fn(r.pct,0)}%)</td><td class="r"><b>${fn(r.unit,2)}</b></td><td class="r" style="color:var(--muted)">${fn(r.baseUnit,2)}</td></tr>`
+  el.innerHTML=`<div class="ins-big">฿${fn(T.unit,2)}<span style="font-size:.8rem;color:var(--muted);font-weight:500"> ต่อหน่วยที่ใช้ · ${t.pre.unit!=null?'ก่อนติด Solar':'ถ้าไม่มี Solar'} ฿${fn(ref,2)} (ลดลง ${fn((1-T.unit/ref)*100,0)}%)</span></div>
+    <div class="an-sub">จ่ายสุทธิ ÷ หน่วยที่บ้านใช้ — เทียบกันได้แม้แต่ละเดือนใช้ไฟไม่เท่ากัน · รวม ${t.rows.length} รอบบิล ประหยัด ฿${fn(T.saved,0)} (${fn(T.pct,0)}%)</div>
+    <table class="bill-table" style="margin-top:8px"><thead><tr><th>รอบบิล</th><th class="r" title="Load ที่ inverter เห็น + ไฟที่มิเตอร์นับเพิ่ม เทียบเป็นทั้งรอบบิล">ใช้ไฟ (หน่วย)</th><th class="r" title="ยอดบิล − เงินขายไฟที่ได้รับ">จ่ายสุทธิ</th><th class="r" title="ค่าไฟของการใช้ไฟเท่ากันนี้ ถ้าซื้อจากการไฟฟ้าทั้งหมดด้วยอัตราปกติ (ค่าสมมติ)">ถ้าไม่มี Solar</th><th class="r">ประหยัด</th><th class="r">฿/หน่วย</th><th class="r" title="บาทต่อหน่วย ถ้าไม่มี Solar (ค่าสมมติ)">ไม่มี Solar</th></tr></thead>
+    <tbody>${t.rows.map(r=>tr(lbl(r)+(r.days<r.cycleDays*0.9?` <span title="ข้อมูล inverter ${r.days}/${r.cycleDays} วัน">◐</span>`:''),r)).join('')}${t.rows.length>1?tr('รวม',T,true):''}</tbody></table>
+    <div class="ins-note">${t.pre.unit!=null?`📄 ก่อนติด Solar: ${t.pre.src==='bill'?`บิลจริง ${t.pre.bills} ใบ`:`ตารางฐาน ${t.pre.bills} เดือนที่กรอกไว้`} ${fn(t.pre.kwh,0)} หน่วย ฿${fn(t.pre.cost,0)} = <b>฿${fn(t.pre.unit,2)}/หน่วย</b> — ถ้าใกล้กับคอลัมน์ "ไม่มี Solar" แปลว่าค่าสมมติสมเหตุสมผล`:'📄 ยังไม่มีบิลก่อนติด Solar ที่มีหน่วย kWh — ใส่ที่เมนูบิลค่าไฟเพื่อใช้ตรวจค่าสมมติ'}<br>▾ = หักเงินขายไฟที่ได้รับแล้ว · ◐ = ข้อมูล inverter ไม่ครบรอบ</div>`
 }
 function prevYM(y,m,k=1){let yy=y,mm=m-k;while(mm<1){mm+=12;yy--}return [yy,mm]}
 function cycleDaysOf(y,m){const k=billCycleStartStr(y,m);return allDaysSummary.filter(d=>d.s&&billPeriodKey(d.date)===k)}

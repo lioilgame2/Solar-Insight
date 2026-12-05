@@ -322,12 +322,26 @@ Discounted      = discountedPaybackMonths(Investment, monthlySaving, r, g, d):
 
 Replacement costs (inverter/battery) are not modelled.
 
-### Simulations (directional)
+### Saving table (v2.2.28, `cycleSavings` / `renderSavingTable` → `#savingRows`)
 
 ```text
-Sell to MEA:  SellValue/year = avg((export + clipKwh) × sell) × 365 ; Payback = Investment / (Saving/year + SellValue/year)
-Optimizer:    RecoverableWh = max(0, min(max(PV1,PV2) × 2, inverterW) − SolarW) × Δt ; × 50%
-              GridImportWh  = Δ(Daily Energy Purchased counter) split 09:00–22:00 vs other
+rows            = post-solar bills (billSolarStatus 'post') with ≥ 50 % of the cycle's days in the app
+used kWh        = mean over full days of (load + hiddenW × 24 h) × days of the cycle
+net paid        = bill cost − billSellNet(bill)
+no-solar cost   = cycleBaseline(y, m)                 saved = no-solar − net   % = saved ÷ no-solar
+baht/kWh        = net ÷ used                          no-solar baht/kWh = no-solar ÷ used
+pre-solar       = Σ cost ÷ Σ kWh of 'pre' bills that carry kWh, else of the 12-month base table (histBills)
+```
+
+Purpose: bills of different months cannot be compared directly because usage differs; both figures are worked out on the cycle's own usage. The pre-solar baht/kWh comes from real bills and is the check on the assumed no-solar cost. The history chart next to it still compares the same calendar month before/after and says it is not adjusted for usage.
+
+Source tags (`.src-tag`): every analysis card title says whether its numbers are measured (inverter), from the bill, an estimate or an assumption.
+
+### Simulations (directional)
+
+Removed in v2.2.28: the optimizer simulation (fixed 50 % recovery, nothing measured behind it) and the "if I could sell" payback (`estimateSellProjection`; real sale income is in the ROI since v2.2.24).
+
+```text
 Battery 16:   ExtraUsable = (16 − battKwh) × (1 − empty%) ; Storeable = min(export + clipKwh, ExtraUsable) × 0.9
               TOU working day → offsets on-peak import first, then off-peak ; else off-peak/flat
 ```
@@ -462,7 +476,7 @@ Uses `showDirectoryPicker` (Edge/Chrome). The handle is stored in IndexedDB; per
 | Holiday list needs annual update | `TOU_HOLIDAYS_BY_YEAR` must be refreshed from the ERC/MEA announcement each year; 2027 is provisional (see §5). The release check fails from October if next year has no list at all |
 | Global column map `C` | `calcSum` and several renderers still read the global `C` (set by `getSum`/`renderDay`). Anything that looks at rows of an arbitrary day must use `colsOf(day)` — `getDayProblems` was fixed in v2.2.21; the Analysis simulation and `renderStringComparison` still rely on column names being equal in both formats |
 | Rates have no effective dates | Editing a tariff rate re-prices all history. VAT, days per month, the on-peak window and the off-day test are single constants since v2.2.25 (§5), but they too apply to every date |
-| Simulation constants are rough | Optimizer 50%, battery round-trip 90%, 16 kWh target |
+| Simulation constants are rough | Battery round-trip 90%, 16 kWh target (the optimizer simulation was removed in v2.2.28) |
 | Browser storage is local | Clearing browser data deletes saved dashboard data |
 
 ## 15. Safe Editing Rules

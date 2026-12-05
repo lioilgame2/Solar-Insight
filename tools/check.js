@@ -779,6 +779,34 @@ test('gap: a cycle without a bill shows inverter kWh plus the gap learned from b
   r = await run([b1, b2], '2026-10-01')
   uses(r.c3, W1, 'meter replaced in the middle of cycle 2: that bill mixes two meters and is not used')
 })
+// ── how much was saved when every month uses a different amount of electricity (v2.2.28) ──
+test('saving: per bill cycle, baht per kWh used and % saved are worked out on the usage of that same cycle', async () => {
+  const A = await boot('2026-09-20')
+  await A.sync(dirOf(cycleFiles()))
+  A.put('__b', [
+    { y: 2026, m: 2, cost: 2700, normalKwh: 600 },   // before the solar system (start date 10 Apr 2026): everything used was bought → 4.50 baht/kWh
+    { y: 2026, m: 9, cost: 900, onPeakKwh: 30, offPeakKwh: 55, ft: 0.1, sellKwh: 60, sellAmt: 132, sellWht: 1.32 },   // received 130.68 for the sale
+  ])
+  const r = await A.json(`(async()=>{actualBills=__b;await refresh();await renderAnalysis()
+    return {t:cycleSavings(),loads:allDaysSummary.map(d=>d.s.load),W:CYCLE_CALIBRATION['2026-09'].hiddenW,base:cycleBaseline(2026,9),html:document.getElementById('savingRows').innerHTML}})()`)
+  eq(r.t.rows.length, 1, 'one row: the bill after the solar system'); const row = r.t.rows[0]
+  // the test's own figures: what the house used = load seen by the inverter + the load only the meter sees, for the 31 days
+  const used = r.loads.reduce((a, v) => a + v, 0) + r.W / 1000 * 24 * 31, net = 900 - 130.68
+  ok(r.loads.length === 31 && used > 300 && r.base > net, 'oracle sanity: a full cycle, and solar made it cheaper')
+  near(row.used, used, 1e-6, 'kWh used'); near(row.net, net, 1e-9, 'paid = bill − money received for the sale')
+  near(row.saved, r.base - net, 1e-6, 'saved = cost without solar − paid'); near(row.pct, (r.base - net) / r.base * 100, 1e-6, '% saved')
+  near(row.unit, net / used, 1e-9, 'baht per kWh used'); near(row.baseUnit, r.base / used, 1e-9, 'baht per kWh used without solar')
+  near(r.t.pre.unit, 4.5, 1e-9, 'baht per kWh of the bills before solar'); eq(r.t.pre.bills, 1, 'bills before solar that carry kWh')
+  for (const [what, txt] of [['kWh used', used.toFixed(0)], ['paid', net.toFixed(0)], ['baht per kWh', (net / used).toFixed(2)], ['% saved', ((r.base - net) / r.base * 100).toFixed(0) + '%'], ['before solar', '4.50']])
+    ok(r.html.includes(txt), `the table shows ${what} (${txt})`)
+  // a cycle during which the solar system was switched on is neither before nor after: it is left out
+  eq(await A.json(`(async()=>{applySystemInfo({startDate:'2026-08-20'});await refresh();return cycleSavings().rows.length})()`), 0, 'the cycle that contains the start date is not counted as after solar')
+})
+test('files: the analysis tab no longer carries the optimizer and "if I could sell" simulations', () => {
+  const { html } = H.readApp(APP)
+  for (const id of ['simS2', 'simSellRoi']) ok(!html.includes(id), id + ' must be gone from the page and from the code')
+  ok(html.includes('id="simBatt"'), 'the battery simulation stays')
+})
 test('files: VAT 1.07 and 30.4 days per month are each written once in the app code', () => {
   const { main } = H.readApp(APP)
   const uses = /[-+*\/(,=?:]\s*(1\.07|30\.4)(?![\d.])|(?<![\d.])(1\.07|30\.4)\s*[-+*\/),;:]/
