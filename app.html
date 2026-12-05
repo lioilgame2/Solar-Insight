@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script>console.log("New Version 2.2.28");</script>
+<script>console.log("New Version 2.2.29");</script>
 <!-- SheetJS 0.20.3 + Chart.js 4.4.0 — integrity (SRI) กันไฟล์บน CDN ถูกแก้ · v2.2.20 เลิก fallback ไป xlsx 0.18.5 (มีช่องโหว่) -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous"></script>
@@ -1301,7 +1301,7 @@ body{
           <div id="histSummary" style="font-size:0.85rem;margin-bottom:8px;"></div>
           <div class="cwrap-sm" style="max-height:250px; margin-top: 0 !important;"><canvas id="histChart"></canvas></div>
         </div>
-        <div class="an-box an-box-top">
+        <div class="an-box an-box-top" style="grid-column:1 / -1">
           <div class="an-ttl" title="แต่ละเดือนใช้ไฟไม่เท่ากัน จึงเทียบด้วย บาทต่อหน่วยที่ใช้ และ % ที่ประหยัดเทียบกับถ้าไม่มี Solar (คิดจากการใช้ไฟของรอบนั้นเอง)">🧮 ประหยัดได้เท่าไร (ปรับตามการใช้ไฟ) <span class="src-tag src-bill" title="ตัวเลขจากบิลค่าไฟจริง">ตามบิล</span><span class="src-tag src-what" title="ตั้งอยู่บนสมมติฐาน ไม่มีค่าจริงให้เทียบ — ใช้ดูทิศทางเท่านั้น">สมมติ</span></div>
           <div id="savingRows" style="font-size:.83rem"><div class="an-sub">ต้องมีบิลหลังติด Solar และข้อมูล inverter อย่างน้อยครึ่งรอบบิล</div></div>
         </div>
@@ -1881,7 +1881,7 @@ body{
 <!-- Helper script template (ดาวน์โหลดจากหน้าตั้งค่า Deye) -->
 <script type="text/plain" id="deyeSyncPs1">
 <#
-  deye-sync.ps1  -  Solar Insight helper (v2.2.28)
+  deye-sync.ps1  -  Solar Insight helper (v2.2.29)
   Pulls daily inverter data from DeyeCloud OpenAPI and saves one JSON file per day
   into the "deye-data" folder next to this script. Then click the cloud button in the app.
   Needs: deye-sync.config.json in the same folder (download it from the app: Deye Cloud settings).
@@ -2555,7 +2555,7 @@ Write-RunStatus $true ('Done: ' + $saved + ' day(s) saved')
 
 <script>
 // เลขเวอร์ชันของแอป — แสดงที่มุมขวาบน · tools/check.js ตรวจให้ตรงกับบรรทัด console.log ด้านบนและหัวไฟล์ deye-sync.ps1
-const APP_VERSION='2.2.28'
+const APP_VERSION='2.2.29'
 
 // ── Sensor colors (hex — CSS vars don't work in Canvas) ──────────────────────
 const CLR={solar:'#4ade80',load:'#fb923c',batt:'#818cf8',grid:'#38bdf8',soc:'#c084fc',
@@ -8296,13 +8296,14 @@ function renderSavingTable(){
   const el=document.getElementById('savingRows');if(!el)return
   const t=cycleSavings()
   if(!t.rows.length){el.innerHTML='<div class="an-sub">ต้องมีบิลหลังติด Solar และข้อมูล inverter อย่างน้อยครึ่งรอบบิล</div>';return}
-  const lbl=r=>`${TH_M[r.m-1]} ${String(r.y+543).slice(2)}`,T=t.total,ref=t.pre.unit!=null?t.pre.unit:T.baseUnit
-  const tr=(name,r,bold)=>`<tr${bold?' style="font-weight:700"':''}><td>${name}</td><td class="r">${fn(r.used,0)}</td><td class="r"${r.sell>0?` title="บิล ฿${fn(r.paid,2)} − ขายไฟได้รับ ฿${fn(r.sell,2)}"`:''}>฿${fn(r.net,0)}${r.sell>0?'<span style="color:#10b981">▾</span>':''}</td><td class="r">฿${fn(r.base,0)}</td><td class="r" style="color:var(--good)">฿${fn(r.saved,0)} (${fn(r.pct,0)}%)</td><td class="r"><b>${fn(r.unit,2)}</b></td><td class="r" style="color:var(--muted)">${fn(r.baseUnit,2)}</td></tr>`
-  el.innerHTML=`<div class="ins-big">฿${fn(T.unit,2)}<span style="font-size:.8rem;color:var(--muted);font-weight:500"> ต่อหน่วยที่ใช้ · ${t.pre.unit!=null?'ก่อนติด Solar':'ถ้าไม่มี Solar'} ฿${fn(ref,2)} (ลดลง ${fn((1-T.unit/ref)*100,0)}%)</span></div>
-    <div class="an-sub">จ่ายสุทธิ ÷ หน่วยที่บ้านใช้ — เทียบกันได้แม้แต่ละเดือนใช้ไฟไม่เท่ากัน · รวม ${t.rows.length} รอบบิล ประหยัด ฿${fn(T.saved,0)} (${fn(T.pct,0)}%)</div>
-    <table class="bill-table" style="margin-top:8px"><thead><tr><th>รอบบิล</th><th class="r" title="Load ที่ inverter เห็น + ไฟที่มิเตอร์นับเพิ่ม เทียบเป็นทั้งรอบบิล">ใช้ไฟ (หน่วย)</th><th class="r" title="ยอดบิล − เงินขายไฟที่ได้รับ">จ่ายสุทธิ</th><th class="r" title="ค่าไฟของการใช้ไฟเท่ากันนี้ ถ้าซื้อจากการไฟฟ้าทั้งหมดด้วยอัตราปกติ (ค่าสมมติ)">ถ้าไม่มี Solar</th><th class="r">ประหยัด</th><th class="r">฿/หน่วย</th><th class="r" title="บาทต่อหน่วย ถ้าไม่มี Solar (ค่าสมมติ)">ไม่มี Solar</th></tr></thead>
-    <tbody>${t.rows.map(r=>tr(lbl(r)+(r.days<r.cycleDays*0.9?` <span title="ข้อมูล inverter ${r.days}/${r.cycleDays} วัน">◐</span>`:''),r)).join('')}${t.rows.length>1?tr('รวม',T,true):''}</tbody></table>
-    <div class="ins-note">${t.pre.unit!=null?`📄 ก่อนติด Solar: ${t.pre.src==='bill'?`บิลจริง ${t.pre.bills} ใบ`:`ตารางฐาน ${t.pre.bills} เดือนที่กรอกไว้`} ${fn(t.pre.kwh,0)} หน่วย ฿${fn(t.pre.cost,0)} = <b>฿${fn(t.pre.unit,2)}/หน่วย</b> — ถ้าใกล้กับคอลัมน์ "ไม่มี Solar" แปลว่าค่าสมมติสมเหตุสมผล`:'📄 ยังไม่มีบิลก่อนติด Solar ที่มีหน่วย kWh — ใส่ที่เมนูบิลค่าไฟเพื่อใช้ตรวจค่าสมมติ'}<br>▾ = หักเงินขายไฟที่ได้รับแล้ว · ◐ = ข้อมูล inverter ไม่ครบรอบ</div>`
+  const lbl=r=>`${TH_M[r.m-1]} ${String(r.y+543).slice(2)}`,bt=v=>'฿'+Math.round(v).toLocaleString('en-US'),T=t.total,ref=t.pre.unit!=null?t.pre.unit:T.baseUnit
+  const tr=(name,r,bold)=>`<tr${bold?' style="font-weight:700"':''}><td>${name}</td><td class="r">${Math.round(r.used).toLocaleString('en-US')}</td><td class="r"${r.sell>0?` title="บิล ฿${fn(r.paid,2)} − ขายไฟได้รับ ฿${fn(r.sell,2)}"`:''}>${bt(r.net)}${r.sell>0?'<span style="color:#10b981">▾</span>':''}</td><td class="r">${bt(r.base)}</td><td class="r" style="color:var(--good)">${bt(r.saved)} (${fn(r.pct,0)}%)</td><td class="r"><b>${fn(r.unit,2)}</b></td><td class="r" style="color:var(--muted)">${fn(r.baseUnit,2)}</td></tr>`
+  el.innerHTML=`<div class="ins-big">฿${fn(T.unit,2)}<span style="font-size:.8rem;color:var(--muted);font-weight:500"> ต่อหน่วยที่ใช้</span></div>
+    <div class="an-sub">${t.pre.unit!=null?'ก่อนติด Solar':'ถ้าไม่มี Solar'} ฿${fn(ref,2)}/หน่วย → ลดลง ${fn((1-T.unit/ref)*100,0)}%</div>
+    <div class="an-sub">จ่ายสุทธิ ÷ หน่วยที่บ้านใช้ — เทียบกันได้แม้แต่ละเดือนใช้ไฟไม่เท่ากัน · รวม ${t.rows.length} รอบบิล ประหยัด ${bt(T.saved)} (${fn(T.pct,0)}%)</div>
+    <div style="overflow-x:auto"><table class="bill-table" style="margin-top:8px;min-width:560px;white-space:nowrap"><thead><tr><th>รอบบิล</th><th class="r" title="Load ที่ inverter เห็น + ไฟที่มิเตอร์นับเพิ่ม เทียบเป็นทั้งรอบบิล">ใช้ไฟ (หน่วย)</th><th class="r" title="ยอดบิล − เงินขายไฟที่ได้รับ">จ่ายสุทธิ</th><th class="r" title="ค่าไฟของการใช้ไฟเท่ากันนี้ ถ้าซื้อจากการไฟฟ้าทั้งหมดด้วยอัตราปกติ (ค่าสมมติ)">ถ้าไม่มี Solar</th><th class="r">ประหยัด</th><th class="r">฿/หน่วย</th><th class="r" title="บาทต่อหน่วย ถ้าไม่มี Solar (ค่าสมมติ)">ไม่มี Solar</th></tr></thead>
+    <tbody>${t.rows.map(r=>tr(lbl(r)+(r.days<r.cycleDays*0.9?` <span title="ข้อมูล inverter ${r.days}/${r.cycleDays} วัน">◐</span>`:''),r)).join('')}${t.rows.length>1?tr('รวม',T,true):''}</tbody></table></div>
+    <div class="ins-note">${t.pre.unit!=null?`📄 ก่อนติด Solar: ${t.pre.src==='bill'?`บิลจริง ${t.pre.bills} ใบ`:`ตารางฐาน ${t.pre.bills} เดือนที่กรอกไว้`} ${Math.round(t.pre.kwh).toLocaleString('en-US')} หน่วย ${bt(t.pre.cost)} = <b>฿${fn(t.pre.unit,2)}/หน่วย</b> — ถ้าใกล้กับคอลัมน์ "ไม่มี Solar" แปลว่าค่าสมมติสมเหตุสมผล`:'📄 ยังไม่มีบิลก่อนติด Solar ที่มีหน่วย kWh — ใส่ที่เมนูบิลค่าไฟเพื่อใช้ตรวจค่าสมมติ'}<br>▾ = หักเงินขายไฟที่ได้รับแล้ว · ◐ = ข้อมูล inverter ไม่ครบรอบ</div>`
 }
 function prevYM(y,m,k=1){let yy=y,mm=m-k;while(mm<1){mm+=12;yy--}return [yy,mm]}
 function cycleDaysOf(y,m){const k=billCycleStartStr(y,m);return allDaysSummary.filter(d=>d.s&&billPeriodKey(d.date)===k)}
