@@ -565,3 +565,9 @@ When documentation changes:
 | `tools/embed-ps1.js` | Copies `deye-sync.ps1` into `#deyeSyncPs1` |
 
 Harness limits: no real DOM layout, Chart.js, pdf.js or browser permission prompts — UI and bill-PDF changes still need a look in Edge/Chrome.
+
+### Monthly e-mail (v2.2.33)
+
+- `roiCompute(cv,discount,escal,degr)` is the single ROI calculation: `calcROI()` (Analysis tab card) and `buildMonthlySummary()` (e-mail) both call it, so the two always agree. `tools/check.js` compares the e-mail text with the card text.
+- `cycleHealth(days)` reuses `getDayProblems` (same checker as the daily tab). `HEALTH_NOT_FAULT` lists what is not counted as a system fault (night battery use = usage habit; partial day = data gap, reported on its own line). Temperatures come from `s.batT/dcT/acT.max` with `THR` thresholds.
+- The e-mail carries facts only, no advice lines (user's request).

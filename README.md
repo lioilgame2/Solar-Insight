@@ -11,6 +11,10 @@ Deye Solar Insight เป็น dashboard สำหรับวิเครา�
 
 ## มีอะไรใหม่ใน v2.2
 
+- **✉️ v2.2.33 — อีเมลสรุปรายเดือน: ROI + ความปกติของระบบ + อุณหภูมิ**
+  - การ์ดความคุ้มทุนบอกว่าคาดว่าจะคุ้มทุนกี่ปี นับจากวันเริ่มใช้ Solar (ไม่หักเงินเฟ้อ และแบบคิดลด) ตัวเลขชุดเดียวกับการ์ด ROI ในแท็บวิเคราะห์
+  - ข้อสังเกตเพิ่ม: ระบบทำงานปกติหรือพบความผิดปกติกี่วัน (ใช้ตัวตรวจเดียวกับแท็บรายวัน) และอุณหภูมิสูงสุดของแบต/Inverter ในรอบบิล
+  - ตัดคำแนะนำออก (ย้ายโหลด, ตั้ง inverter, ตรวจฝุ่น) เหลือแต่ข้อเท็จจริง · ส่งใหม่ได้ด้วยปุ่ม ✉️ ที่แถวบิล · ไม่มีการคำนวณเปลี่ยน
 - **📛 v2.2.32 — เปลี่ยนชื่อไฟล์ที่ติดตั้งเป็น `solar-insight.html`** (เดิม `app_v2.2.html` ที่ชื่อมีเลขรุ่นเก่า) · ไม่มีการคำนวณเปลี่ยน · เบราว์เซอร์เก็บข้อมูลแยกตามที่อยู่ไฟล์ จึงต้องกู้จาก Backup ทั้งหมดครั้งเดียวในไฟล์ใหม่ (ขั้นตอนอยู่ใน `docs/PROJECT_MEMO.md` ข้อ 22)
 - **📘 v2.2.31 — คู่มือในแอปที่พาไปกดปุ่มจริง**
   - แท็บ 📘 วิธีใช้ จัดใหม่เป็น 4 ส่วน: ระบบเป็นยังไง (แผนผัง inverter → DeyeCloud → สคริปต์ → deye-data → แอป) + ข้อจำกัด · ใช้ยังไง (ครั้งแรก/ประจำวัน) · แต่ละปุ่มและตัวเลขหมายถึงอะไร · เมื่อมีปัญหา
@@ -297,6 +301,7 @@ The app is built and tested primarily around Deye hybrid inverters. Other brands
 
 ## What's New in v2.2
 
+- **Monthly e-mail: ROI + system health + temperatures (v2.2.33):** the payback card now says how many years to pay back counted from the start of Solar (plain and discounted, the same figures as the ROI card in the Analysis tab). The observations add whether the system ran normally (same checker as the daily tab) and the highest battery/inverter temperatures of the cycle; advice lines were removed. Re-send with ✉️ on the bill row. No calculation changed.
 - **In-app guide that points at the real buttons (v2.2.31):** the **📘 วิธีใช้** tab now has four parts (how the system fits together with one diagram + limits · first-time and daily use · what every button/tab/number means · when something goes wrong). A **👉 พาไปดู** button next to a step switches to the right tab or window and blinks a frame around the real button for about 4 seconds (the app never clicks for you). A search box at the top understands the names people actually use ("sync folder" → ☁️ ดึงข้อมูล). New topics: button table, how to read the numbers (red `*`, the three sell-card kinds, the four source tags, the saving table, the meter-change date), seven "I deleted a file" cases (what is lost / can it be restored / what to do) and 14 FAQs. `tools/check.js` fails when a guide target points at a missing id, a button name in the guide is not spelled as on screen, or a search misses its section. No calculation changed.
 - **Automatic data sync** from DeyeCloud OpenAPI via the `deye-sync` PowerShell helper (Windows), optionally scheduled daily at 07:00. The app imports the downloaded files from the `deye-data` folder (File System Access API, Edge/Chrome).
 - **Bill import from PDF/photo** (pdf.js + Tesseract OCR) with a review step; original bill files are kept and included in backups. MEA e-Invoice PDFs are parsed fully (month, units, Ft, total).

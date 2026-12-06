@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script>console.log("New Version 2.2.32");</script>
+<script>console.log("New Version 2.2.33");</script>
 <!-- SheetJS 0.20.3 + Chart.js 4.4.0 — integrity (SRI) กันไฟล์บน CDN ถูกแก้ · v2.2.20 เลิก fallback ไป xlsx 0.18.5 (มีช่องโหว่) -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous"></script>
@@ -2192,7 +2192,7 @@ body{
 <!-- Helper script template (ดาวน์โหลดจากหน้าตั้งค่า Deye) -->
 <script type="text/plain" id="deyeSyncPs1">
 <#
-  deye-sync.ps1  -  Solar Insight helper (v2.2.32)
+  deye-sync.ps1  -  Solar Insight helper (v2.2.33)
   Pulls daily inverter data from DeyeCloud OpenAPI and saves one JSON file per day
   into the "deye-data" folder next to this script. Then click the cloud button in the app.
   Needs: deye-sync.config.json in the same folder (download it from the app: Deye Cloud settings).
@@ -2866,7 +2866,7 @@ Write-RunStatus $true ('Done: ' + $saved + ' day(s) saved')
 
 <script>
 // เลขเวอร์ชันของแอป — แสดงที่มุมขวาบน · tools/check.js ตรวจให้ตรงกับบรรทัด console.log ด้านบนและหัวไฟล์ deye-sync.ps1
-const APP_VERSION='2.2.32'
+const APP_VERSION='2.2.33'
 
 // ── Sensor colors (hex — CSS vars don't work in Canvas) ──────────────────────
 const CLR={solar:'#4ade80',load:'#fb923c',batt:'#818cf8',grid:'#38bdf8',soc:'#c084fc',
@@ -6318,9 +6318,9 @@ function discountedPaybackMonths(cost, savingPerMonth, discountPct, escalPct=0, 
   return null
 }
 
-function calcROI(){
-  const cv=parseFloat(document.getElementById('roiCost').value)||0
-  if(!allDaysSummary.length)return
+// v2.2.33: คำนวณ ROI ชุดเดียว ใช้ทั้งการ์ด ROI ในแอปและอีเมลสรุปรายเดือน — ตัวเลขสองที่ต้องตรงกันเสมอ
+function roiCompute(cv,discount,escal,degr){
+  if(!allDaysSummary.length)return null
   // ตัด partial days และใช้ไม่เกิน 365 วันล่าสุด (เมื่อมีข้อมูลครบปีจะไม่เอนตามฤดูกาล)
   const full=allDaysSummary.filter(d=>d.s&&!isPartialDay(d.date))
   let roiDays=full.length?full:allDaysSummary.filter(d=>d.s)
@@ -6331,18 +6331,24 @@ function calcROI(){
   // v2.2.24: + รายได้ขายไฟจริงต่อวัน (จากบิลแบบซื้อ/ขาย) — ไม่มีบิลแบบนี้ = 0 สูตรเหมือนเดิม
   const sell=realSellRate()
   const saving=Math.max(0,avgFullCost-avgCostPerDay)+sell.perDay
-  const discount=numOr(document.getElementById('roiInflation')?.value,0)
-  const escal=numOr(document.getElementById('roiEscalation')?.value,0)
-  const degr=numOr(document.getElementById('roiDegradation')?.value,0)
   const savingPerMonth=saving*DAYS_PER_MONTH
   const savingPerYear=saving*365
   const nominalMonths=cv>0&&savingPerMonth>0?cv/savingPerMonth:null
   const discountedMonths=discountedPaybackMonths(cv,savingPerMonth,discount,escal,degr)
   const start=toDate(CFG.startDate)
-  const now=new Date()
-  const ageMonths=Math.max(0,(now-start)/(1000*60*60*24)/DAYS_PER_MONTH)
+  const ageMonths=Math.max(0,(new Date()-start)/(1000*60*60*24)/DAYS_PER_MONTH)
   const remainingMonths=discountedMonths==null?null:Math.max(0,discountedMonths-ageMonths)
   const paybackDate=discountedMonths==null?null:addMonths(start,discountedMonths)
+  return {cv,discount,escal,degr,roiDays,avgFullCost,avgCostPerDay,sell,saving,savingPerMonth,savingPerYear,nominalMonths,discountedMonths,start,ageMonths,remainingMonths,paybackDate}
+}
+function calcROI(){
+  const cv=parseFloat(document.getElementById('roiCost').value)||0
+  const discount=numOr(document.getElementById('roiInflation')?.value,0)
+  const escal=numOr(document.getElementById('roiEscalation')?.value,0)
+  const degr=numOr(document.getElementById('roiDegradation')?.value,0)
+  const R=roiCompute(cv,discount,escal,degr)
+  if(!R)return
+  const {roiDays,avgFullCost,avgCostPerDay,sell,saving,savingPerMonth,savingPerYear,nominalMonths,discountedMonths,remainingMonths,paybackDate}=R
   document.getElementById('roiPerDay').textContent=saving>0?'฿'+fn(saving,2):'—'
   const setT=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v}
   setT('roiBaseDay','฿'+fn(avgFullCost,2))
@@ -8809,6 +8815,35 @@ function chartPng(cfg,w=600,h=230){
     return url&&/^data:image\/png;base64,.{200,}/.test(url)?url:null
   }catch(e){console.warn('chartPng',e);return null}
 }
+// v2.2.33: ความปกติของระบบในรอบบิล — ใช้ getDayProblems ชุดเดียวกับแท็บรายวัน
+// "ใช้แบตกลางคืนสูง" เป็นพฤติกรรมการใช้ไฟ ไม่ใช่ความผิดปกติของระบบ จึงไม่นับ · วันข้อมูลไม่เต็มนับแยกเป็นปัญหาของข้อมูล
+const HEALTH_NOT_FAULT=['ใช้แบตกลางคืนสูง','ข้อมูลขาดหาย/ไม่เต็มวัน']
+function cycleHealth(days){
+  if(!days.length)return null
+  const kinds=new Map(),badDays=new Set()
+  let n=0,gap=0
+  days.forEach(d=>{
+    if(!d.s)return
+    if(isPartialDay(d.date)){gap++;return}
+    n++
+    const probs=getDayProblems(d.s,d.rows,d.date,d.cols).filter(p=>!HEALTH_NOT_FAULT.includes(p))
+    if(d.s.socMin>0&&d.s.socMin<getSocEmptyThreshold()-1)probs.push('SOC ต่ำกว่าเกณฑ์แบตหมด')   // เหมือนกล่องแจ้งเตือนรายวัน
+    probs.forEach(p=>{
+      const name=p.replace(/\s*\([^)]*\)/,'')   // ตัด "(65.0°C)" ออกเพื่อให้นับรวมชนิดเดียวกัน
+      const k=kinds.get(name)||{name,days:0,red:/ผิดปกติ|ต่ำมาก/.test(p)}
+      k.days++;kinds.set(name,k)
+    })
+    if(probs.length)badDays.add(d.date)
+  })
+  const temps=[['batT','แบตเตอรี่','battTemp'],['dcT','Inverter DC','dcTemp'],['acT','Inverter AC','acTemp']].map(([key,label,th])=>{
+    let best=null
+    days.forEach(d=>{const v=d.s&&d.s[key]&&d.s[key].max;if(v!=null&&isFinite(v)&&(!best||v>best.max))best={max:v,date:d.date}})
+    if(!best)return null
+    const w=THR[th].w,a=THR[th].a
+    return {label,max:best.max,date:best.date,w,icon:best.max>=a?'🔴':best.max>=w?'🟡':'✅'}
+  }).filter(Boolean)
+  return {n,gap,bad:badDays.size,items:[...kinds.values()].sort((x,y)=>y.days-x.days),temps}
+}
 function buildMonthlySummary(y,m){
   const b=billOf(y,m);if(!b)return null
   const days=cycleDaysOf(y,m),nDays=billCycleDays(billCycleStartStr(y,m))
@@ -8861,9 +8896,21 @@ function buildMonthlySummary(y,m){
   if(saving!=null&&base>0)notes.push(`💰 จ่ายน้อยกว่ากรณีไม่มี Solar <b>${money(saving)}</b> (${fn(saving/base*100,0)}%)`)
   if(sellNet>0)notes.push(`⚡ ขายไฟให้ กฟน. <b>${fn(numOr(b.sellKwh,0),0)} kWh</b> ได้รับ <b>${money(sellNet)}</b> (รวมอยู่ในยอดประหยัดแล้ว)`)
   if(lb)notes.push(`📅 เทียบ ${TH_M[lm-1]} ${String(ly+543).slice(2)} ปีที่แล้ว (${money(+lb.cost)}) ${chgTxt(cost,+lb.cost)}`)
-  if(eve>0.5)notes.push(`🌆 แบตหมดตอนเย็นราว <b>${eveMed!=null?hhmm(eveMed):'—'}</b> · ซื้อ On-Peak หลังแบตหมด ${fn(eve,0)} kWh (${money(eve*pOn)}) — ย้ายโหลดหนักไปหลัง 22:00 ประหยัดได้ ≈ ${money(eve*(pOn-pOff))}`)
-  if(morn>0.5)notes.push(`🌅 แบตหมดตั้งแต่กลางคืน ซื้อ On-Peak ตอนเช้า ${fn(morn,0)} kWh (${money(morn*pOn)}) — ตั้ง inverter เก็บแบตไว้ช่วง 00:00–09:00`)
-  if(prV!=null)notes.push(prV>=0.78?`☀️ แผงทำงานปกติ (PR ${fn(prV*100,0)}%)`:`☀️ PR ${fn(prV*100,0)}% ต่ำกว่าปกติ — ลองตรวจฝุ่น/เงาบังแผง`)
+  if(eve>0.5)notes.push(`🌆 แบตหมดตอนเย็นราว <b>${eveMed!=null?hhmm(eveMed):'—'}</b> · ซื้อ On-Peak หลังแบตหมด ${fn(eve,0)} kWh (${money(eve*pOn)})`)
+  if(morn>0.5)notes.push(`🌅 แบตหมดตั้งแต่กลางคืน ซื้อ On-Peak ตอนเช้า ${fn(morn,0)} kWh (${money(morn*pOn)})`)
+  if(prV!=null)notes.push(prV>=0.78?`☀️ แผงทำงานปกติ (PR ${fn(prV*100,0)}%)`:`☀️ PR ${fn(prV*100,0)}% ต่ำกว่าปกติ`)
+  // v2.2.33: ความปกติของระบบ + อุณหภูมิ (ตัวตรวจชุดเดียวกับแท็บรายวัน) — ไม่มีคำแนะนำ
+  const H=cycleHealth(days)
+  if(H){
+    if(!H.bad)notes.push(`✅ ระบบทำงานปกติ ตลอดรอบบิล (ตรวจ ${H.n} วัน ไม่พบความผิดปกติ)`)
+    else notes.push(`${H.items.some(i=>i.red)?'🔴':'⚠️'} พบความผิดปกติ <b>${H.bad} วัน</b> จาก ${H.n} วัน: ${H.items.map(i=>`${esc(i.name)} ${i.days} วัน`).join(' · ')}`)
+    if(H.gap)notes.push(`ℹ️ ข้อมูล inverter ไม่เต็มวัน ${H.gap} วัน (ไม่นับในการตรวจข้างบน)`)
+    if(H.temps.length)notes.push(`🌡️ อุณหภูมิสูงสุดในรอบ: ${H.temps.map(t=>`${t.label} <b>${fn(t.max,1)}°C</b> ${t.icon}${t.icon!=='✅'?` (${fmtD(t.date)})`:''}`).join(' · ')} <span style="color:#94a3b8">(เฝ้าระวังที่ ${H.temps.map(t=>t.w).join('/')}°C)</span>`)
+  }
+  // v2.2.33: คุ้มทุนกี่ปี "นับตั้งแต่เริ่มใช้ Solar" ตามข้อมูลถึงปัจจุบัน — ตัวเลขชุดเดียวกับการ์ด ROI ในแท็บวิเคราะห์
+  const roi=inv>0?roiCompute(inv,numOr(document.getElementById('roiInflation')?.value,0),numOr(document.getElementById('roiEscalation')?.value,0),numOr(document.getElementById('roiDegradation')?.value,0)):null
+  const roiOk=roi&&roi.saving>0&&roi.nominalMonths!=null
+  const roiHtml=roiOk?`<div style="font-size:13px;color:#334155;line-height:1.6;margin-top:10px;padding-top:10px;border-top:1px solid #f1f5f9">⏳ ตามข้อมูล ${roi.roiDays.length} วัน ประหยัดเฉลี่ย <b>${money(roi.saving)}/วัน</b> (≈ ${money(roi.savingPerYear)}/ปี) คาดว่าจะคุ้มทุนใน <b>${fmtMonths(roi.nominalMonths)}</b> นับจากวันเริ่มใช้ Solar (${fmtD(CFG.startDate)}) · ไม่หักเงินเฟ้อ<br>แบบคิดลด ${fn(roi.discount,2)}%/ปี: <b>${fmtMonths(roi.discountedMonths)}</b>${roi.paybackDate?` → ราว ${fmtDMY(roi.paybackDate)}`:''} · ผ่านมาแล้ว ${fmtMonths(roi.ageMonths)}<div style="font-size:11px;color:#94a3b8;margin-top:4px">ประมาณการจากค่าเฉลี่ยของข้อมูลที่มี ไม่ใช่ค่าจริง — ยังไม่ครบปีอาจเอนตามฤดูกาล</div></div>`:''
   const title=`☀️ Solar Insight · บิล ${mLbl} จ่าย ${money(cost)}${saving!=null?` · ประหยัด ${money(saving)}`:''}`
   const html=`<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
 <body style="margin:0;padding:0;background:#eef2f7;${F}">
@@ -8884,7 +8931,7 @@ ${images.bills?card('📊 ค่าไฟ 13 เดือน — จริง vs
 ${flow.length?card('🔌 ไฟที่บ้านใช้ '+fn(load,0)+' kWh มาจากไหน',segBar(flow)+`<div>${legend(flow)}</div>`):''}
 ${images.daily?card('📅 รายวันในรอบบิล',`<img src="cid:daily" width="600" alt="กราฟรายวัน" style="width:100%;max-width:600px;height:auto;display:block">`):''}
 ${notes.length?card('💡 ข้อสังเกตเดือนนี้',`<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${notes.map(t=>`<tr><td style="padding:5px 0;font-size:13px;color:#334155;line-height:1.5;border-bottom:1px solid #f1f5f9">${t}</td></tr>`).join('')}</table>`):''}
-${cumN?card('📈 ความคุ้มทุน',`<div style="font-size:13px;color:#334155;margin-bottom:8px">ประหยัดสะสม <b style="color:#16a34a">${money(cum)}</b> (${cumN} รอบบิล)${inv>0?` จากต้นทุน ${money(inv)}`:''}</div>${payPct!=null?segBar([{v:Math.max(payPct,0.5),c:'#22c55e'},{v:100-payPct,c:'#e2e8f0'}],14)+`<div style="font-size:12px;color:#64748b;margin-top:6px">คืนทุนแล้ว <b style="color:#0f172a">${fn(payPct,1)}%</b></div>`:''}`):''}
+${cumN||roiOk?card('📈 ความคุ้มทุน (ROI)',(cumN?`<div style="font-size:13px;color:#334155;margin-bottom:8px">ประหยัดสะสม <b style="color:#16a34a">${money(cum)}</b> (${cumN} รอบบิล)${inv>0?` จากต้นทุน ${money(inv)}`:''}</div>${payPct!=null?segBar([{v:Math.max(payPct,0.5),c:'#22c55e'},{v:100-payPct,c:'#e2e8f0'}],14)+`<div style="font-size:12px;color:#64748b;margin-top:6px">คืนทุนแล้ว <b style="color:#0f172a">${fn(payPct,1)}%</b></div>`:''}`:'')+roiHtml):''}
 <tr><td style="padding:10px 22px 20px;font-size:11px;color:#94a3b8;line-height:1.5">บิล: ${kwhTxt}${b.ft!=null?` · Ft ${fn(+b.ft,4)}`:''} · "ถ้าไม่มี Solar" = ไฟที่บ้านใช้จริง × อัตราก้าวหน้า + Ft + VAT<br>ส่งอัตโนมัติจาก Deye Solar Insight — เปิดแอปเพื่อดูรายละเอียด</td></tr>
 </table></td></tr></table></body></html>`
   return {title,html,images}
