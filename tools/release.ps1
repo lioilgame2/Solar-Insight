@@ -6,7 +6,7 @@
      and lists every number that changes
   4. copies the files into your Solar-Insight folder (the previous app is kept in _archive for rollback)
   The folder to install into is read from release.local.json next to this repo's app.html (not committed):
-     { "target": "D:\\path\\to\\Solar-Insight", "appName": "app_v2.2.html" }
+     { "target": "D:\\path\\to\\Solar-Insight", "appName": "solar-insight.html" }
 #>
 param(
   [string]$Target,          # install folder (overrides release.local.json)
@@ -46,7 +46,7 @@ if (Test-Path -LiteralPath $localCfg) {
 }
 if (-not $Target) {
   Write-Host 'Checks passed. No install folder is set, so nothing was copied.' -ForegroundColor Yellow
-  Write-Host ('Create ' + $localCfg + ' with:  { "target": "D:\\path\\to\\Solar-Insight", "appName": "app_v2.2.html" }')
+  Write-Host ('Create ' + $localCfg + ' with:  { "target": "D:\\path\\to\\Solar-Insight", "appName": "solar-insight.html" }')
   exit 0
 }
 if (-not (Test-Path -LiteralPath $Target)) { Fail ('install folder not found: ' + $Target) }

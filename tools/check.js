@@ -393,7 +393,7 @@ test('settings: an existing deye-sync.config.json fills the form (nothing to typ
 test('settings: choosing the app folder instead of deye-data still connects the right folder', async () => {
   const A = await boot()
   const data = dirOf([H.apiDayFile('2026-09-01')])
-  A.ctx.__parent = H.fakeDir('Solar-Insight', { 'app_v2.2.html': H.fakeFile('app_v2.2.html', 'x'), 'deye-data': data })
+  A.ctx.__parent = H.fakeDir('Solar-Insight', { 'solar-insight.html': H.fakeFile('solar-insight.html', 'x'), 'deye-data': data })
   A.ctx.__data = data
   eq(await A.run('resolveDataFolder(__parent).then(h=>h.name)'), 'deye-data', 'parent folder → its deye-data sub-folder')
   eq(await A.run('resolveDataFolder(__data).then(h=>h.name)'), 'deye-data', 'the data folder itself is kept')

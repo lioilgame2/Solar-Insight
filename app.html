@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script>console.log("New Version 2.2.31");</script>
+<script>console.log("New Version 2.2.32");</script>
 <!-- SheetJS 0.20.3 + Chart.js 4.4.0 — integrity (SRI) กันไฟล์บน CDN ถูกแก้ · v2.2.20 เลิก fallback ไป xlsx 0.18.5 (มีช่องโหว่) -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous"></script>
@@ -631,7 +631,7 @@ body{
           <div class="sysmap-row">
             <div class="sysmap-box"><b>📁 4. โฟลเดอร์ <code class="fn">deye-data</code></b>ไฟล์รายวัน <code class="fn">deye_ปปปป-ดด-วว.json</code> วางข้างไฟล์แอป = <b>สำเนาระยะยาวของคุณ</b></div>
             <div class="sysmap-arrow">➜</div>
-            <div class="sysmap-box app"><b>🖥️ 5. แอป (ไฟล์ <code class="fn">app_v2.2.html</code>)</b>พอกด ☁️ ดึงข้อมูล แอปอ่านไฟล์ใหม่ แล้วเก็บสำเนาไว้ใน <b>browser</b> ของเครื่องนี้ (ฐานข้อมูลชื่อ IndexedDB)</div>
+            <div class="sysmap-box app"><b>🖥️ 5. แอป (ไฟล์ <code class="fn">solar-insight.html</code>)</b>พอกด ☁️ ดึงข้อมูล แอปอ่านไฟล์ใหม่ แล้วเก็บสำเนาไว้ใน <b>browser</b> ของเครื่องนี้ (ฐานข้อมูลชื่อ IndexedDB)</div>
           </div>
         </div>
         <div class="howto-sub">บิลค่าไฟ (เดือนละครั้ง)</div>
@@ -1023,7 +1023,7 @@ body{
       </div>
     </details>
 
-    <details class="howto" id="howto-deleted" data-gsec data-k="เผลอลบ ลบไฟล์ ลบ หาย ลบผิด ลบโฟลเดอร์ ถังขยะ recycle bin กู้ ไฟล์หาย delete config deye-data _backup สคริปต์ app_v2.2.html ล้างข้อมูล browser">
+    <details class="howto" id="howto-deleted" data-gsec data-k="เผลอลบ ลบไฟล์ ลบ หาย ลบผิด ลบโฟลเดอร์ ถังขยะ recycle bin กู้ ไฟล์หาย delete config deye-data _backup สคริปต์ solar-insight.html ล้างข้อมูล browser">
       <summary>🗑️ เผลอลบไฟล์ — เสียอะไร กู้ได้ไหม ทำอย่างไร <span class="howto-tag any">แยกตามไฟล์ที่ลบ</span></summary>
       <div class="howto-body">
         <div class="howto-warn" style="margin-top:0">🛑 <b>ลบแล้วเสียใจ: หยุดก่อน</b> อย่าเพิ่งสร้างไฟล์ชื่อเดิมทับ — เปิด <b>ถังขยะ (Recycle Bin)</b> ของ Windows และถังขยะของ OneDrive ก่อน แล้วกู้กลับ (ถ้าโฟลเดอร์อยู่ใน OneDrive ไฟล์ที่ลบมักยังอยู่ในถังขยะอีกหลายสัปดาห์ — ระยะเวลาจริงของบัญชีคุณ <b>ยังไม่ได้ตรวจ</b> ให้ดูในหน้าถังขยะเอง)</div>
@@ -1040,7 +1040,7 @@ body{
         </table>
 
         <div class="del-case" data-case="app">
-          <b>1) ลบไฟล์แอป (<code class="fn">app_v2.2.html</code>)</b>
+          <b>1) ลบไฟล์แอป (<code class="fn">solar-insight.html</code>)</b>
           <div><span class="del-no">เสียอะไร:</span> แค่ "ตัวเปิดแอป" — ข้อมูลของคุณไม่ได้อยู่ในไฟล์นี้ (อยู่ใน browser)</div>
           <div><span class="del-yes">กู้ได้ไหม:</span> ได้ — ① ถังขยะ ② โฟลเดอร์ <code class="fn">_archive</code> ข้างไฟล์แอป (ถ้ามี จะเก็บรุ่นก่อนหน้าไว้) ③ ดาวน์โหลดใหม่จาก <a href="https://github.com/lioilgame2/Solar-Insight" target="_blank" rel="noopener" style="color:var(--grid)">หน้า GitHub ของโปรเจกต์</a></div>
           <div><b>ทำอย่างไร:</b> วางไฟล์กลับ<b>ที่เดิม ชื่อเดิม</b> แล้วเปิดด้วย browser ตัวเดิม — ข้อมูลควรกลับมาตามเดิม · ถ้าเปลี่ยนที่เก็บหรือชื่อ browser อาจเห็นแอปว่างเปล่า เพราะแยกข้อมูลตามที่อยู่ที่เปิด (ยังไม่ได้ตรวจว่า Edge/Chrome แยกตามชื่อไฟล์หรือเฉพาะที่อยู่) → ทำตามหัวข้อ ♻️ ได้เลย · กันไว้: กด <b class="bn">Backup ทั้งหมด</b> ก่อนย้ายหรือเปลี่ยนชื่อไฟล์เสมอ</div>
@@ -1095,7 +1095,7 @@ body{
       <div class="howto-body">
         <table class="howto-table">
           <tr><th>ไฟล์ / โฟลเดอร์</th><th>ใช้ทำอะไร</th><th>ลบได้ไหม</th></tr>
-          <tr><td><code class="fn">app_v2.2.html</code></td><td>ตัวแอป</td><td>❌</td></tr>
+          <tr><td><code class="fn">solar-insight.html</code></td><td>ตัวแอป</td><td>❌</td></tr>
           <tr><td><code class="fn">deye-sync.ps1</code></td><td>สคริปต์ดึงข้อมูลจาก Deye</td><td>❌</td></tr>
           <tr><td><code class="fn">deye-sync.cmd</code></td><td>ดับเบิลคลิกเพื่อดึงข้อมูลเอง</td><td>❌</td></tr>
           <tr><td><code class="fn">deye-sync-schedule.cmd</code></td><td>ตั้งเวลารันทุกเช้า (ใช้อีกครั้งเมื่อย้ายโฟลเดอร์/เปลี่ยนเครื่อง)</td><td>❌</td></tr>
@@ -2192,7 +2192,7 @@ body{
 <!-- Helper script template (ดาวน์โหลดจากหน้าตั้งค่า Deye) -->
 <script type="text/plain" id="deyeSyncPs1">
 <#
-  deye-sync.ps1  -  Solar Insight helper (v2.2.31)
+  deye-sync.ps1  -  Solar Insight helper (v2.2.32)
   Pulls daily inverter data from DeyeCloud OpenAPI and saves one JSON file per day
   into the "deye-data" folder next to this script. Then click the cloud button in the app.
   Needs: deye-sync.config.json in the same folder (download it from the app: Deye Cloud settings).
@@ -2866,7 +2866,7 @@ Write-RunStatus $true ('Done: ' + $saved + ' day(s) saved')
 
 <script>
 // เลขเวอร์ชันของแอป — แสดงที่มุมขวาบน · tools/check.js ตรวจให้ตรงกับบรรทัด console.log ด้านบนและหัวไฟล์ deye-sync.ps1
-const APP_VERSION='2.2.31'
+const APP_VERSION='2.2.32'
 
 // ── Sensor colors (hex — CSS vars don't work in Canvas) ──────────────────────
 const CLR={solar:'#4ade80',load:'#fb923c',batt:'#818cf8',grid:'#38bdf8',soc:'#c084fc',
