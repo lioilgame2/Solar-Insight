@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script>console.log("New Version 2.2.30");</script>
+<script>console.log("New Version 2.2.31");</script>
 <!-- SheetJS 0.20.3 + Chart.js 4.4.0 — integrity (SRI) กันไฟล์บน CDN ถูกแก้ · v2.2.20 เลิก fallback ไป xlsx 0.18.5 (มีช่องโหว่) -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous"></script>
@@ -390,6 +390,35 @@ body{
 .guide-gloss{display:grid;gap:10px}
 .guide-gloss div{padding:10px 12px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid var(--border);font-size:.84rem;color:var(--muted);line-height:1.6}
 .guide-gloss b{color:var(--text)}
+/* ── คู่มือแบบ "พาไปดู" + ค้นหา (v2.2.31) ── */
+.bn{color:var(--solar);font-weight:700;white-space:nowrap}
+.show-me{padding:2px 9px;font-size:.74rem;margin-left:6px;white-space:nowrap;vertical-align:baseline}
+.show-me-ring{position:fixed;z-index:3000;pointer-events:none;border:3px solid var(--warn);border-radius:10px;box-shadow:0 0 0 4px rgba(251,191,36,.35),0 0 18px rgba(251,191,36,.7);animation:showMeBlink .7s ease-in-out infinite alternate}
+.show-me-tag{position:fixed;z-index:3001;pointer-events:none;background:var(--warn);color:#1a1200;font-weight:800;font-size:.8rem;padding:4px 10px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.4);white-space:nowrap}
+@keyframes showMeBlink{from{opacity:1}to{opacity:.25}}
+.show-me-toast{position:fixed;z-index:3002;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(560px,92vw);background:var(--surface);color:var(--text);border:1px solid var(--warn);border-radius:10px;padding:10px 14px;font-size:.85rem;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+#guideBackBtn{position:fixed;z-index:3002;right:18px;bottom:18px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.guide-search{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.guide-search input{flex:1 1 260px;min-width:0;padding:9px 12px;border-radius:8px;border:1px solid var(--border);background:var(--s2,var(--surface));color:var(--text);font-size:.92rem}
+.guide-hit{background:rgba(251,191,36,.16);border-radius:4px}
+[data-gsec]{scroll-margin-top:170px}
+.guide-group{margin:10px 2px 0;font-size:1.02rem;font-weight:800;color:var(--solar)}
+.sysmap{display:grid;gap:6px;margin:8px 0 4px}
+.sysmap-row{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
+.sysmap-box{flex:1 1 150px;border:1px solid var(--border);border-radius:10px;padding:9px 11px;background:rgba(255,255,255,.03);font-size:.82rem;line-height:1.55}
+.sysmap-box b{display:block;color:var(--text);font-size:.88rem}
+.sysmap-box small{color:var(--muted);display:block}
+.sysmap-box.app{border-color:var(--solar)}
+.sysmap-box.bill{border-color:var(--grid)}
+.sysmap-arrow{align-self:center;color:var(--muted);font-weight:800;padding:0 2px}
+.sysmap-cap{font-size:.76rem;color:var(--muted);margin-top:2px}
+.del-case{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:10px 0;background:rgba(255,255,255,.02)}
+.del-case>b{display:block;margin-bottom:4px;font-size:.92rem}
+.del-case .del-no{color:#f87171;font-weight:700}
+.del-case .del-yes{color:var(--good)}
+.qa{border-bottom:1px solid var(--border);padding:8px 0}
+.qa>b{display:block;margin-bottom:2px}
+.qa-a{color:var(--muted)}
 .howto-index{display:flex;flex-wrap:wrap;gap:6px}
 .howto-index .btn{padding:5px 10px;font-size:.8rem}
 .howto{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
@@ -472,14 +501,14 @@ body{
     <span style="font-size:.7rem;color:var(--muted)" id="backupStatus"></span>
     <span style="font-size:.76rem;color:var(--muted)" id="db-status">ไม่มีข้อมูล</span>
     <span style="font-size:.76rem;color:var(--muted)" id="importStatus"></span>
-    <button class="btn btn-sec" onclick="openSystemInfo()">ระบบ</button>
-    <button class="btn btn-sec" onclick="openFileManager()">ข้อมูล</button>
-    <button class="btn btn-sec" onclick="openHistModal()">🧾 บิลค่าไฟ</button>
-    <button class="btn btn-sec" onclick="diagnoseDB()">DB</button>
+    <button class="btn btn-sec" id="btnSys" onclick="openSystemInfo()">ระบบ</button>
+    <button class="btn btn-sec" id="btnFm" onclick="openFileManager()">ข้อมูล</button>
+    <button class="btn btn-sec" id="btnBills" onclick="openHistModal()">🧾 บิลค่าไฟ</button>
+    <button class="btn btn-sec" id="btnDb" onclick="diagnoseDB()">DB</button>
     <button class="btn btn-sec theme-btn" id="themeBtn" onclick="toggleTheme()" title="สลับโหมดสว่าง / มืด">🌙</button>
     <button class="btn btn-primary" id="deyeSyncBtn" onclick="oneClickSync()" title="ดึงข้อมูล inverter อัตโนมัติ (ตั้งค่าครั้งแรกที่ปุ่ม ⚙ ข้างกัน)">☁️ ดึงข้อมูล</button>
-    <button class="btn btn-sec" onclick="openDeyeModal()" title="ตั้งค่าการดึงข้อมูลอัตโนมัติ (Deye Cloud / โฟลเดอร์)" style="padding-left:9px;padding-right:9px">⚙</button>
-    <label class="btn btn-sec" style="cursor:pointer" title="นำเข้าไฟล์ XLSX ที่ export จาก Deye เอง">
+    <button class="btn btn-sec" id="btnDeyeCfg" onclick="openDeyeModal()" title="ตั้งค่าการดึงข้อมูลอัตโนมัติ (Deye Cloud / โฟลเดอร์)" style="padding-left:9px;padding-right:9px">⚙</button>
+    <label class="btn btn-sec" id="btnImport" style="cursor:pointer" title="นำเข้าไฟล์ XLSX ที่ export จาก Deye เอง">
       📂 inverter data
       <input type="file" id="file-input" accept=".xlsx" multiple style="display:none">
     </label>
@@ -540,60 +569,139 @@ body{
       <div class="guide-kicker">Deye Solar Insight (Public Beta)</div>
       <div>
         <h1>วิธีใช้งาน</h1>
-        <p>Dashboard วิเคราะห์ระบบโซลาร์ Deye จาก browser — ข้อมูลอยู่ในเครื่องคุณเท่านั้น · ด้านล่างคือ <b>วิธีใช้ทีละขั้น</b> (กดหัวข้อเพื่อเปิด) และข้อมูลทั่วไปของแอป</p>
+        <p>คู่มือที่ <b>พาไปกดปุ่มจริง</b> — กดปุ่ม <b>👉 พาไปดู</b> ข้างข้อไหนก็ได้ แอปจะสลับไปหน้านั้นให้ แล้วทำกรอบเหลืองกะพริบรอบปุ่มที่ต้องกัน (แอปไม่กดให้ — คุณเป็นคนกดเอง) · ข้อมูลทั้งหมดอยู่ในเครื่องคุณเท่านั้น</p>
       </div>
-      <div class="guide-cta-row">
-        <button class="btn btn-primary" onclick="openSystemInfo()">⚙️ เปิดระบบ</button>
-        <button class="btn btn-sec" onclick="triggerImportPicker()">📂 เลือกไฟล์ inverter data</button>
-        <button class="btn btn-sec" onclick="openHistModal()">🧾 เปิดบิลค่าไฟ</button>
-        <button class="btn btn-sec" onclick="openDeyeModal()">☁️ ตั้งค่าดึงข้อมูลอัตโนมัติ</button>
+      <div class="guide-search">
+        <input id="guideSearch" type="search" placeholder="🔎 หาอะไรอยู่? พิมพ์คำที่คุณเรียก เช่น  sync · ลบ · backup · *  · มิเตอร์" oninput="guideSearchSoon(this.value)" autocomplete="off">
+        <button class="btn btn-sec" onclick="guideSearchClear()">✕ ล้างคำค้น</button>
       </div>
+      <div id="guideSearchInfo" class="sys-note" style="font-size:.8rem;color:var(--warn)"></div>
+      <div class="sys-note" style="font-size:.8rem;color:var(--muted)">ลองดู: กดปุ่มนี้แล้วมองหากรอบเหลืองที่ปุ่มบนสุดของหน้า → <button class="btn btn-sec show-me" onclick="showMe('btn-sync')">👉 พาไปดู</button> · ถ้าถูกพาไปหน้าอื่น จะมีปุ่ม <b>↩ กลับไปคู่มือ</b> ที่มุมขวาล่างพากลับมาตรงที่เดิม</div>
     </section>
-    <!-- ═══════════ วิธีใช้ทีละขั้น (v2.2.7) ═══════════ -->
-    <section class="guide-card">
-      <h3>📖 วิธีใช้ทีละขั้น</h3>
-      <p style="margin-bottom:10px">กดหัวข้อเพื่อเปิดดู · ป้าย <span class="howto-tag seq">🔢 ทำตามลำดับ</span> = ต้องทำเรียงจากข้อ 1 ไปจนจบ · ป้าย <span class="howto-tag any">ทำข้อไหนก็ได้</span> = เลือกทำเฉพาะข้อที่ตรงกับสถานการณ์</p>
+
+    <section class="guide-card" data-gsec data-k="ไปที่ สารบัญ เมนู หัวข้อ">
+      <h3>🚦 ไปหัวข้อที่ต้องการ</h3>
+      <p style="margin-bottom:10px">ป้าย <span class="howto-tag seq">🔢 ทำตามลำดับ</span> = ต้องทำเรียงจากข้อ 1 ไปจนจบ · ป้าย <span class="howto-tag any">ทำข้อไหนก็ได้</span> = เลือกทำเฉพาะข้อที่ตรงกับสถานการณ์</p>
       <div class="howto-index">
+        <button class="btn btn-sec" onclick="openHowTo('howto-system')">🧩 ระบบเราเป็นยังไง</button>
+        <button class="btn btn-sec" onclick="openHowTo('howto-limits')">⛔ ข้อจำกัด</button>
         <button class="btn btn-sec" onclick="openHowTo('howto-setup')">🚀 ตั้งค่าแอปครั้งแรก</button>
         <button class="btn btn-sec" onclick="openHowTo('howto-sync')">☁️ ตั้งค่าดึงข้อมูลอัตโนมัติ</button>
         <button class="btn btn-sec" onclick="openHowTo('howto-daily')">📅 ใช้งานประจำวัน</button>
+        <button class="btn btn-sec" onclick="openHowTo('howto-functions')">🧰 มีปุ่มอะไรบ้าง</button>
+        <button class="btn btn-sec" onclick="openHowTo('howto-read')">🔢 อ่านตัวเลขอย่างไร</button>
         <button class="btn btn-sec" onclick="openHowTo('howto-xlsx')">📂 นำเข้าไฟล์ XLSX เอง</button>
         <button class="btn btn-sec" onclick="openHowTo('howto-gmail')">📧 ดึงบิลจาก Gmail อัตโนมัติ</button>
         <button class="btn btn-sec" onclick="openHowTo('howto-bill')">🧾 หน้าต่างบิลค่าไฟ</button>
         <button class="btn btn-sec" onclick="openHowTo('howto-backup')">💾 สำรองข้อมูล</button>
-        <button class="btn btn-sec" onclick="openHowTo('howto-restore')">♻️ กู้ข้อมูล / เปลี่ยนเครื่อง</button>
+        <button class="btn btn-sec" onclick="openHowTo('howto-restore')">♻️ เปลี่ยนคอม / เปลี่ยน browser</button>
         <button class="btn btn-sec" onclick="openHowTo('howto-move')">🚚 ย้ายโฟลเดอร์</button>
         <button class="btn btn-sec" onclick="openHowTo('howto-password')">🔑 เปลี่ยนรหัส Deye</button>
         <button class="btn btn-sec" onclick="openHowTo('howto-files')">📁 ไฟล์ในโฟลเดอร์</button>
         <button class="btn btn-sec" onclick="openHowTo('howto-trouble')">🆘 แก้ปัญหา</button>
+        <button class="btn btn-sec" onclick="openHowTo('howto-deleted')">🗑️ เผลอลบไฟล์</button>
+        <button class="btn btn-sec" onclick="openHowTo('howto-faq')">❓ คำถามที่พบบ่อย</button>
         <button class="btn btn-sec" onclick="toggleAllHowTo()">↕ เปิด/ย่อทั้งหมด</button>
       </div>
       <div class="howto-warn" style="margin-top:12px">⚠️ <b>2 เรื่องที่ห้ามลืม</b><br>
         1) Deye ให้ดึงข้อมูลละเอียดย้อนหลังได้แค่ <b>90 วัน</b> — อย่าลบโฟลเดอร์ <code class="fn">deye-data</code> และอย่าปล่อยไม่ดึงข้อมูลนานเกิน 90 วัน<br>
-        2) ข้อมูลในแอปเก็บอยู่ใน browser ของเครื่องนี้ — กด <b>Backup ทั้งหมด</b> เดือนละครั้ง (หัวข้อ 💾)
+        2) ข้อมูลในแอปเก็บอยู่ใน browser ของเครื่องนี้ — กด <b class="bn">Backup ทั้งหมด</b> เดือนละครั้ง (หัวข้อ 💾)
       </div>
     </section>
 
-    <details class="howto" id="howto-setup">
+    <!-- ═══════════ ส่วนที่ 1 — ระบบนี้คืออะไร ═══════════ -->
+    <div class="guide-group" data-gsec>ส่วนที่ 1 — ระบบนี้คืออะไร</div>
+
+    <details class="howto" id="howto-system" open data-gsec data-k="ภาพรวม แผนผัง ข้อมูลมาจากไหน ไหลยังไง สถาปัตยกรรม task scheduler สคริปต์ ps1 inverter deyecloud">
+      <summary>🧩 ระบบเราเป็นยังไง (ภาพรวม 1 แผนผัง) <span class="howto-tag any">อ่านครั้งเดียวพอ</span></summary>
+      <div class="howto-body">
+        <div class="howto-note" style="margin-top:0"><b>สรุป:</b> ข้อมูลเดินทางเป็นทอด ๆ — inverter → DeyeCloud → สคริปต์ → โฟลเดอร์ → แอป · <b>แอปไม่ได้โทรหา Deye เอง</b> แอปแค่อ่านไฟล์ที่สคริปต์วางไว้ในโฟลเดอร์</div>
+        <div class="howto-sub">ข้อมูลไฟรายวัน (เดินทางทุกวัน)</div>
+        <div class="sysmap">
+          <div class="sysmap-row">
+            <div class="sysmap-box"><b>☀️ 1. Inverter + แบต</b>อยู่ที่บ้าน ส่งค่าไฟขึ้นอินเทอร์เน็ตตลอดวัน<small>inverter = เครื่องแปลงไฟจากแผงโซลาร์</small></div>
+            <div class="sysmap-arrow">➜</div>
+            <div class="sysmap-box"><b>☁️ 2. DeyeCloud</b>เซิร์ฟเวอร์ของ Deye เก็บข้อมูลละเอียดให้ <b>ราว 90 วัน</b> เท่านั้น</div>
+            <div class="sysmap-arrow">➜</div>
+            <div class="sysmap-box"><b>📜 3. สคริปต์ <code class="fn">deye-sync.ps1</code></b>Task Scheduler (ตัวตั้งเวลาของ Windows) สั่งให้รัน<b>ทุกวัน 07:00</b> แล้วโหลดข้อมูลลงเครื่อง<small>สคริปต์ = โปรแกรมเล็ก ๆ ที่ทำงานเองตามชุดคำสั่ง</small></div>
+          </div>
+          <div class="sysmap-row">
+            <div class="sysmap-arrow" style="width:100%;text-align:center">⬇ ต่อที่แถวล่าง</div>
+          </div>
+          <div class="sysmap-row">
+            <div class="sysmap-box"><b>📁 4. โฟลเดอร์ <code class="fn">deye-data</code></b>ไฟล์รายวัน <code class="fn">deye_ปปปป-ดด-วว.json</code> วางข้างไฟล์แอป = <b>สำเนาระยะยาวของคุณ</b></div>
+            <div class="sysmap-arrow">➜</div>
+            <div class="sysmap-box app"><b>🖥️ 5. แอป (ไฟล์ <code class="fn">app_v2.2.html</code>)</b>พอกด ☁️ ดึงข้อมูล แอปอ่านไฟล์ใหม่ แล้วเก็บสำเนาไว้ใน <b>browser</b> ของเครื่องนี้ (ฐานข้อมูลชื่อ IndexedDB)</div>
+          </div>
+        </div>
+        <div class="howto-sub">บิลค่าไฟ (เดือนละครั้ง)</div>
+        <div class="sysmap">
+          <div class="sysmap-row">
+            <div class="sysmap-box bill"><b>📧 Gmail</b>MEA e-Invoice ส่งบิล PDF มาให้ทางอีเมล</div>
+            <div class="sysmap-arrow">➜</div>
+            <div class="sysmap-box bill"><b>📜 สคริปต์ตัวเดิม</b>โหลด PDF ไว้ที่ <code class="fn">deye-data\bills</code> (ถ้าตั้งค่า Gmail ไว้)</div>
+            <div class="sysmap-arrow">➜</div>
+            <div class="sysmap-box app"><b>🖥️ แอป</b>อ่านบิลให้ แล้ว<b>ให้คุณตรวจก่อนบันทึก</b>ทุกใบ</div>
+          </div>
+          <div class="sysmap-cap">ไม่ใช้ Gmail ก็ได้: ✏️ กรอกบิลเองในหน้าต่าง 🧾 บิลค่าไฟ · บิลที่บันทึกแล้วเก็บใน browser (พร้อมสำเนา PDF)</div>
+        </div>
+        <div class="howto-sub">ของแต่ละอย่างเก็บไว้ที่ไหน</div>
+        <table class="howto-table">
+          <tr><th>อะไร</th><th>เก็บที่</th><th>ถ้าหาย กู้จาก</th></tr>
+          <tr><td>ข้อมูลไฟรายวัน</td><td>โฟลเดอร์ <code class="fn">deye-data</code> (สำเนา) <b>และ</b> browser (ชุดที่แอปใช้)</td><td>อีกที่หนึ่ง · หรือไฟล์ backup</td></tr>
+          <tr><td>ค่าตั้งค่าระบบ · อัตราค่าไฟ · บิลที่กรอกเอง</td><td>browser เท่านั้น</td><td>ไฟล์ backup เท่านั้น</td></tr>
+          <tr><td>บัญชี Deye ที่สคริปต์ใช้ (AppId, AppSecret, รหัส)</td><td>ไฟล์ <code class="fn">deye-sync.config.json</code> ข้างไฟล์แอป</td><td>ดาวน์โหลดใหม่จากแอปได้ ถ้าแอปยังจำค่าไว้</td></tr>
+          <tr><td>บิล PDF จาก Gmail</td><td><code class="fn">deye-data\bills</code> + สำเนาใน browser</td><td>ดึงจาก Gmail ใหม่ได้</td></tr>
+        </table>
+        <div class="howto-note">ไม่ตั้ง Task Scheduler ก็ใช้ได้ — ดับเบิลคลิก <code class="fn">deye-sync.cmd</code> เองวันละครั้งแทน (ดูหัวข้อ ☁️ ตั้งค่าดึงข้อมูลอัตโนมัติ)</div>
+      </div>
+    </details>
+
+    <details class="howto" id="howto-limits" data-gsec data-k="ข้อจำกัด ทำไม่ได้ ใช้ไม่ได้ edge chrome firefox safari มือถือ windows 90 วัน cors">
+      <summary>⛔ ข้อจำกัด (ควรรู้ก่อนเริ่ม) <span class="howto-tag any">อ่านครั้งเดียวพอ</span></summary>
+      <div class="howto-body">
+        <table class="howto-table">
+          <tr><th>ข้อจำกัด</th><th>ผลกับคุณ</th><th>ทำอย่างไร</th></tr>
+          <tr><td>Deye เก็บข้อมูลละเอียดให้แค่ <b>ราว 90 วัน</b></td><td>วันที่เก่ากว่านั้นดึงซ้ำไม่ได้</td><td>อย่าลบ <code class="fn">deye-data</code> · อย่าปล่อยไม่ดึงเกิน 90 วัน · ข้อมูลเก่ากว่านั้นใช้ไฟล์ XLSX (หัวข้อ 📂)</td></tr>
+          <tr><td>browser ไม่ให้ไฟล์ HTML ในเครื่องเรียก DeyeCloud ตรง ๆ</td><td>แอปดึงเองไม่ได้</td><td>ใช้สคริปต์ + เลือกโฟลเดอร์ (ค่าเริ่มต้น ไม่ต้องแก้อะไร)</td></tr>
+          <tr><td>สคริปต์ใช้ได้เฉพาะ <b>Windows</b> (PowerShell 5.1 ขึ้นไป)</td><td>เครื่องอื่นต้องนำเข้า XLSX เอง</td><td>—</td></tr>
+          <tr><td>สคริปต์รันตอน 07:00 เฉพาะเมื่อเปิดเครื่อง</td><td>ปิดเครื่องอยู่ = ไม่รัน (รันหลังเปิดเครื่องและล็อกอิน) · ถ้าบริษัทไม่ให้สร้างงานตั้งเวลา ต้องดับเบิลคลิกเอง</td><td>ดับเบิลคลิก <code class="fn">deye-sync.cmd</code></td></tr>
+          <tr><td>การเลือกโฟลเดอร์ใช้ได้เฉพาะ <b>Microsoft Edge หรือ Google Chrome</b></td><td>Firefox / Safari เลือกโฟลเดอร์ไม่ได้ (แอปจะแจ้งเตือน)</td><td>ใช้ Edge หรือ Chrome บนคอมพิวเตอร์ · เหมาะกับ desktop/laptop มากกว่ามือถือ</td></tr>
+          <tr><td>ข้อมูลในแอปอยู่ใน browser ที่เปิด<b>ที่เดียว</b></td><td>เปลี่ยนเครื่อง / เปลี่ยน browser / ล้างข้อมูล browser / เปิดไฟล์จากที่อยู่คนละแบบ = ข้อมูลไม่ตามไป</td><td>กด <b class="bn">Backup ทั้งหมด</b> เป็นประจำ (หัวข้อ 💾 และ ♻️)</td></tr>
+          <tr><td>inverter มองไม่เห็นโหลดบางอย่าง (ที่ไม่ผ่าน CT) จึงนับน้อยกว่ามิเตอร์</td><td>รอบที่มีบิลแอปปรับตามบิล · รอบที่ยังไม่มีบิลเป็น<b>ค่าประมาณ</b> (มีเครื่องหมาย <span style="color:var(--alert)">*</span>)</td><td>ดูหัวข้อ 🔢 อ่านตัวเลขอย่างไร</td></tr>
+          <tr><td>กราฟพลังงานและ % พึ่งตัวเอง ยังใช้ค่าจาก inverter</td><td>ไม่ปรับตามมิเตอร์</td><td>—</td></tr>
+          <tr><td>อ่านบิลจาก PDF/รูปต้องต่ออินเทอร์เน็ต</td><td>แอปอ่านผิดได้ ต้องตรวจทุกใบก่อนบันทึก</td><td>หรือกรอกเอง</td></tr>
+          <tr><td>ทดสอบกับ inverter <b>Deye</b> เป็นหลัก · เทียบ PV string ได้สูงสุด 2 string · Simulation เป็นการประมาณทิศทาง ไม่ใช่การันตี</td><td>ยี่ห้ออื่นอาจใช้ได้ถ้าชื่อคอลัมน์และหน่วยใกล้เคียง</td><td>—</td></tr>
+          <tr><td>วันหยุด Off-Peak ต้องอัปเดตทุกปี</td><td>ปีที่ยังไม่มีรายการ แอปขึ้นแถบเตือน</td><td>กรอกในช่อง <b class="bn">วันหยุด Off-Peak เพิ่มเติม</b> ที่ปุ่ม <b class="bn">ระบบ</b></td></tr>
+        </table>
+      </div>
+    </details>
+
+    <!-- ═══════════ ส่วนที่ 2 — ใช้ยังไง ═══════════ -->
+    <div class="guide-group" data-gsec>ส่วนที่ 2 — ใช้ยังไง (ครั้งแรก / ประจำวัน)</div>
+
+    <details class="howto" id="howto-setup" data-gsec data-k="ตั้งค่า ครั้งแรก เริ่มต้น วันที่ start date tou bill day อัตราค่าไฟ ระบบ setting">
       <summary>🚀 ตั้งค่าแอปครั้งแรก <span class="howto-tag seq">🔢 ทำตามลำดับ</span></summary>
       <div class="howto-body">
+        <div class="howto-note" style="margin-top:0"><b>สรุป:</b> ทั้งหมดทำในหน้าต่างเดียว — ปุ่ม <b class="bn">ระบบ</b> · ทำครั้งเดียว แก้ทีหลังได้ · ใช้เวลาราว 5 นาที</div>
         <ol>
-          <li>กดปุ่ม <b>ระบบ</b> ที่แถบด้านบน</li>
-          <li>กรอกวันที่ในกล่อง Spec / Date
-            <ul><li><b>Start date</b> = วันเริ่มใช้ Solar</li><li><b>TOU date</b> = วันที่เปลี่ยนเป็นมิเตอร์ TOU</li><li><b>Bill day</b> = วันที่การไฟฟ้าจดหน่วย (เช่น 15)</li></ul></li>
-          <li>กรอกข้อมูลแผง แบต และ inverter (Panels, W/panel, Battery kWh, Battery empty % ฯลฯ)</li>
-          <li>กรอกอัตราค่าไฟในกล่อง <b>Electricity Rates</b> (On-peak, Off-peak, Flat, Tier 1–150, Tier 151–400, Ft, ค่าบริการ, ขายคืน) — แอปจำค่าที่แก้ไว้ให้</li>
-          <li>กรอกต้นทุนในกล่อง Cost / Notes: Solar cost, TOU cost, Tax deduction และ <b>อัตราภาษีขั้นสูงสุด (%)</b> ของคุณ (ใช้คิดเงินภาษีที่ได้คืนจริง)</li>
-          <li>กด <b>บันทึกข้อมูลระบบ</b></li>
+          <li>กดปุ่ม <b class="bn">ระบบ</b> ที่แถบด้านบน <button class="btn btn-sec show-me" onclick="showMe('btn-sys')">👉 พาไปดู</button><br><span class="qa-a">→ ควรเห็น: หน้าต่าง <b>⚙️ ข้อมูล Solar System</b> เปิดขึ้นมา มี 3 กล่อง (Spec / Date · Electricity Rates · Cost / Notes)</span></li>
+          <li>กล่อง <b class="bn">Spec / Date</b> กรอก 3 วันที่ <button class="btn btn-sec show-me" onclick="showMe('sys-start')">👉 พาไปดู</button>
+            <ul><li><b class="bn">Start date</b> = วันเริ่มใช้ Solar</li><li><b class="bn">TOU date</b> = วันที่เปลี่ยนเป็นมิเตอร์ TOU <button class="btn btn-sec show-me" onclick="showMe('sys-tou')">👉 พาไปดู</button></li><li><b class="bn">Bill day</b> = วันที่การไฟฟ้าจดหน่วย (เช่น 15) <button class="btn btn-sec show-me" onclick="showMe('sys-billday')">👉 พาไปดู</button></li></ul></li>
+          <li>กล่องเดียวกัน กรอกข้อมูลแผง แบต และ inverter (Panels, W/panel, Battery kWh, Battery empty % ฯลฯ)</li>
+          <li>กล่อง <b class="bn">Electricity Rates</b> กรอกอัตราค่าไฟ (On-peak, Off-peak, Flat, Tier 1–150, Tier 151–400, Ft, บริการ/เดือน, ขายคืน/kWh) <button class="btn btn-sec show-me" onclick="showMe('sys-rates')">👉 พาไปดู</button><br><span class="qa-a">→ แอปจำค่าที่แก้ไว้ให้ทันที ไม่ต้องกดบันทึกที่ช่องนี้</span></li>
+          <li>กล่อง <b class="bn">Cost / Notes</b> กรอกต้นทุน: Solar cost, TOU cost, Tax deduction และ <b class="bn">อัตราภาษีขั้นสูงสุด (%)</b> ของคุณ (ใช้คิดเงินภาษีที่ได้คืนจริง) <button class="btn btn-sec show-me" onclick="showMe('sys-tax')">👉 พาไปดู</button></li>
+          <li>เคยเปลี่ยนมิเตอร์ (เช่นตอนเริ่มขายไฟ) → กรอกวันที่ในช่อง <b class="bn">วันเปลี่ยนมิเตอร์</b> <button class="btn btn-sec show-me" onclick="showMe('sys-meter')">👉 พาไปดู</button> · ไม่เคยเปลี่ยน = เว้นว่าง · (อ่านว่ามีผลอย่างไรที่หัวข้อ 🔢 อ่านตัวเลขอย่างไร)</li>
+          <li>กด <b class="bn">บันทึกข้อมูลระบบ</b> <button class="btn btn-sec show-me" onclick="showMe('sys-save')">👉 พาไปดู</button><br><span class="qa-a">→ ควรเห็น: กล่องข้อความ "บันทึกข้อมูลระบบแล้ว" · ตัวเลขทุกแท็บคำนวณใหม่</span></li>
         </ol>
       </div>
     </details>
 
-    <details class="howto" id="howto-sync">
+    <details class="howto" id="howto-sync" data-gsec data-k="sync ซิงก์ ดึงข้อมูล อัตโนมัติ appid appsecret developer deyecloud สคริปต์ ตั้งเวลา task โฟลเดอร์ เชื่อม โฟลเดอร์ deye-data">
       <summary>☁️ ตั้งค่าดึงข้อมูล inverter อัตโนมัติ (ทำครั้งเดียว) <span class="howto-tag seq">🔢 ทำตามลำดับ</span></summary>
       <div class="howto-body">
-        <div class="howto-note">ทำไมต้องใช้สคริปต์: browser ไม่อนุญาตให้ไฟล์ HTML เรียก Deye Cloud โดยตรง จึงให้สคริปต์บน Windows (<code class="fn">deye-sync</code>) ดาวน์โหลดข้อมูลมาเก็บในโฟลเดอร์ <code class="fn">deye-data</code> แล้วแอปอ่านจากโฟลเดอร์นั้น</div>
-        <div class="howto-sub">ขั้น A — สร้าง AppId / AppSecret (ที่เว็บ Deye)</div>
+        <div class="howto-note" style="margin-top:0">ทำไมต้องใช้สคริปต์: browser ไม่อนุญาตให้ไฟล์ HTML เรียก Deye Cloud โดยตรง จึงให้สคริปต์บน Windows (<code class="fn">deye-sync</code>) ดาวน์โหลดข้อมูลมาเก็บในโฟลเดอร์ <code class="fn">deye-data</code> แล้วแอปอ่านจากโฟลเดอร์นั้น</div>
+        <div class="howto-sub">ขั้น A — สร้าง AppId / AppSecret (ที่เว็บ Deye — ไม่ได้อยู่ในแอปนี้)</div>
         <ol>
           <li>เข้า <a href="https://developer.deyecloud.com" target="_blank" rel="noopener" style="color:var(--grid)">developer.deyecloud.com</a> แล้วล็อกอินด้วยบัญชีเดียวกับแอป Deye Cloud ในมือถือ</li>
           <li>ไปที่เมนู <b>Application</b> → สร้าง <b>New Application</b></li>
@@ -604,33 +712,34 @@ body{
         </ol>
         <div class="howto-sub">ขั้น B — ตั้งค่าในแอป (หน้า ⚙ บอกสถานะและมีปุ่มของแต่ละขั้นให้ครบ)</div>
         <ol start="7">
-          <li>กดปุ่ม <b>⚙</b> (อยู่ข้างปุ่ม ☁️ ดึงข้อมูล) → หัวข้อ <b>🧭 ตั้งค่าครั้งแรก</b></li>
-          <li><b>ขั้น 1</b> ใส่ AppId, AppSecret, Email และ Password (รหัสเดียวกับแอป Deye ในมือถือ) — แอป<b>บันทึกให้เองทันที</b>ที่กรอกเสร็จแต่ละช่อง
-            <ul><li>เคยตั้งค่าไว้แล้ว (มีไฟล์ <code class="fn">deye-sync.config.json</code> ข้างไฟล์แอป): กด <b>📂 เติมจากไฟล์</b> ไม่ต้องกรอกเอง</li></ul></li>
-          <li><b>ขั้น 2</b> กด <b>⬇️ ดาวน์โหลด 5 ไฟล์</b> → ย้ายทั้ง 5 ไฟล์จากโฟลเดอร์ Downloads ไปไว้ในโฟลเดอร์เดียวกับแอป</li>
+          <li>กดปุ่ม <b class="bn">⚙</b> (อยู่ข้างปุ่ม <b class="bn">☁️ ดึงข้อมูล</b>) <button class="btn btn-sec show-me" onclick="showMe('btn-cfg')">👉 พาไปดู</button><br><span class="qa-a">→ ควรเห็น: หน้าต่าง <b>☁️ ดึงข้อมูล inverter อัตโนมัติ</b> · บนสุดเป็นกล่องสถานะ ✅ หรือ ⚠️ ถ้ายังไม่ได้ตั้ง หัวข้อ <b class="bn">🧭 ตั้งค่าครั้งแรก / ย้ายเครื่อง</b> จะกางอยู่แล้ว</span> <button class="btn btn-sec show-me" onclick="showMe('dy-status')">👉 พาไปดู</button></li>
+          <li><b>ขั้น 1</b> ใส่ AppId, AppSecret, Email และ Password (รหัสเดียวกับแอป Deye ในมือถือ) <button class="btn btn-sec show-me" onclick="showMe('dy-appid')">👉 พาไปดู</button> — แอป<b>บันทึกให้เองทันที</b>ที่กรอกเสร็จแต่ละช่อง
+            <ul><li>เคยตั้งค่าไว้แล้ว (มีไฟล์ <code class="fn">deye-sync.config.json</code> ข้างไฟล์แอป): กด <b class="bn">📂 เติมจากไฟล์ deye-sync.config.json</b> ไม่ต้องกรอกเอง <button class="btn btn-sec show-me" onclick="showMe('dy-fill')">👉 พาไปดู</button></li></ul></li>
+          <li><b>ขั้น 2</b> กด <b class="bn">⬇️ ดาวน์โหลด 5 ไฟล์</b> <button class="btn btn-sec show-me" onclick="showMe('dy-bundle')">👉 พาไปดู</button> → ย้ายทั้ง 5 ไฟล์จากโฟลเดอร์ Downloads ไปไว้ในโฟลเดอร์เดียวกับแอป<br><span class="qa-a">→ ถ้า browser ถามว่าอนุญาตให้ดาวน์โหลดหลายไฟล์ไหม กดอนุญาต</span></li>
         </ol>
         <div class="howto-sub">ขั้น C — ดึงข้อมูลครั้งแรก และตั้งเวลารันทุกเช้า</div>
         <ol start="10">
-          <li><b>ขั้น 3</b> ดับเบิลคลิก <code class="fn">deye-sync.cmd</code>
+          <li><b>ขั้น 3</b> ดับเบิลคลิก <code class="fn">deye-sync.cmd</code> (ในโฟลเดอร์ของแอป)
             <ul><li>ถ้าถาม Email / Password ให้พิมพ์ (ตอนพิมพ์รหัสจะไม่เห็นตัวอักษร = ปกติ)</li><li>ถ้า Windows ขึ้นเตือนสีน้ำเงิน กด <b>More info → Run anyway</b></li><li>รอจนขึ้น <b>Done</b> (ครั้งแรกใช้เวลาหลายนาที)</li></ul></li>
-          <li>ดับเบิลคลิก <code class="fn">deye-sync-schedule.cmd</code> 1 ครั้ง → สคริปต์จะรันเองทุกวัน <b>07:00</b> (ถ้าตอนนั้นปิดเครื่อง จะรันหลังเปิดเครื่องและล็อกอิน)</li>
-          <li><b>ขั้น 4</b> กลับมาที่แอป กด <b>📁 เลือกโฟลเดอร์ deye-data</b> → เลือกโฟลเดอร์ <code class="fn">deye-data</code> → กดอนุญาต → แอปนำเข้าข้อมูลให้ทันที และด้านบนของหน้า ⚙ จะขึ้น <b>✅ พร้อมใช้งาน</b> 🎉</li>
+          <li>ดับเบิลคลิก <code class="fn">deye-sync-schedule.cmd</code> 1 ครั้ง → สคริปต์จะรันเองทุกวัน <b>07:00</b> (ถ้าตอนนั้นปิดเครื่อง จะรันหลังเปิดเครื่องและล็อกอิน)<br><span class="qa-a">→ ควรเห็น: ข้อความ "Done! The script will run every day at 07:00."</span></li>
+          <li><b>ขั้น 4</b> กลับมาที่แอป กด <b class="bn">📁 เลือกโฟลเดอร์ deye-data</b> <button class="btn btn-sec show-me" onclick="showMe('dy-pick')">👉 พาไปดู</button> → เลือกโฟลเดอร์ <code class="fn">deye-data</code> → กดอนุญาต<br><span class="qa-a">→ ควรเห็น: แอปนำเข้าข้อมูลให้ทันที และด้านบนของหน้า ⚙ ขึ้น <b>✅ พร้อมใช้งาน</b> 🎉</span></li>
         </ol>
-        <div class="howto-note">หลังจากนี้ไม่ต้องเข้าหน้า ⚙ อีก · ถ้าวันหนึ่งกด ☁️ แล้วหน้า ⚙ เด้งขึ้นมาพร้อมคำว่า <b>⚠️ ยังไม่ได้เชื่อมโฟลเดอร์ข้อมูล</b> (เช่น เปลี่ยน browser หรือล้างข้อมูล browser): กด <b>📁 เลือกโฟลเดอร์ deye-data</b> ปุ่มเดียวจบ ไม่ต้องกรอกอะไรใหม่</div>
+        <div class="howto-note">หลังจากนี้ไม่ต้องเข้าหน้า ⚙ อีก · ถ้าวันหนึ่งกด <b class="bn">☁️ ดึงข้อมูล</b> แล้วหน้า ⚙ เด้งขึ้นมาพร้อมคำว่า <b>⚠️ ยังไม่ได้เชื่อมโฟลเดอร์ข้อมูล</b> (เช่น เปลี่ยน browser หรือล้างข้อมูล browser): กด <b class="bn">📁 เลือกโฟลเดอร์ deye-data</b> ปุ่มเดียวจบ ไม่ต้องกรอกอะไรใหม่ · เมื่อเชื่อมแล้ว ปุ่มที่ใช้เปลี่ยนโฟลเดอร์คือ <b class="bn">📁 เปลี่ยนโฟลเดอร์</b></div>
       </div>
     </details>
 
-    <details class="howto" id="howto-daily">
+    <details class="howto" id="howto-daily" data-gsec data-k="ประจำวัน ทุกวัน ใช้งาน ดึงข้อมูลล่าสุด sync ซิงก์ อนุญาต allow ธีม มืด สว่าง pr วิเคราะห์">
       <summary>📅 ใช้งานประจำวัน <span class="howto-tag any">ทำข้อไหนก็ได้</span></summary>
       <div class="howto-body">
+        <div class="howto-note" style="margin-top:0"><b>สรุป:</b> ปกติไม่ต้องทำอะไร — เปิดแอป ข้อมูลของเมื่อเช้าเข้ามาเอง (สคริปต์โหลดไว้ให้ตอน 07:00) · ที่ต้องกดมีแค่ 2 กรณีข้างล่าง</div>
         <ol>
-          <li><b>ปกติ:</b> เปิดแอปตามปกติ ข้อมูลใหม่จะเข้ามาเอง (สคริปต์ดาวน์โหลดไว้ให้ตอน 07:00 แล้ว)</li>
-          <li><b>ถ้าแอปขึ้นว่า "กด ☁️ ดึงข้อมูล เพื่ออนุญาตอ่านโฟลเดอร์":</b> กด <b>☁️ ดึงข้อมูล</b> → อนุญาต (ถ้ามีตัวเลือก <b>Allow on every visit</b> ให้เลือกอันนั้น จะได้ไม่ต้องถามอีก)</li>
-          <li><b>อยากได้ข้อมูลล่าสุดของวันนี้ทันที:</b> ดับเบิลคลิก <code class="fn">deye-sync.cmd</code> → รอขึ้น Done → กด <b>☁️ ดึงข้อมูล</b> ในแอป</li>
-          <li><b>ดูว่าเสียเงินตรงไหน / แผงยังดีไหม:</b> แท็บ <b>🔍 วิเคราะห์</b> → การ์ด <b>🔋 ค่าไฟ On-Peak หลังแบตหมด</b> และ <b>☀️ ประสิทธิภาพแผงเทียบแดดจริง (PR)</b>
-            <ul><li>ครั้งแรก: เปิด "ตำแหน่ง / มุมแผง" ในการ์ด PR → ใส่ Latitude/Longitude บ้าน (Google Maps: คลิกขวาที่บ้าน) และมุมเอียงหลังคา → <b>บันทึก &amp; คำนวณใหม่</b> · ถ้ามีไฟล์ <code class="fn">deye-data\_site.json</code> แอปจะใช้ค่าในไฟล์เป็นค่าเริ่มต้น · ทิศของแผงแต่ละสตริงอ่านจากช่อง String ในปุ่ม <b>ระบบ</b> (เช่น "3 South + 2 West")</li>
-            <li>ค่า <b>Ft</b> ในตารางอัตราค่าไฟใช้จากบิลล่าสุดให้อัตโนมัติ (ติ๊ก "จากบิล") — เอาติ๊กออกถ้าอยากกรอกเอง</li></ul></li>
-          <li><b>สลับโหมดสว่าง / มืด:</b> กดปุ่ม <b>☀️ / 🌙</b> มุมขวาบน (แอปจำไว้ให้ · ครั้งแรกจะใช้ตามที่ตั้งใน Windows)</li>
+          <li><b>ปกติ:</b> เปิดแอปตามปกติ ข้อมูลใหม่จะเข้ามาเอง</li>
+          <li><b>ถ้าแอปขึ้นว่า "กด ☁️ ดึงข้อมูล เพื่ออนุญาตอ่านโฟลเดอร์":</b> กด <b class="bn">☁️ ดึงข้อมูล</b> <button class="btn btn-sec show-me" onclick="showMe('btn-sync')">👉 พาไปดู</button> → อนุญาต (ถ้ามีตัวเลือก <b>Allow on every visit</b> ให้เลือกอันนั้น จะได้ไม่ต้องถามอีก)<br><span class="qa-a">→ browser ถามสิทธิ์อ่านโฟลเดอร์ทุกครั้งที่เปิดแอปใหม่ — ปกติ ไม่ใช่ข้อผิดพลาด</span></li>
+          <li><b>อยากได้ข้อมูลล่าสุดของวันนี้ทันที:</b> ดับเบิลคลิก <code class="fn">deye-sync.cmd</code> → รอขึ้น Done → กด <b class="bn">☁️ ดึงข้อมูล</b> ในแอป</li>
+          <li><b>ดูว่าเสียเงินตรงไหน / แผงยังดีไหม:</b> แท็บ <b class="bn">🔍 วิเคราะห์</b> <button class="btn btn-sec show-me" onclick="showMe('tab-A')">👉 พาไปดู</button> → การ์ด <b>🔋 ค่าไฟ On-Peak หลังแบตหมด</b> และ <b>☀️ ประสิทธิภาพแผงเทียบแดดจริง (PR)</b>
+            <ul><li>ครั้งแรก: เปิด "ตำแหน่ง / มุมแผง" ในการ์ด PR → ใส่ Latitude/Longitude บ้าน (Google Maps: คลิกขวาที่บ้าน) และมุมเอียงหลังคา → <b>บันทึก &amp; คำนวณใหม่</b> · ถ้ามีไฟล์ <code class="fn">deye-data\_site.json</code> แอปจะใช้ค่าในไฟล์เป็นค่าเริ่มต้น · ทิศของแผงแต่ละสตริงอ่านจากช่อง String ในปุ่ม <b class="bn">ระบบ</b> (เช่น "3 South + 2 West")</li>
+            <li>ค่า <b>Ft</b> ในตารางอัตราค่าไฟใช้จากบิลล่าสุดให้อัตโนมัติ (ติ๊ก <b class="bn">จากบิล</b>) — เอาติ๊กออกถ้าอยากกรอกเอง</li></ul></li>
+          <li><b>สลับโหมดสว่าง / มืด:</b> กดปุ่ม <b>☀️ / 🌙</b> มุมขวาบน <button class="btn btn-sec show-me" onclick="showMe('btn-theme')">👉 พาไปดู</button> (แอปจำไว้ให้ · ครั้งแรกจะใช้ตามที่ตั้งใน Windows)</li>
         </ol>
         <div class="howto-note">
           • สคริปต์รันวันละครั้ง (07:00 หรือหลังเปิดเครื่อง) — ข้อมูล<b>วันที่รัน</b>จะมีถึงเวลานั้นเท่านั้น<br>
@@ -640,19 +749,19 @@ body{
       </div>
     </details>
 
-    <details class="howto" id="howto-xlsx">
+    <details class="howto" id="howto-xlsx" data-gsec data-k="xlsx import นำเข้า ไฟล์ excel ข้อมูลเก่า เก่ากว่า 90 วัน export">
       <summary>📂 นำเข้าไฟล์ XLSX เอง (เช่น ข้อมูลเก่ากว่า 90 วัน) <span class="howto-tag seq">🔢 ทำตามลำดับ</span></summary>
       <div class="howto-body">
         <ol>
           <li>เข้าเว็บ deyecloud.com → export รายงานของ inverter เป็นไฟล์ XLSX (เลือกช่วงหลายวันได้)</li>
-          <li>ในแอป กด <b>📂 inverter data</b> → เลือกไฟล์ (เลือกหลายไฟล์พร้อมกันได้)</li>
+          <li>ในแอป กด <b class="bn">📂 inverter data</b> <button class="btn btn-sec show-me" onclick="showMe('btn-import')">👉 พาไปดู</button> → เลือกไฟล์ (เลือกหลายไฟล์พร้อมกันได้)</li>
           <li>รอข้อความ <b>"นำเข้าสำเร็จ … วัน"</b></li>
         </ol>
-        <div class="howto-note">วันเดียวกันที่มีอยู่แล้วจะ <b>รวมข้อมูล</b> ไม่ทับของเดิม · หรือจะวางไฟล์ XLSX ไว้ในโฟลเดอร์ <code class="fn">deye-data</code> แล้วกด 📁 Sync ก็ได้</div>
+        <div class="howto-note">วันเดียวกันที่มีอยู่แล้วจะ <b>รวมข้อมูล</b> ไม่ทับของเดิม · หรือจะวางไฟล์ XLSX ไว้ในโฟลเดอร์ <code class="fn">deye-data</code> แล้วกด <b class="bn">☁️ ดึงข้อมูล</b> ก็ได้ (แอปอ่านไฟล์ .xlsx ในโฟลเดอร์ด้วย)</div>
       </div>
     </details>
 
-    <details class="howto" id="howto-gmail">
+    <details class="howto" id="howto-gmail" data-gsec data-k="gmail อีเมล บิล mea app password รหัสแอป e-invoice ดึงบิล">
       <summary>📧 ดึงบิลค่าไฟ MEA จาก Gmail อัตโนมัติ (ตั้งครั้งเดียว) <span class="howto-tag seq">🔢 ทำตามลำดับ</span></summary>
       <div class="howto-body">
         <p style="margin:0 0 6px">ใช้ได้เมื่อสมัคร <b>MEA e-Invoice</b> ให้ส่งบิลเข้า Gmail แล้ว (อีเมลจาก <code class="fn">ebill@mea.or.th</code> ที่แนบไฟล์ PDF) · ต้องตั้งหัวข้อ ☁️ ดึงข้อมูลอัตโนมัติ ให้เสร็จก่อน</p>
@@ -673,14 +782,14 @@ body{
         <b>ค. ทุกครั้งที่มีบิลใหม่</b>
         <ol>
           <li>ไม่ต้องทำอะไร — สคริปต์ที่รันทุกเช้า 07:00 จะดึงบิลใหม่มาไว้ในโฟลเดอร์เอง</li>
-          <li>เปิดแอป แล้วกด <b>☁️ ดึงข้อมูล</b> (หรือ <b>🧾 บิลค่าไฟ</b> → <b>📧 ดึงบิลใหม่จาก Gmail</b>)</li>
+          <li>เปิดแอป แล้วกด <b class="bn">☁️ ดึงข้อมูล</b> <button class="btn btn-sec show-me" onclick="showMe('btn-sync')">👉 พาไปดู</button> (หรือ <b class="bn">🧾 บิลค่าไฟ</b> → <b class="bn">📧 ดึงบิลใหม่จาก Gmail</b> <button class="btn btn-sec show-me" onclick="showMe('bill-gmail')">👉 พาไปดู</button>)</li>
           <li>หน้า <b>"ตรวจบิลก่อนบันทึก"</b> จะขึ้นมาเอง ทีละใบ — เทียบกับบิล (กด <b>เปิดดูไฟล์บิล</b> ได้) → กด <b>บันทึก</b></li>
         </ol>
         <div class="howto-note">
           • แอปใช้เฉพาะ <b>ใบแจ้งค่าไฟฟ้า</b> · <b>ใบเสร็จรับเงิน</b> (ส่งมาหลังตัดบัตร / ค่าเปลี่ยนมิเตอร์) ถูกข้ามอัตโนมัติ เพราะไม่มีข้อมูลหน่วย/Ft ครบ<br>
           • ครั้งแรกดึงย้อนหลังถึง <b>13 เดือนก่อนวันเริ่ม Solar</b> → ตรวจทีละใบ เรียงจากเก่าไปใหม่<br>
           • บิลที่มีในแอปอยู่แล้ว (เดือนเดียวกัน ยอดเท่ากัน) ไม่ถามซ้ำ — แอปแนบไฟล์ PDF และเติมหน่วย/Ft ที่ยังว่างให้เอง<br>
-          • <b>ข้ามใบนี้</b> = บิลนั้นจะไม่ถามอีก (เพิ่มเองได้ที่ 🧾 บิลค่าไฟ → 📄 จากไฟล์) · <b>ข้ามที่เหลือทั้งหมด</b> หรือปิดหน้าก่อนตรวจเสร็จ = บิลที่ยังไม่ได้ตรวจจะขึ้นมาให้ตรวจอีกตอนดึงข้อมูลครั้งหน้า<br>
+          • <b>ข้ามใบนี้</b> = บิลนั้นจะไม่ถามอีก (เพิ่มเองได้ที่ <b class="bn">🧾 บิลค่าไฟ</b> → <b class="bn">📄 จากไฟล์ PDF / รูป</b>) · <b>ข้ามที่เหลือทั้งหมด</b> หรือปิดหน้าก่อนตรวจเสร็จ = บิลที่ยังไม่ได้ตรวจจะขึ้นมาให้ตรวจอีกตอนดึงข้อมูลครั้งหน้า<br>
           • <b>สรุปรายเดือนทางอีเมล:</b> พอกดบันทึกบิลเดือนล่าสุด แอปจะเตรียมสรุปเป็น <b>dashboard 1 หน้าพร้อมกราฟ</b> (ค่าไฟจริง vs ถ้าไม่มี Solar 13 เดือน, ไฟมาจากไหน, รายวัน, ข้อสังเกต, คืนทุนกี่ %) ไว้ใน <code class="fn">deye-data\_outbox</code> แล้วสคริปต์รอบถัดไปจะส่งเข้า Gmail ให้ · ครั้งแรก browser จะถามสิทธิ์ "แก้ไขไฟล์" ให้กด <b>อนุญาต</b> · ส่งซ้ำ/ส่งเดือนอื่น: กด <b>✉️</b> ที่แถวบิล (คลิกขวา = ดูตัวอย่าง) · อยากส่งไปอีเมลอื่น: เพิ่ม <code class="fn">"summaryTo": "อีเมล"</code> ใน deye-sync.config.json<br>
           • รหัส App Password ถูกเข้ารหัสไว้ ใช้ได้เฉพาะ Windows user นี้บนเครื่องนี้ — ย้ายเครื่องต้องทำข้อ ข. ใหม่<br>
           • เลิกใช้: ลบรหัสที่ myaccount.google.com/apppasswords แล้วดับเบิลคลิก <code class="fn">deye-sync-gmail.cmd</code> → กด Enter ข้าม
@@ -688,21 +797,21 @@ body{
       </div>
     </details>
 
-    <details class="howto" id="howto-bill">
+    <details class="howto" id="howto-bill" data-gsec data-k="บิล ค่าไฟ เพิ่มบิล แก้บิล ลบบิล กรอกเอง pdf รูป เดือนบิล อัตราปกติ tou">
       <summary>🧾 หน้าต่างบิลค่าไฟ — เพิ่ม / แก้ / ลบ บิล <span class="howto-tag any">ทำข้อไหนก็ได้</span></summary>
       <div class="howto-body">
-        <p style="margin:0 0 6px">กดปุ่ม <b>🧾 บิลค่าไฟ</b> ที่แถบด้านบน · <b>ทุกอย่างบันทึกทันที</b> ไม่ต้องกดบันทึกซ้ำที่หน้าต่างนี้</p>
+        <p style="margin:0 0 6px">กดปุ่ม <b class="bn">🧾 บิลค่าไฟ</b> ที่แถบด้านบน <button class="btn btn-sec show-me" onclick="showMe('btn-bills')">👉 พาไปดู</button> · <b>ทุกอย่างบันทึกทันที</b> ไม่ต้องกดบันทึกซ้ำที่หน้าต่างนี้</p>
         <ol>
-          <li><b>ดึงบิลจาก Gmail:</b> กด <b>📧 ดึงบิลใหม่จาก Gmail</b> → ตรวจทีละใบ → <b>บันทึก</b> (ต้องตั้งหัวข้อ 📧 ด้านบนก่อน)</li>
-          <li><b>เพิ่มจากไฟล์:</b> กด <b>📄 จากไฟล์ PDF / รูป</b> → เลือก <b>ใบแจ้งค่าไฟฟ้า</b> (หลายไฟล์ได้ · ต้องต่ออินเทอร์เน็ต) → ตรวจ → <b>บันทึก</b></li>
-          <li><b>กรอกเอง:</b> กด <b>✏️ กรอกเอง</b> → เลือกเดือน → เลือกประเภท <b>อัตราปกติ</b> หรือ <b>TOU</b> → กรอกหน่วย, Ft, ยอดรวม → <b>บันทึก</b></li>
+          <li><b>ดึงบิลจาก Gmail:</b> กด <b class="bn">📧 ดึงบิลใหม่จาก Gmail</b> <button class="btn btn-sec show-me" onclick="showMe('bill-gmail')">👉 พาไปดู</button> → ตรวจทีละใบ → <b>บันทึก</b> (ต้องตั้งหัวข้อ 📧 ด้านบนก่อน)</li>
+          <li><b>เพิ่มจากไฟล์:</b> กด <b class="bn">📄 จากไฟล์ PDF / รูป</b> <button class="btn btn-sec show-me" onclick="showMe('bill-file')">👉 พาไปดู</button> → เลือก <b>ใบแจ้งค่าไฟฟ้า</b> (หลายไฟล์ได้ · ต้องต่ออินเทอร์เน็ต) → ตรวจ → <b>บันทึก</b></li>
+          <li><b>กรอกเอง:</b> กด <b class="bn">✏️ กรอกเอง</b> <button class="btn btn-sec show-me" onclick="showMe('bill-manual')">👉 พาไปดู</button> → เลือกเดือน → เลือกประเภท <b>อัตราปกติ</b> หรือ <b>TOU</b> → กรอกหน่วย, Ft, ยอดรวม → <b>บันทึก</b></li>
           <li><b>แก้บิล:</b> กด <b>✏️</b> ท้ายแถว · แถว<b>สีส้ม</b> = ข้อมูลไม่ครบ ควรเติม</li>
           <li><b>ลบบิล:</b> กด <b>🗑️</b> ท้ายแถว · ดูไฟล์บิลต้นฉบับ: กด <b>📎</b></li>
         </ol>
         <div class="howto-note">
           • <b>เดือนบิล</b> = เดือนที่การไฟฟ้าจดหน่วย (บนบิลเขียนว่า "บิลประจำเดือน 04/69" → เลือก เม.ย. 2569)<br>
           • <b>อัตราปกติ</b> (ก่อนเปลี่ยนมิเตอร์ TOU): ใช้ช่อง "จำนวนหน่วย" ของบิล · <b>TOU</b>: On-Peak และ Off-Peak (Off-Peak รวม Holiday)<br>
-          • แอปเลือกประเภทให้ตามวันเริ่ม TOU ในปุ่ม <b>ระบบ</b> — เปลี่ยนเองได้ถ้าบิลเดือนนั้นต่างไป<br>
+          • แอปเลือกประเภทให้ตามวันเริ่ม TOU ในปุ่ม <b class="bn">ระบบ</b> — เปลี่ยนเองได้ถ้าบิลเดือนนั้นต่างไป<br>
           • ป้าย <b>ก่อนติด</b> / <b>เริ่มติด</b> / <b>หลังติด</b> = รอบบิลอยู่ก่อน คาบเกี่ยว หรือหลังวันเริ่ม Solar · <b>📭 ยังไม่มีบิล</b> = เดือนที่ควรมีบิลแล้วแต่ยังไม่มี<br>
           • <b>บิลก่อนติด Solar แบบประมาณ</b> (ด้านล่างของหน้าต่าง) ไม่ต้องกรอก ถ้ามีบิลจริงก่อนติดครบแล้ว<br>
           • รอบบิลที่มีข้อมูล inverter ไม่ถึง 90% ของรอบ จะไม่ถูกใช้คำนวณ K-Factor
@@ -710,55 +819,43 @@ body{
       </div>
     </details>
 
-    <details class="howto" id="howto-backup">
+    <details class="howto" id="howto-backup" data-gsec data-k="backup สำรอง สำรองข้อมูล export import ndjson ไฟล์สำรอง ทุก 7 วัน">
       <summary>💾 สำรองข้อมูล (อัตโนมัติทุก 7 วัน · ทำเองได้ทุกเมื่อ) <span class="howto-tag seq">🔢 ทำตามลำดับ</span></summary>
       <div class="howto-body">
-        <div class="howto-note">
-          <b>อัตโนมัติ (v2.2.21):</b> ถ้าใช้โฟลเดอร์ <code class="fn">deye-data</code> — ทุก 7 วัน ตอนกด <b>☁️ ดึงข้อมูล</b> แอปจะเขียน backup ลง <code class="fn">deye-data\_backup</code> ให้เอง (เก็บ 3 ไฟล์ล่าสุด)<br>
+        <div class="howto-note" style="margin-top:0">
+          <b>อัตโนมัติ (v2.2.21):</b> ถ้าใช้โฟลเดอร์ <code class="fn">deye-data</code> — ทุก 7 วัน ตอนกด <b class="bn">☁️ ดึงข้อมูล</b> แอปจะเขียน backup ลง <code class="fn">deye-data\_backup</code> ให้เอง (เก็บ 3 ไฟล์ล่าสุด)<br>
           • ครั้งแรก browser จะถามว่า "อนุญาตให้แก้ไขไฟล์ในโฟลเดอร์นี้ไหม" → กด <b>อนุญาต</b> (ถ้าไม่อนุญาต แอปยังดึงข้อมูลได้ตามปกติ แต่จะไม่มี backup อัตโนมัติ)<br>
-          • มุมขวาบนบอกว่า backup ล่าสุดกี่วันก่อน — ขึ้นสีแดงเมื่อเกิน 30 วันหรือยังไม่เคย backup
+          • มุมขวาบนบอกว่า backup ล่าสุดกี่วันก่อน <button class="btn btn-sec show-me" onclick="showMe('badge-backup')">👉 พาไปดู</button> — ขึ้นสีแดงเมื่อเกิน 30 วันหรือยังไม่เคย backup
         </div>
         <div style="margin-top:6px"><b>ทำเอง:</b></div>
         <ol>
-          <li>กดปุ่ม <b>ระบบ</b></li>
-          <li>กด <b>Backup ทั้งหมด</b> → จะได้ไฟล์ <code class="fn">solar-insight-full-backup-วันที่.ndjson.gz</code> ในโฟลเดอร์ Downloads</li>
+          <li>กดปุ่ม <b class="bn">ระบบ</b> <button class="btn btn-sec show-me" onclick="showMe('btn-sys')">👉 พาไปดู</button></li>
+          <li>กด <b class="bn">Backup ทั้งหมด</b> <button class="btn btn-sec show-me" onclick="showMe('sys-fullbackup')">👉 พาไปดู</button> → จะได้ไฟล์ <code class="fn">solar-insight-full-backup-วันที่.ndjson.gz</code> ในโฟลเดอร์ Downloads</li>
           <li>ย้ายไฟล์ไปเก็บใน OneDrive</li>
         </ol>
         <div class="howto-note">
-          • <b>Backup ทั้งหมด</b> = ข้อมูล inverter ทุกวัน + ข้อมูลระบบ + อัตราค่าไฟ + บิล + ไฟล์บิล<br>
-          • <b>Export backup</b> = เฉพาะข้อมูลระบบ อัตราค่าไฟ และบิล (ไฟล์เล็ก ไม่มีข้อมูล inverter)<br>
+          • <b class="bn">Backup ทั้งหมด</b> = ข้อมูล inverter ทุกวัน + ข้อมูลระบบ + อัตราค่าไฟ + บิล + ไฟล์บิล<br>
+          • <b class="bn">Export backup</b> = เฉพาะข้อมูลระบบ อัตราค่าไฟ และบิล (ไฟล์เล็ก ไม่มีข้อมูล inverter) <button class="btn btn-sec show-me" onclick="showMe('sys-export')">👉 พาไปดู</button><br>
           • การเชื่อมต่อ Deye (AppSecret / รหัส) <b>ไม่</b> อยู่ใน backup เพื่อความปลอดภัย<br>
-          • <b>Import backup</b>: บิลของเดือนที่อยู่ในไฟล์จะถูกแทนด้วยค่าจากไฟล์ · บิลเดือนอื่นที่กรอกไว้แล้วยังอยู่ครบ
+          • <b class="bn">Import backup</b>: บิลของเดือนที่อยู่ในไฟล์จะถูกแทนด้วยค่าจากไฟล์ · บิลเดือนอื่นที่กรอกไว้แล้วยังอยู่ครบ <button class="btn btn-sec show-me" onclick="showMe('sys-import')">👉 พาไปดู</button>
         </div>
       </div>
     </details>
 
-    <details class="howto" id="howto-restore">
-      <summary>♻️ กู้ข้อมูลคืน / เปลี่ยนเครื่อง / เปลี่ยน browser <span class="howto-tag seq">🔢 ทำตามลำดับ</span></summary>
-      <div class="howto-body">
-        <ol>
-          <li>เปิดแอป → กด <b>ระบบ</b> → <b>Import backup</b> → เลือกไฟล์ backup → กดยืนยัน</li>
-          <li>กด <b>⚙</b> — ถ้าขึ้น <b>⚠️ ยังไม่ได้เชื่อมโฟลเดอร์ข้อมูล</b> กด <b>📁 เลือกโฟลเดอร์ deye-data</b> (ไม่ต้องกรอกบัญชี Deye ใหม่ สคริปต์ใช้ไฟล์ตั้งค่าเดิมในโฟลเดอร์อยู่แล้ว) · อยากให้หน้า ⚙ แสดงค่าบัญชีด้วย: หัวข้อ ตั้งค่าครั้งแรก → <b>📂 เติมจากไฟล์</b></li>
-          <li>ในหน้า ⚙ กด <b>📁 เลือกโฟลเดอร์</b> → เลือก <code class="fn">deye-data</code> (แอปนำเข้าให้ทันที)</li>
-          <li>ถ้าเป็น<b>เครื่องใหม่</b>: ดับเบิลคลิก <code class="fn">deye-sync-schedule.cmd</code> บนเครื่องใหม่ 1 ครั้งด้วย (การตั้งเวลาเป็นของแต่ละเครื่อง)</li>
-        </ol>
-      </div>
-    </details>
-
-    <details class="howto" id="howto-move">
+    <details class="howto" id="howto-move" data-gsec data-k="ย้ายโฟลเดอร์ ย้ายที่ ย้ายไฟล์ เปลี่ยนที่เก็บ path">
       <summary>🚚 ย้ายโฟลเดอร์แอปไปไว้ที่อื่น <span class="howto-tag seq">🔢 ทำตามลำดับ</span></summary>
       <div class="howto-body">
         <ol>
           <li>ทำหัวข้อ <b>💾 สำรองข้อมูล</b> ก่อน</li>
           <li>ปิดแท็บแอป แล้วย้าย<b>ทั้งโฟลเดอร์</b> (ควรย้ายไปที่อื่นที่ยังอยู่ใน OneDrive · ไม่ควรย้ายตอน 07:00 ที่สคริปต์อาจกำลังรัน)</li>
           <li>ดับเบิลคลิก <code class="fn">deye-sync-schedule.cmd</code> ในที่ใหม่ (ให้การตั้งเวลาชี้ไปที่ใหม่)</li>
-          <li>เปิดแอปจากที่ใหม่ (ถ้าเคย bookmark ไว้ให้ bookmark ใหม่) — ถ้าข้อมูลไม่ขึ้น ให้ทำหัวข้อ <b>♻️ กู้ข้อมูลคืน</b></li>
-          <li>กด <b>⚙</b> → <b>📁 เลือกโฟลเดอร์</b> → เลือก <code class="fn">deye-data</code> ในที่ใหม่ (แอปนำเข้าให้ทันที)</li>
+          <li>เปิดแอปจากที่ใหม่ (ถ้าเคย bookmark ไว้ให้ bookmark ใหม่) — ถ้าข้อมูลไม่ขึ้น ให้ทำหัวข้อ <b>♻️ เปลี่ยนคอม / เปลี่ยน browser</b> (browser แยกข้อมูลตามที่อยู่ที่เปิดแอป)</li>
+          <li>กด <b class="bn">⚙</b> → <b class="bn">📁 เปลี่ยนโฟลเดอร์</b> → เลือก <code class="fn">deye-data</code> ในที่ใหม่ (แอปนำเข้าให้ทันที)</li>
         </ol>
       </div>
     </details>
 
-    <details class="howto" id="howto-password">
+    <details class="howto" id="howto-password" data-gsec data-k="รหัสผ่าน เปลี่ยนรหัส password ลืมรหัส login incorrect">
       <summary>🔑 เปลี่ยนรหัสผ่าน Deye <span class="howto-tag seq">🔢 ทำตามลำดับ</span></summary>
       <div class="howto-body">
         <ol>
@@ -770,7 +867,230 @@ body{
       </div>
     </details>
 
-    <details class="howto" id="howto-files">
+    <!-- ═══════════ ส่วนที่ 3 — แต่ละปุ่ม แต่ละตัวเลข ═══════════ -->
+    <div class="guide-group" data-gsec>ส่วนที่ 3 — แต่ละปุ่ม แต่ละตัวเลขหมายถึงอะไร</div>
+
+    <details class="howto" id="howto-functions" data-gsec data-k="function ฟังก์ชัน ปุ่ม แท็บ เมนู ทำอะไร มีอะไรบ้าง sync ซิงก์ sync โฟลเดอร์ ซิงก์โฟลเดอร์ เลือกโฟลเดอร์ เชื่อมโฟลเดอร์ import นำเข้า setting ตั้งค่า อัปเดต ดึง">
+      <summary>🧰 มีปุ่มอะไรบ้าง (ทุกแท็บ ทุกปุ่มบนแถบบน) <span class="howto-tag any">ใช้เปิดหาปุ่ม</span></summary>
+      <div class="howto-body">
+        <div class="howto-note" style="margin-top:0"><b>สรุป:</b> แถบบนมี 9 ปุ่ม/ป้าย และมี 7 แท็บ · กด 👉 ข้างชื่อ จะมีกรอบเหลืองกะพริบที่ของจริง</div>
+        <div class="howto-sub">ปุ่มบนแถบบน (เห็นทุกแท็บ)</div>
+        <table class="howto-table">
+          <tr><th>ป้ายบนจอ</th><th>กดแล้วเกิดอะไร</th><th></th></tr>
+          <tr><td><b class="bn">ระบบ</b></td><td>เปิดหน้าต่าง <b>⚙️ ข้อมูล Solar System</b> — วันที่ สเปก อัตราค่าไฟ ต้นทุน และปุ่ม <b class="bn">บันทึกข้อมูลระบบ</b> · <b class="bn">Export backup</b> · <b class="bn">Backup ทั้งหมด</b> · <b class="bn">Import backup</b></td><td><button class="btn btn-sec show-me" onclick="showMe('btn-sys')">👉 พาไปดู</button></td></tr>
+          <tr><td><b class="bn">ข้อมูล</b></td><td>เปิดรายการวันที่นำเข้าแล้ว — ลบทีละวันหรือ <b class="bn">🗑️ ลบข้อมูลทั้งหมด</b> ได้ (<b>กู้คืนไม่ได้</b>)</td><td><button class="btn btn-sec show-me" onclick="showMe('btn-data')">👉 พาไปดู</button><br><button class="btn btn-sec show-me" onclick="showMe('fm-deleteall')">👉 พาไปดู</button></td></tr>
+          <tr><td><b class="bn">🧾 บิลค่าไฟ</b></td><td>เพิ่ม / แก้ / ลบ บิล · มี 3 ปุ่ม: <b class="bn">📧 ดึงบิลใหม่จาก Gmail</b> · <b class="bn">📄 จากไฟล์ PDF / รูป</b> · <b class="bn">✏️ กรอกเอง</b></td><td><button class="btn btn-sec show-me" onclick="showMe('btn-bills')">👉 พาไปดู</button></td></tr>
+          <tr><td><b class="bn">DB</b></td><td>ขึ้นกล่องข้อความบอกสถานะฐานข้อมูลในเครื่อง: จำนวนวัน ช่วงวันที่ และที่อยู่ที่เปิดแอป (Origin) — ใช้ดูตอนข้อมูลหาย</td><td><button class="btn btn-sec show-me" onclick="showMe('btn-db')">👉 พาไปดู</button></td></tr>
+          <tr><td>☀️ / 🌙</td><td>สลับโหมดสว่าง / มืด (ไอคอนบอกโหมดที่จะสลับไป)</td><td><button class="btn btn-sec show-me" onclick="showMe('btn-theme')">👉 พาไปดู</button></td></tr>
+          <tr><td><b class="bn">☁️ ดึงข้อมูล</b></td><td>อ่านไฟล์ใหม่จากโฟลเดอร์ <code class="fn">deye-data</code> เข้าแอป (รวมบิล PDF) · ยังไม่ได้ตั้งค่า = เปิดหน้า ⚙ ให้เอง</td><td><button class="btn btn-sec show-me" onclick="showMe('btn-sync')">👉 พาไปดู</button></td></tr>
+          <tr><td><b class="bn">⚙</b></td><td>เปิดหน้าตั้งค่าการดึงข้อมูล — บนสุดเป็นกล่องสถานะ ✅ / ⚠️ พร้อมปุ่ม <b class="bn">☁️ ดึงข้อมูลตอนนี้</b> และ <b class="bn">📁 เปลี่ยนโฟลเดอร์</b></td><td><button class="btn btn-sec show-me" onclick="showMe('btn-cfg')">👉 พาไปดู</button></td></tr>
+          <tr><td><b class="bn">📂 inverter data</b></td><td>นำเข้าไฟล์ XLSX ที่ export จาก Deye เอง</td><td><button class="btn btn-sec show-me" onclick="showMe('btn-import')">👉 พาไปดู</button></td></tr>
+          <tr><td>ป้าย 💾 backup … วันก่อน</td><td>ไม่ใช่ปุ่ม — บอกว่า backup ล่าสุดกี่วันก่อน (แดง = เกิน 30 วันหรือไม่เคย)</td><td><button class="btn btn-sec show-me" onclick="showMe('badge-backup')">👉 พาไปดู</button></td></tr>
+        </table>
+        <div class="howto-sub">แท็บ</div>
+        <table class="howto-table">
+          <tr><th>แท็บ</th><th>ดูอะไร</th><th></th></tr>
+          <tr><td><b class="bn">📊 รายวัน</b></td><td>วันเดียว: การ์ดผลิต / ใช้ / พึ่งตัวเอง / ขายไฟ / ซื้อไฟ On-Off / แบตหมด · กราฟกำลังไฟ+SOC อุณหภูมิ กระแส แรงดัน Clipping · ปุ่ม ◀ ▶ เลื่อนวัน</td><td><button class="btn btn-sec show-me" onclick="showMe('tab-D')">👉 พาไปดู</button></td></tr>
+          <tr><td><b class="bn">📅 รายสัปดาห์</b></td><td>7 วัน: พลังงานรายวัน ค่าไฟรายวัน แผงแต่ละ String เวลาแบตหมด อุณหภูมิ พึ่งตัวเอง</td><td><button class="btn btn-sec show-me" onclick="showMe('tab-W')">👉 พาไปดู</button></td></tr>
+          <tr><td><b class="bn">📆 รายเดือน</b></td><td>ตาม<b>รอบบิล</b> (นับจากวันจดหน่วย = Bill day) · การ์ดรวมรอบ ปฏิทินสี และแยกรายสัปดาห์ในรอบ</td><td><button class="btn btn-sec show-me" onclick="showMe('tab-M')">👉 พาไปดู</button></td></tr>
+          <tr><td><b class="bn">📅 รายปี</b></td><td>เทียบรายเดือนตลอดปี</td><td><button class="btn btn-sec show-me" onclick="showMe('tab-Y')">👉 พาไปดู</button></td></tr>
+          <tr><td><b class="bn">📊 ทั้งหมด</b></td><td>รวมทุกปีที่มีข้อมูล</td><td><button class="btn btn-sec show-me" onclick="showMe('tab-T')">👉 พาไปดู</button></td></tr>
+          <tr><td><b class="bn">🔍 วิเคราะห์</b></td><td>สรุปเป็นคำถาม: ประหยัดได้เท่าไร · คุ้มทุนเมื่อไร · ระบบทำงานเป็นอย่างไร (มี 5 หน้าย่อยด้านล่าง)</td><td><button class="btn btn-sec show-me" onclick="showMe('tab-A')">👉 พาไปดู</button></td></tr>
+          <tr><td><b class="bn">📘 วิธีใช้</b></td><td>หน้านี้</td><td><button class="btn btn-sec show-me" onclick="showMe('tab-R')">👉 พาไปดู</button></td></tr>
+        </table>
+        <div class="howto-sub">หน้าย่อยในแท็บ 🔍 วิเคราะห์</div>
+        <table class="howto-table">
+          <tr><th>ปุ่ม</th><th>ดูอะไร</th><th></th></tr>
+          <tr><td><b class="bn">🧭 Overview</b></td><td>ภาพรวม จัดเป็น 3 กลุ่มตามคำถาม · มีตาราง <b class="bn">🧮 ประหยัดได้เท่าไร (ปรับตามการใช้ไฟ)</b></td><td><button class="btn btn-sec show-me" onclick="showMe('an-overview')">👉 พาไปดู</button></td></tr>
+          <tr><td><b class="bn">📊 รายวัน</b></td><td>วันล่าสุด: Solar · ซื้อไฟช่วงพีค / Battery Support · Battery Cycle Health</td><td><button class="btn btn-sec show-me" onclick="showMe('an-day')">👉 พาไปดู</button></td></tr>
+          <tr><td><b class="bn">📅 รายสัปดาห์</b></td><td>Weekly Diagnosis · วันที่ควรดู · Clipping / Battery</td><td><button class="btn btn-sec show-me" onclick="showMe('an-week')">👉 พาไปดู</button></td></tr>
+          <tr><td><b class="bn">📆 รายเดือน</b></td><td>ราย<b>รอบบิล</b>: Billing Cycle Insight · Projection รอบบิล · YoY ค่าไฟ</td><td><button class="btn btn-sec show-me" onclick="showMe('an-month')">👉 พาไปดู</button></td></tr>
+          <tr><td><b class="bn">📈 รายปี</b></td><td>Yearly Summary · YoY ค่าไฟ · Self-Sufficiency Trend</td><td><button class="btn btn-sec show-me" onclick="showMe('an-year')">👉 พาไปดู</button></td></tr>
+        </table>
+        <div class="howto-sub">ชื่อปุ่มที่ใช้เรียกกัน → ปุ่มจริงบนจอ</div>
+        <table class="howto-table">
+          <tr><th>ถ้าคุณเรียกว่า…</th><th>ปุ่มจริงเขียนว่า</th><th></th></tr>
+          <tr><td>sync · ซิงก์ · ดึงข้อมูล · อัปเดตข้อมูล</td><td><b class="bn">☁️ ดึงข้อมูล</b> (ปุ่มสีเขียวบนแถบบน)</td><td><button class="btn btn-sec show-me" onclick="showMe('btn-sync')">👉 พาไปดู</button></td></tr>
+          <tr><td>sync โฟลเดอร์ · เลือกโฟลเดอร์ · เชื่อมโฟลเดอร์</td><td><b class="bn">📁 เลือกโฟลเดอร์ deye-data</b> (ในหน้า ⚙ ตอนยังไม่เชื่อม) หรือ <b class="bn">📁 เปลี่ยนโฟลเดอร์</b> (ตอนเชื่อมแล้ว)</td><td><button class="btn btn-sec show-me" onclick="showMe('dy-pick')">👉 พาไปดู</button></td></tr>
+          <tr><td>import · นำเข้าไฟล์ · โหลด xlsx</td><td><b class="bn">📂 inverter data</b></td><td><button class="btn btn-sec show-me" onclick="showMe('btn-import')">👉 พาไปดู</button></td></tr>
+          <tr><td>backup · สำรอง</td><td><b class="bn">Backup ทั้งหมด</b> (ในหน้าต่าง <b class="bn">ระบบ</b>)</td><td><button class="btn btn-sec show-me" onclick="showMe('sys-fullbackup')">👉 พาไปดู</button></td></tr>
+          <tr><td>กู้ backup · restore</td><td><b class="bn">Import backup</b> (ในหน้าต่าง <b class="bn">ระบบ</b>)</td><td><button class="btn btn-sec show-me" onclick="showMe('sys-import')">👉 พาไปดู</button></td></tr>
+          <tr><td>setting · ตั้งค่า (ค่าของระบบโซลาร์ วันที่ อัตราค่าไฟ)</td><td><b class="bn">ระบบ</b></td><td><button class="btn btn-sec show-me" onclick="showMe('btn-sys')">👉 พาไปดู</button></td></tr>
+          <tr><td>setting · ตั้งค่า (การดึงข้อมูล บัญชี Deye)</td><td><b class="bn">⚙</b></td><td><button class="btn btn-sec show-me" onclick="showMe('btn-cfg')">👉 พาไปดู</button></td></tr>
+          <tr><td>บิล · เพิ่มบิล</td><td><b class="bn">🧾 บิลค่าไฟ</b></td><td><button class="btn btn-sec show-me" onclick="showMe('btn-bills')">👉 พาไปดู</button></td></tr>
+        </table>
+      </div>
+    </details>
+
+    <details class="howto" id="howto-read" data-gsec data-k="ตัวเลข ดอกจัน เครื่องหมาย * สีแดง asterisk ขายไฟ if บิลจริง ประมาณ สมมติ วัดจริง ที่มา ประหยัดได้เท่าไร บาทต่อหน่วย วันเปลี่ยนมิเตอร์ มิเตอร์ ส่วนต่าง k-factor">
+      <summary>🔢 อ่านตัวเลขอย่างไร (เครื่องหมาย * · การ์ดขายไฟ · ป้ายที่มา · ตารางประหยัด) <span class="howto-tag any">ใช้ตอนสงสัยตัวเลข</span></summary>
+      <div class="howto-body">
+        <div class="howto-note" style="margin-top:0"><b>สรุป:</b> เลขที่ inverter วัดเองกับเลขที่ตรงกับบิลไม่เท่ากัน (inverter มองไม่เห็นโหลดบางอย่าง) — แอปจึงบอกที่มาของเลขไว้ด้วยเครื่องหมายและป้ายเสมอ</div>
+
+        <div class="howto-sub">1) เครื่องหมาย <span style="color:var(--alert);font-weight:800">*</span> สีแดง = "ไม่ใช่ค่าที่ inverter วัดตรง ๆ"</div>
+        <table class="howto-table">
+          <tr><th>เห็นที่ไหน</th><th>ความหมาย</th></tr>
+          <tr><td>การ์ดซื้อไฟ (On-peak / Off-peak / รวม) ตามด้วย <span style="color:var(--alert)">*</span></td><td><b>รอบที่มีบิล</b> = หน่วยตามบิล (แบ่งเป็นรายวัน) · <b>รอบที่ยังไม่มีบิล</b> = ค่าประมาณ: inverter + ส่วนต่างมิเตอร์ที่แอปเรียนรู้จากบิลรอบล่าสุด</td></tr>
+          <tr><td>ค่าเงินที่มี <span style="color:var(--alert)">*</span></td><td>ปรับตามบิลจริงหรือ K-Factor แล้ว (ไม่ใช่ราคาที่คำนวณจาก inverter ล้วน)</td></tr>
+          <tr><td>บรรทัดเล็กใต้การ์ดในแท็บ <b class="bn">📊 รายวัน</b></td><td>เขียนว่า "ตามบิล · inverter วัดได้ …" หรือ "ประมาณ · inverter วัดได้ …"</td></tr>
+        </table>
+        <div class="howto-note">อยากรู้ว่าเลขนี้มาจากอะไร: <b>เอาเมาส์ไปชี้ที่ <span style="color:var(--alert)">*</span></b> จะมีข้อความบอก "หน่วยตามบิลจริง" หรือ "ประมาณ" พร้อมค่าที่ inverter วัดได้จริง · ตัวอย่างการ์ดอยู่ในแท็บ <b class="bn">📊 รายวัน</b> <button class="btn btn-sec show-me" onclick="showMe('card-buy')">👉 พาไปดู</button></div>
+
+        <div class="howto-sub">2) การ์ดขายไฟ — 3 แบบ ดูที่ป้ายบนการ์ด</div>
+        <table class="howto-table">
+          <tr><th>ป้ายบนการ์ด</th><th>เลขมาจากไหน</th><th>เชื่อได้แค่ไหน</th></tr>
+          <tr><td>💡 ขายไฟ(if)</td><td>ยังไม่มีบิลขายไฟ (หรือวันก่อนเริ่มขาย): ไฟที่ส่งออกจริง + ประเมินไฟที่ถูกตัดทิ้ง (Clipping) ว่าจะขายได้ถ้าปลดกันย้อน</td><td>ค่าสมมติ ใช้ดูทิศทาง</td></tr>
+          <tr><td>💰 ขายไฟ (บิลจริง)</td><td>หน่วยและเงินตามบิลแบบซื้อ/ขายไฟฟ้า — เงินที่แสดง = ที่ได้รับจริงหลังหักภาษี ณ ที่จ่าย · แบ่งให้แต่ละวันตามสัดส่วนไฟที่ inverter ส่งออกวันนั้น</td><td>ตรงบิล</td></tr>
+          <tr><td>💰 ขายไฟ (ประมาณ)</td><td>วันหลังเริ่มขายที่ยังไม่มีบิล: ไฟส่งออกของ inverter × สัดส่วน (หน่วยขายในบิล ÷ ไฟส่งออกของ inverter) จากบิลขายไฟล่าสุด</td><td>ประมาณการจากของจริง</td></tr>
+        </table>
+        <div class="howto-note">ช่วงที่ดูมีหลายแบบปนกัน ป้ายจะต่อกัน เช่น "💰 ขายไฟ (บิลจริง + ประมาณ)" · เอาเมาส์ชี้ที่ป้ายจะบอกว่าใช้บิลเดือนไหน กี่วัน · ตัวอย่างการ์ดอยู่ในแท็บ <b class="bn">📊 รายวัน</b> <button class="btn btn-sec show-me" onclick="showMe('card-sell')">👉 พาไปดู</button></div>
+
+        <div class="howto-sub">3) ป้ายที่มาบนการ์ดในแท็บ 🔍 วิเคราะห์ — 4 สี</div>
+        <table class="howto-table">
+          <tr><th>ป้าย</th><th>ความหมาย</th></tr>
+          <tr><td><span class="src-tag src-meas" style="margin-left:0">วัดจริง</span></td><td>ตัวเลขจาก inverter โดยตรง</td></tr>
+          <tr><td><span class="src-tag src-bill" style="margin-left:0">ตามบิล</span></td><td>ตัวเลขจากบิลค่าไฟจริง</td></tr>
+          <tr><td><span class="src-tag src-est" style="margin-left:0">ประมาณ</span></td><td>คำนวณจากข้อมูลจริงด้วยสูตรประมาณ — ใช้ดูแนวโน้ม</td></tr>
+          <tr><td><span class="src-tag src-what" style="margin-left:0">สมมติ</span></td><td>ตั้งอยู่บนสมมติฐาน ไม่มีค่าจริงให้เทียบ — ใช้ดูทิศทางเท่านั้น</td></tr>
+        </table>
+
+        <div class="howto-sub">4) ตาราง "ประหยัดได้เท่าไร" — อ่านบาทต่อหน่วยที่ใช้</div>
+        <p style="margin:0 0 6px">อยู่ใน <b class="bn">🔍 วิเคราะห์</b> → <b class="bn">🧭 Overview</b> → กลุ่ม 💰 ประหยัดได้เท่าไร <button class="btn btn-sec show-me" onclick="showMe('an-saving')">👉 พาไปดู</button></p>
+        <p style="margin:0 0 6px"><b>ทำไมไม่เทียบยอดบิลตรง ๆ:</b> แต่ละเดือนใช้ไฟไม่เท่ากัน ยอดบิลจึงเทียบกันไม่ได้ — ตารางนี้หารด้วยหน่วยที่ใช้ให้ จะได้ <b>บาทต่อหน่วยที่ใช้</b> ซึ่งเทียบเดือนต่อเดือนได้</p>
+        <table class="howto-table">
+          <tr><th>คอลัมน์</th><th>ความหมาย</th></tr>
+          <tr><td>รอบบิล</td><td>รอบที่คร่อมวันเริ่ม Solar ไม่นับ (ไม่ใช่ทั้งก่อนและหลังติด) · ◐ = มีข้อมูล inverter ไม่ครบรอบ</td></tr>
+          <tr><td>ใช้ไฟ (หน่วย)</td><td>ไฟที่บ้านใช้ = Load ที่ inverter เห็น + ไฟที่มิเตอร์นับเพิ่ม เทียบเป็นทั้งรอบ</td></tr>
+          <tr><td>จ่ายสุทธิ</td><td>ยอดบิล − เงินขายไฟที่ได้รับ (มี ▾ ถ้าหักค่าขายไฟ)</td></tr>
+          <tr><td>ถ้าไม่มี Solar</td><td>ค่าไฟของการใช้ไฟเท่ากันนี้ ถ้าซื้อจากการไฟฟ้าทั้งหมดด้วยอัตราปกติ — <b>ค่าสมมติ</b></td></tr>
+          <tr><td>ประหยัด</td><td>ส่วนต่างเป็นบาท และ % เทียบกับ "ถ้าไม่มี Solar" ของรอบเดียวกัน</td></tr>
+          <tr><td>฿/หน่วย</td><td>จ่ายสุทธิ ÷ ใช้ไฟ = <b>เลขหลักของตาราง</b> ยิ่งต่ำยิ่งดี</td></tr>
+          <tr><td>ไม่มี Solar (฿/หน่วย)</td><td>บาทต่อหน่วยของค่าสมมติข้างบน · มีบิลจริงก่อนติด Solar แสดงไว้ใต้ตารางให้เทียบว่าค่าสมมติสมเหตุสมผลไหม</td></tr>
+        </table>
+
+        <div class="howto-sub">5) ช่อง "วันเปลี่ยนมิเตอร์"</div>
+        <p style="margin:0 0 6px">อยู่ในปุ่ม <b class="bn">ระบบ</b> → กล่อง <b class="bn">Spec / Date</b> ต่อจาก <b class="bn">TOU date</b> <button class="btn btn-sec show-me" onclick="showMe('sys-meter')">👉 พาไปดู</button></p>
+        <ul>
+          <li><b>ใส่เมื่อ:</b> การไฟฟ้าเปลี่ยนมิเตอร์ (เช่นตอนเริ่มขายไฟ) · ไม่เคยเปลี่ยน = เว้นว่าง</li>
+          <li><b>ผล:</b> ส่วนต่างระหว่าง inverter กับมิเตอร์เรียนรู้จากบิลของมิเตอร์ตัวใหม่แยกจากตัวเดิม — บิลของมิเตอร์เก่าไม่ถูกเฉลี่ยปนกัน</li>
+          <li>มิเตอร์ใหม่ยังไม่มีบิล → ใช้ค่าของมิเตอร์เดิมไปก่อน · รอบบิลที่คร่อมวันเปลี่ยนไม่ใช้เรียนรู้</li>
+        </ul>
+      </div>
+    </details>
+
+    <!-- ═══════════ ส่วนที่ 4 — เมื่อมีปัญหา ═══════════ -->
+    <div class="guide-group" data-gsec>ส่วนที่ 4 — เมื่อมีปัญหา หรือเผลอทำพลาด</div>
+
+    <details class="howto" id="howto-trouble" data-gsec data-k="ปัญหา error ผิดพลาด แก้ ไม่ขึ้น ไม่อัปเดต incorrect password no data cors task gmail login">
+      <summary>🆘 แก้ปัญหาที่เจอบ่อย <span class="howto-tag any">ทำข้อไหนก็ได้</span></summary>
+      <div class="howto-body">
+        <ol>
+          <li><b>ข้อมูลไม่อัปเดต:</b> เปิดไฟล์ <code class="fn">deye-data\_sync.log</code> ดูบรรทัดล่าสุด หรือดับเบิลคลิก <code class="fn">deye-sync.cmd</code> เพื่อดูข้อความ · หน้า <b class="bn">⚙</b> บอกว่าสคริปต์รันล่าสุดเมื่อไร <button class="btn btn-sec show-me" onclick="showMe('btn-cfg')">👉 พาไปดู</button></li>
+          <li><b>Incorrect password:</b> รหัสผิด หรือบัญชีที่ล็อกอินด้วย Google/Apple ยังไม่มีรหัส → ตั้งรหัสด้วย "ลืมรหัสผ่าน" ในแอป Deye แล้วทำหัวข้อ <b>🔑 เปลี่ยนรหัสผ่าน</b></li>
+          <li><b>no data:</b> Deye ให้ข้อมูลย้อนหลังแค่ 90 วัน หรือ inverter ออฟไลน์วันนั้น → วันที่เก่ากว่า 90 วันให้ใช้หัวข้อ <b>📂 นำเข้าไฟล์ XLSX</b> · ถ้าอยากให้ลองขอใหม่ ให้ลบ <code class="fn">deye-data\_nodata.txt</code></li>
+          <li><b>Sync โฟลเดอร์ไม่สำเร็จ:</b> มักเกิดจากย้ายหรือเปลี่ยนชื่อโฟลเดอร์ → <b class="bn">⚙</b> → <b class="bn">📁 เปลี่ยนโฟลเดอร์</b> แล้วเลือกใหม่</li>
+          <li><b>"เชื่อมต่อ Deye Cloud ไม่ได้ (CORS)" ตอนกด <b class="bn">ทดสอบเชื่อมต่อ Deye Cloud</b> ในหัวข้อ <b class="bn">⚙️ ขั้นสูง</b>:</b> ปกติเมื่อเปิดแอปจากไฟล์ในเครื่อง — ใช้สคริปต์ + โฟลเดอร์ (ค่าเริ่มต้น) ไม่ต้องแก้อะไร</li>
+          <li><b>Could not create the task (ตอนตั้งเวลา):</b> เครื่องนี้ไม่อนุญาตให้ตั้งเวลา (อาจเป็นนโยบายบริษัท) → ดับเบิลคลิก <code class="fn">deye-sync.cmd</code> เองวันละครั้งแทน</li>
+          <li><b>MEA e-bill: Gmail login failed:</b> อีเมลหรือ App Password ผิด หรือรหัสถูกลบไปแล้ว → สร้าง App Password ใหม่ แล้วดับเบิลคลิก <code class="fn">deye-sync-gmail.cmd</code></li>
+          <li><b>MEA e-bill: Cannot read the saved App Password:</b> ย้ายเครื่องหรือเปลี่ยน Windows user → ดับเบิลคลิก <code class="fn">deye-sync-gmail.cmd</code> ใส่รหัสใหม่</li>
+          <li><b>บิลไม่ขึ้นให้ตรวจ:</b> ดูว่ามีไฟล์ PDF ใน <code class="fn">deye-data\bills</code> ไหม · ถ้ามีแต่แอปไม่ถาม = เคยกดข้ามไปแล้ว → เพิ่มเองที่ <b class="bn">🧾 บิลค่าไฟ</b> → <b class="bn">📄 จากไฟล์ PDF / รูป</b> · การอ่านบิลต้องต่ออินเทอร์เน็ต</li>
+          <li><b>ข้อมูลในแอปหาย:</b> กดปุ่ม <b class="bn">DB</b> <button class="btn btn-sec show-me" onclick="showMe('btn-db')">👉 พาไปดู</button> ดูว่าเหลือกี่วัน แล้วทำหัวข้อ <b>♻️ เปลี่ยนคอม / เปลี่ยน browser</b> หรือ <b>🗑️ เผลอลบไฟล์</b></li>
+          <li><b>แอปเตือนว่าสคริปต์ไม่ได้รันมาหลายวัน:</b> ดับเบิลคลิก <code class="fn">deye-sync.cmd</code> แล้ว <code class="fn">deye-sync-schedule.cmd</code> (อาจเพราะย้ายโฟลเดอร์ หรืองานตั้งเวลาถูกลบ)</li>
+          <li><b>อยากยกเลิกการรันอัตโนมัติ:</b> เปิด Task Scheduler ของ Windows → ลบงานชื่อ <b>Solar Insight - Deye sync</b> (หรือดับเบิลคลิก <code class="fn">deye-sync-schedule.cmd</code> ด้วย <code class="fn">/remove</code>)</li>
+        </ol>
+      </div>
+    </details>
+
+    <details class="howto" id="howto-restore" data-gsec data-k="เปลี่ยนคอม เปลี่ยนเครื่อง คอมใหม่ เครื่องใหม่ เปลี่ยน browser เปลี่ยนเบราว์เซอร์ ล้างข้อมูล browser กู้ข้อมูล restore import backup ย้ายเครื่อง">
+      <summary>♻️ เปลี่ยนคอม / เปลี่ยน browser / กู้ข้อมูลคืน <span class="howto-tag seq">🔢 ทำตามลำดับ</span></summary>
+      <div class="howto-body">
+        <div class="howto-note" style="margin-top:0"><b>สรุป:</b> ข้อมูลในแอปอยู่ใน browser ตัวที่เปิดอยู่ — <b>ไม่ตามไปเอง</b> เมื่อเปลี่ยนคอม/browser · กู้ได้ 2 ทาง: ① ไฟล์ backup (ได้ทุกอย่าง) ② โฟลเดอร์ <code class="fn">deye-data</code> (ได้เฉพาะข้อมูลไฟรายวัน + บิลจาก Gmail)</div>
+        <table class="howto-table">
+          <tr><th>สถานการณ์</th><th>ทำข้อไหน</th></tr>
+          <tr><td>เปลี่ยน browser (คอมเดิม)</td><td>ข้อ 2–4</td></tr>
+          <tr><td>ล้างข้อมูล browser / ข้อมูลในแอปหาย</td><td>ข้อ 2–4</td></tr>
+          <tr><td>เปลี่ยนคอม / เครื่องใหม่</td><td>ข้อ 1–6</td></tr>
+        </table>
+        <ol>
+          <li><b>เครื่องใหม่เท่านั้น:</b> คัดลอกโฟลเดอร์ทั้งก้อน (ไฟล์แอป + ไฟล์ <code class="fn">deye-sync…</code> + <code class="fn">deye-data</code>) ไปเครื่องใหม่ (วิธีง่ายสุด: ให้ OneDrive ซิงก์มา)</li>
+          <li>เปิดแอปใน Edge หรือ Chrome → กด <b class="bn">ระบบ</b> → <b class="bn">Import backup</b> <button class="btn btn-sec show-me" onclick="showMe('sys-import')">👉 พาไปดู</button> → เลือกไฟล์ backup → กดยืนยัน<br><span class="qa-a">→ ไฟล์ล่าสุดอยู่ที่ <code class="fn">deye-data\_backup</code> (backup อัตโนมัติ) หรือไฟล์ที่เคยกด <b class="bn">Backup ทั้งหมด</b> ไว้ · ไม่มีไฟล์เลย = ข้ามไปข้อ 3 (จะกู้ได้เฉพาะข้อมูลไฟรายวัน)</span></li>
+          <li>กด <b class="bn">⚙</b> <button class="btn btn-sec show-me" onclick="showMe('btn-cfg')">👉 พาไปดู</button> — ถ้าขึ้น <b>⚠️ ยังไม่ได้เชื่อมโฟลเดอร์ข้อมูล</b> กด <b class="bn">📁 เลือกโฟลเดอร์ deye-data</b> <button class="btn btn-sec show-me" onclick="showMe('dy-pick')">👉 พาไปดู</button> แล้วเลือก <code class="fn">deye-data</code> (แอปนำเข้าให้ทันที) · ไม่ต้องกรอกบัญชี Deye ใหม่ สคริปต์ใช้ไฟล์ตั้งค่าเดิมในโฟลเดอร์อยู่แล้ว<br><span class="qa-a">→ อยากให้หน้า ⚙ แสดงบัญชีด้วย: กด <b class="bn">📂 เติมจากไฟล์ deye-sync.config.json</b> <button class="btn btn-sec show-me" onclick="showMe('dy-fill')">👉 พาไปดู</button> ในหัวข้อ ตั้งค่าครั้งแรก</span></li>
+          <li>ตรวจว่าครบ: กด <b class="bn">DB</b> <button class="btn btn-sec show-me" onclick="showMe('btn-db')">👉 พาไปดู</button> ดูจำนวนวันและช่วงวันที่ · มุมขวาบนบอก backup ล่าสุด</li>
+          <li><b>เครื่องใหม่เท่านั้น:</b> ดับเบิลคลิก <code class="fn">deye-sync-schedule.cmd</code> บนเครื่องใหม่ 1 ครั้ง (การตั้งเวลาเป็นของแต่ละเครื่อง)</li>
+          <li><b>เครื่องใหม่เท่านั้น:</b> ใช้ Gmail ดึงบิลอยู่ → ดับเบิลคลิก <code class="fn">deye-sync-gmail.cmd</code> ใส่ App Password ใหม่ (รหัสผูกกับ Windows user บนเครื่องเดิม) · แล้วลอง <code class="fn">deye-sync.cmd</code> 1 ครั้งดูว่าขึ้น Done</li>
+        </ol>
+        <div class="howto-note">เปิดแอปจากที่อยู่คนละแบบ (คนละ path / คนละ URL) ก็ได้ข้อมูลคนละชุดเหมือนกัน — แอปบอกไว้เองในกล่องข้อความของปุ่ม <b class="bn">DB</b> ว่าข้อมูลอยู่ "คนละ IndexedDB origin"</div>
+      </div>
+    </details>
+
+    <details class="howto" id="howto-deleted" data-gsec data-k="เผลอลบ ลบไฟล์ ลบ หาย ลบผิด ลบโฟลเดอร์ ถังขยะ recycle bin กู้ ไฟล์หาย delete config deye-data _backup สคริปต์ app_v2.2.html ล้างข้อมูล browser">
+      <summary>🗑️ เผลอลบไฟล์ — เสียอะไร กู้ได้ไหม ทำอย่างไร <span class="howto-tag any">แยกตามไฟล์ที่ลบ</span></summary>
+      <div class="howto-body">
+        <div class="howto-warn" style="margin-top:0">🛑 <b>ลบแล้วเสียใจ: หยุดก่อน</b> อย่าเพิ่งสร้างไฟล์ชื่อเดิมทับ — เปิด <b>ถังขยะ (Recycle Bin)</b> ของ Windows และถังขยะของ OneDrive ก่อน แล้วกู้กลับ (ถ้าโฟลเดอร์อยู่ใน OneDrive ไฟล์ที่ลบมักยังอยู่ในถังขยะอีกหลายสัปดาห์ — ระยะเวลาจริงของบัญชีคุณ <b>ยังไม่ได้ตรวจ</b> ให้ดูในหน้าถังขยะเอง)</div>
+        <div class="howto-sub">สรุป 1 บรรทัดต่อกรณี</div>
+        <table class="howto-table">
+          <tr><th>ลบอะไร</th><th>แอปยังใช้ได้ไหม</th><th>กู้ได้ไหม</th></tr>
+          <tr><td>ไฟล์แอป</td><td>เปิดไม่ได้จนกว่าจะมีไฟล์</td><td>✅ ได้ (ข้อมูลไม่ได้อยู่ในไฟล์)</td></tr>
+          <tr><td>สคริปต์ <code class="fn">deye-sync…</code></td><td>ใช้ได้ แต่ข้อมูลใหม่ไม่เข้า</td><td>✅ ได้ทั้งหมด (สคริปต์ฝังอยู่ในแอป)</td></tr>
+          <tr><td><code class="fn">deye-sync.config.json</code></td><td>ใช้ได้ แต่ข้อมูลใหม่ไม่เข้า</td><td>✅ ได้ ถ้าแอปยังจำบัญชีไว้ · ตั้งค่า Gmail ต้องทำใหม่</td></tr>
+          <tr><td>โฟลเดอร์ <code class="fn">deye-data</code> ทั้งโฟลเดอร์</td><td>ใช้ได้ (ข้อมูลอยู่ใน browser)</td><td>⚠️ บางส่วน — วันเก่ากว่า ~90 วันที่ไม่มีสำเนาอื่น กู้ไฟล์ไม่ได้</td></tr>
+          <tr><td>ไฟล์รายวันบางวัน</td><td>ใช้ได้</td><td>✅ ถ้าไม่เกิน ~90 วัน · ❌ ถ้าเก่ากว่านั้นและแอปไม่มีข้อมูลวันนั้นแล้ว</td></tr>
+          <tr><td>ล้างข้อมูล browser</td><td>แอปกลับเป็นว่างเปล่า</td><td>⚠️ ได้เกือบหมดถ้ามี backup · ไม่มี backup = เสียค่าตั้งค่า/บิลที่กรอกเอง</td></tr>
+          <tr><td>โฟลเดอร์ <code class="fn">_backup</code></td><td>ใช้ได้</td><td>✅ ทำ backup ใหม่ได้ทันที</td></tr>
+        </table>
+
+        <div class="del-case" data-case="app">
+          <b>1) ลบไฟล์แอป (<code class="fn">app_v2.2.html</code>)</b>
+          <div><span class="del-no">เสียอะไร:</span> แค่ "ตัวเปิดแอป" — ข้อมูลของคุณไม่ได้อยู่ในไฟล์นี้ (อยู่ใน browser)</div>
+          <div><span class="del-yes">กู้ได้ไหม:</span> ได้ — ① ถังขยะ ② โฟลเดอร์ <code class="fn">_archive</code> ข้างไฟล์แอป (ถ้ามี จะเก็บรุ่นก่อนหน้าไว้) ③ ดาวน์โหลดใหม่จาก <a href="https://github.com/lioilgame2/Solar-Insight" target="_blank" rel="noopener" style="color:var(--grid)">หน้า GitHub ของโปรเจกต์</a></div>
+          <div><b>ทำอย่างไร:</b> วางไฟล์กลับ<b>ที่เดิม ชื่อเดิม</b> แล้วเปิดด้วย browser ตัวเดิม — ข้อมูลควรกลับมาตามเดิม · ถ้าเปลี่ยนที่เก็บหรือชื่อ browser อาจเห็นแอปว่างเปล่า เพราะแยกข้อมูลตามที่อยู่ที่เปิด (ยังไม่ได้ตรวจว่า Edge/Chrome แยกตามชื่อไฟล์หรือเฉพาะที่อยู่) → ทำตามหัวข้อ ♻️ ได้เลย · กันไว้: กด <b class="bn">Backup ทั้งหมด</b> ก่อนย้ายหรือเปลี่ยนชื่อไฟล์เสมอ</div>
+        </div>
+
+        <div class="del-case" data-case="script">
+          <b>2) ลบสคริปต์ (<code class="fn">deye-sync.ps1</code> / <code class="fn">deye-sync.cmd</code> / <code class="fn">deye-sync-schedule.cmd</code> / <code class="fn">deye-sync-gmail.cmd</code>)</b>
+          <div><span class="del-no">เสียอะไร:</span> การดึงข้อมูลใหม่หยุด — งานตั้งเวลา 07:00 รันไม่ได้และ<b>ไม่มีหน้าต่างเตือน</b> (แอปจะเตือนเองเมื่อสคริปต์ไม่รันเกิน 3 วัน) · ข้อมูลที่ดึงมาแล้วไม่หาย</div>
+          <div><span class="del-yes">กู้ได้ไหม:</span> ได้ทั้งหมด — แอปมีสคริปต์ฝังไว้ให้ดาวน์โหลดใหม่</div>
+          <div><b>ทำอย่างไร:</b> กดปุ่ม <b class="bn">⚙</b> → หัวข้อ <b class="bn">⚙️ ขั้นสูง</b> → กด <b class="bn">⬇️ เฉพาะสคริปต์</b> (ได้ 4 ไฟล์ ไม่แตะไฟล์ตั้งค่า) → ย้ายไฟล์ไปไว้โฟลเดอร์เดียวกับแอป → ดับเบิลคลิก <code class="fn">deye-sync.cmd</code> → แล้ว <code class="fn">deye-sync-schedule.cmd</code> อีกครั้ง <button class="btn btn-sec show-me" onclick="showMe('btn-cfg')">👉 พาไปดู</button></div>
+        </div>
+
+        <div class="del-case" data-case="config">
+          <b>3) ลบ <code class="fn">deye-sync.config.json</code></b>
+          <div><span class="del-no">เสียอะไร:</span> สคริปต์ไม่รู้ AppId / AppSecret / รหัส จึงหยุดด้วยข้อความ "Config not found" — งานตั้งเวลาล้มแบบเงียบ ๆ · ที่อยู่ Gmail และ App Password (เก็บในไฟล์เดียวกัน) หายด้วย</div>
+          <div><span class="del-yes">กู้ได้ไหม:</span> ได้ ถ้าแอปยังจำบัญชี Deye ไว้ (เปิด <b class="bn">⚙</b> แล้วช่อง AppId ไม่ว่าง) · ถ้าแอปไม่จำแล้ว ใส่ใหม่ได้: AppId / AppSecret ดูที่ developer.deyecloud.com หน้าเดียวกับตอนสร้าง (<b>ห้ามกด Update Secret</b>) ส่วนอีเมล/รหัสคือของแอป Deye Cloud ในมือถือ</div>
+          <div><b>ทำอย่างไร:</b> กด <b class="bn">⚙</b> → <b class="bn">⚙️ ขั้นสูง</b> → <b class="bn">⬇️ เฉพาะไฟล์ตั้งค่าสคริปต์</b> → ย้ายไฟล์ไปไว้ข้างไฟล์แอป → ดับเบิลคลิก <code class="fn">deye-sync.cmd</code> ดูว่าขึ้น Done · ถ้าแอปไม่จำบัญชี: กรอกหัวข้อ <b class="bn">🧭 ตั้งค่าครั้งแรก / ย้ายเครื่อง</b> ขั้น 1 ก่อน แล้วค่อยกดปุ่มดาวน์โหลด · ใช้ Gmail ดึงบิล → ดับเบิลคลิก <code class="fn">deye-sync-gmail.cmd</code> ใส่ใหม่</div>
+        </div>
+
+        <div class="del-case" data-case="data-all">
+          <b>4) ลบโฟลเดอร์ <code class="fn">deye-data</code> ทั้งโฟลเดอร์</b>
+          <div><span class="del-no">เสียอะไร:</span> สำเนาไฟล์รายวันทั้งหมด · <code class="fn">_backup</code> (backup อัตโนมัติอยู่ในนั้น!) · บิล PDF ที่ดึงจาก Gmail · ไฟล์สถานะและบันทึกของสคริปต์ · <b>ข้อมูลที่อยู่ในแอป (browser) ยังอยู่ครบ</b> ถ้าไม่ได้ล้าง browser</div>
+          <div><span class="del-yes">กู้ได้ไหม:</span> ① ถังขยะ — กู้ทั้งก้อนได้ง่ายที่สุด ② ไม่มีในถังขยะ: วันที่ DeyeCloud ยังมี (ราว 90 วันล่าสุด) สคริปต์ดึงกลับให้เอง ③ วันที่เก่ากว่านั้น: <b>ไฟล์ดิบกู้ไม่ได้</b> แต่ข้อมูลวันนั้นยังอยู่ในแอป → ทำ <b class="bn">Backup ทั้งหมด</b> เป็นสำเนาใหม่ทันที ④ ถ้า browser ถูกล้างด้วย: วันเก่ากว่า ~90 วันที่ไม่มี backup หรือไฟล์ XLSX <b>กู้ไม่ได้</b></div>
+          <div><b>ทำอย่างไร:</b> (1) กด <b class="bn">ระบบ</b> → <b class="bn">Backup ทั้งหมด</b> เก็บไฟล์ไว้ที่ปลอดภัยก่อน <button class="btn btn-sec show-me" onclick="showMe('sys-fullbackup')">👉 พาไปดู</button> (2) ดับเบิลคลิก <code class="fn">deye-sync.cmd</code> — สคริปต์สร้างโฟลเดอร์ใหม่และดึงย้อนหลัง (วันเก่ากว่า ~90 วันขึ้น "no data" เป็นเรื่องปกติ) (3) กด <b class="bn">⚙</b> → <b class="bn">📁 เปลี่ยนโฟลเดอร์</b> เลือก <code class="fn">deye-data</code> ใหม่ — โฟลเดอร์เดิมที่แอปจำไว้ชี้ไปที่ที่หายแล้ว จึงอาจขึ้น "Sync โฟลเดอร์ไม่สำเร็จ" (ยังไม่ได้ทดลองกับกรณีนี้โดยตรง) (4) ไฟล์ที่สคริปต์ดึงใหม่จะถูก<b>รวมกับวันเดิมในแอป ไม่ทับ</b> (5) บิลที่บันทึกในแอปแล้วยังอยู่ · บิล PDF ใน <code class="fn">bills</code> จะถูกดึงจาก Gmail มาใหม่ทั้งหมด (ถ้าตั้ง Gmail ไว้) — ใบที่ตรงกับบิลในแอปแอปแนบไฟล์ให้เอง ไม่ถามซ้ำ</div>
+        </div>
+
+        <div class="del-case" data-case="data-some">
+          <b>5) ลบไฟล์รายวันบางวัน (<code class="fn">deye_ปปปป-ดด-วว.json</code>)</b>
+          <div><span class="del-no">เสียอะไร:</span> เฉพาะสำเนาของวันนั้นในโฟลเดอร์ — แอปยังมีข้อมูลวันนั้นอยู่ใน browser</div>
+          <div><span class="del-yes">กู้ได้ไหม:</span> ถ้าวันนั้นไม่เกิน ~90 วัน สคริปต์เห็นว่าไฟล์ขาดและ<b>ดึงกลับให้เองรอบถัดไป</b> (ยกเว้นวันที่อยู่ใน <code class="fn">_nodata.txt</code> = Deye เคยตอบว่าไม่มีข้อมูล) · วันที่เก่ากว่านั้น Deye ไม่มีให้แล้ว → ไฟล์กู้ไม่ได้ แต่ข้อมูลยังอยู่ในแอป</div>
+          <div><b>ทำอย่างไร:</b> ดูถังขยะก่อน · ไม่มี: ดับเบิลคลิก <code class="fn">deye-sync.cmd</code> แล้วกด <b class="bn">☁️ ดึงข้อมูล</b> · วันเก่าที่ไฟล์หายไปจริง: กด <b class="bn">ระบบ</b> → <b class="bn">Backup ทั้งหมด</b> เก็บสำเนาจากแอปไว้</div>
+        </div>
+
+        <div class="del-case" data-case="browser">
+          <b>6) ล้างข้อมูล browser (Clear browsing data / ลบ cookies และข้อมูลไซต์)</b>
+          <div><span class="del-no">เสียอะไร:</span> ทุกอย่างที่อยู่ในแอป — ข้อมูลที่นำเข้า · บิลทุกใบ (รวมที่กรอกเอง) และสำเนา PDF · ค่าระบบและอัตราค่าไฟ · บัญชี Deye ที่แอปจำ · โฟลเดอร์ที่เคยเลือก · ส่วนไฟล์บนดิสก์ (<code class="fn">deye-data</code> สคริปต์ ไฟล์ตั้งค่า) <b>ไม่เป็นอะไร</b></div>
+          <div><span class="del-yes">กู้ได้ไหม:</span> ① มี backup → กู้ได้เกือบทั้งหมด ② ไม่มี backup → ข้อมูลไฟรายวันกลับจากโฟลเดอร์ได้ และบิลจาก Gmail จะขึ้นให้ตรวจใหม่ · <b>กู้ไม่ได้:</b> ค่าระบบ อัตราค่าไฟ บิลที่กรอกเอง และข้อมูลที่เคยนำเข้าจาก XLSX ที่ไม่ได้วางไว้ในโฟลเดอร์ — ต้องกรอก/นำเข้าใหม่</div>
+          <div><b>ทำอย่างไร:</b> ทำหัวข้อ ♻️ เปลี่ยนคอม / เปลี่ยน browser ข้อ 2–4 · เริ่มจาก <b class="bn">Import backup</b> <button class="btn btn-sec show-me" onclick="showMe('sys-import')">👉 พาไปดู</button> ไฟล์ล่าสุดที่ <code class="fn">deye-data\_backup</code> · กันไว้: ดูป้าย 💾 backup มุมขวาบน ถ้าเป็นสีแดงให้กด <b class="bn">Backup ทั้งหมด</b> ทันที <button class="btn btn-sec show-me" onclick="showMe('sys-fullbackup')">👉 พาไปดู</button></div>
+        </div>
+
+        <div class="del-case" data-case="backup-dir">
+          <b>7) ลบโฟลเดอร์ <code class="fn">_backup</code> (หรือไฟล์ backup)</b>
+          <div><span class="del-no">เสียอะไร:</span> เฉพาะไฟล์ backup อัตโนมัติ (เก็บ 3 ไฟล์ล่าสุด) — ข้อมูลที่ใช้อยู่ไม่เสีย</div>
+          <div><span class="del-yes">กู้ได้ไหม:</span> ถังขยะกู้ได้ · ไม่มีก็สร้างใหม่ได้ทันที</div>
+          <div><b>ทำอย่างไร:</b> กด <b class="bn">ระบบ</b> → <b class="bn">Backup ทั้งหมด</b> เดี๋ยวนี้ <button class="btn btn-sec show-me" onclick="showMe('sys-fullbackup')">👉 พาไปดู</button> · backup อัตโนมัติรอบถัดไปจะกลับมาเมื่อครบ 7 วันนับจากครั้งที่แอปจำไว้ (แอปไม่ได้ดูว่าไฟล์ยังอยู่ไหม จึงอาจรอได้สูงสุด 7 วัน)</div>
+        </div>
+      </div>
+    </details>
+
+    <details class="howto" id="howto-files" data-gsec data-k="ไฟล์ ลบได้ไหม อันไหนห้ามลบ โฟลเดอร์ _sync.log _status.json _nodata">
       <summary>📁 ไฟล์ในโฟลเดอร์แอป (อันไหนห้ามลบ)</summary>
       <div class="howto-body">
         <table class="howto-table">
@@ -789,31 +1109,34 @@ body{
           <tr><td><code class="fn">deye-data\bills</code></td><td>ไฟล์ PDF บิลค่าไฟที่ดึงจาก Gmail</td><td>ลบได้ (แอปเก็บสำเนาไว้แล้ว) แต่แนะนำให้เก็บ</td></tr>
           <tr><td><code class="fn">deye-data\bills\_fetched.txt</code></td><td>รายการอีเมลบิลที่ดึงแล้ว (จะไม่ดึงซ้ำ)</td><td>ลบได้ = ให้ดึงบิลทั้งหมดใหม่</td></tr>
         </table>
+        <div class="howto-note">ลบไปแล้วเผลอ? ดูตามไฟล์ได้ที่หัวข้อ <b>🗑️ เผลอลบไฟล์</b></div>
       </div>
     </details>
 
-    <details class="howto" id="howto-trouble">
-      <summary>🆘 แก้ปัญหาที่เจอบ่อย <span class="howto-tag any">ทำข้อไหนก็ได้</span></summary>
+    <details class="howto" id="howto-faq" data-gsec data-k="คำถาม ถามบ่อย faq สงสัย ทำไม ได้ไหม">
+      <summary>❓ คำถามที่พบบ่อย <span class="howto-tag any">อ่านข้อที่สงสัย</span></summary>
       <div class="howto-body">
-        <ol>
-          <li><b>ข้อมูลไม่อัปเดต:</b> เปิดไฟล์ <code class="fn">deye-data\_sync.log</code> ดูบรรทัดล่าสุด หรือดับเบิลคลิก <code class="fn">deye-sync.cmd</code> เพื่อดูข้อความ</li>
-          <li><b>Incorrect password:</b> รหัสผิด หรือบัญชีที่ล็อกอินด้วย Google/Apple ยังไม่มีรหัส → ตั้งรหัสด้วย "ลืมรหัสผ่าน" ในแอป Deye แล้วทำหัวข้อ <b>🔑 เปลี่ยนรหัสผ่าน</b></li>
-          <li><b>no data:</b> Deye ให้ข้อมูลย้อนหลังแค่ 90 วัน หรือ inverter ออฟไลน์วันนั้น → วันที่เก่ากว่า 90 วันให้ใช้หัวข้อ <b>📂 นำเข้าไฟล์ XLSX</b> · ถ้าอยากให้ลองขอใหม่ ให้ลบ <code class="fn">deye-data\_nodata.txt</code></li>
-          <li><b>Sync โฟลเดอร์ไม่สำเร็จ:</b> มักเกิดจากย้ายหรือเปลี่ยนชื่อโฟลเดอร์ → ⚙ → <b>📁 เลือกโฟลเดอร์</b> ใหม่</li>
-          <li><b>"เชื่อมต่อ Deye Cloud ไม่ได้ (CORS)" ตอนกด ทดสอบเชื่อมต่อ ในหัวข้อขั้นสูง:</b> ปกติเมื่อเปิดแอปจากไฟล์ในเครื่อง — ใช้สคริปต์ + โฟลเดอร์ (ค่าเริ่มต้น) ไม่ต้องแก้อะไร</li>
-          <li><b>Could not create the task (ตอนตั้งเวลา):</b> เครื่องนี้ไม่อนุญาตให้ตั้งเวลา (อาจเป็นนโยบายบริษัท) → ดับเบิลคลิก <code class="fn">deye-sync.cmd</code> เองวันละครั้งแทน</li>
-          <li><b>MEA e-bill: Gmail login failed:</b> อีเมลหรือ App Password ผิด หรือรหัสถูกลบไปแล้ว → สร้าง App Password ใหม่ แล้วดับเบิลคลิก <code class="fn">deye-sync-gmail.cmd</code></li>
-          <li><b>MEA e-bill: Cannot read the saved App Password:</b> ย้ายเครื่องหรือเปลี่ยน Windows user → ดับเบิลคลิก <code class="fn">deye-sync-gmail.cmd</code> ใส่รหัสใหม่</li>
-          <li><b>บิลไม่ขึ้นให้ตรวจ:</b> ดูว่ามีไฟล์ PDF ใน <code class="fn">deye-data\bills</code> ไหม · ถ้ามีแต่แอปไม่ถาม = เคยกดข้ามไปแล้ว → เพิ่มเองที่ 🧾 บิลค่าไฟ → 📄 จากไฟล์ · การอ่านบิลต้องต่ออินเทอร์เน็ต</li>
-          <li><b>ข้อมูลในแอปหาย:</b> ทำหัวข้อ <b>♻️ กู้ข้อมูลคืน</b></li>
-          <li><b>อยากยกเลิกการรันอัตโนมัติ:</b> เปิด Task Scheduler ของ Windows → ลบงานชื่อ <b>Solar Insight - Deye sync</b></li>
-        </ol>
+        <div class="qa"><b>1) ทำไมเลขในแอปไม่ตรงกับที่ inverter แสดง? มีเครื่องหมาย * สีแดงคืออะไร</b><div class="qa-a">inverter มองไม่เห็นโหลดบางอย่าง (ที่ไม่ผ่าน CT) จึงนับน้อยกว่ามิเตอร์ · เลขที่มี <span style="color:var(--alert)">*</span> = ไม่ใช่ค่า inverter ตรง ๆ: รอบที่มีบิลใช้หน่วยตามบิล รอบที่ยังไม่มีบิลเป็นค่าประมาณ · เอาเมาส์ชี้ที่ * จะเห็นค่าที่ inverter วัดได้จริง (หัวข้อ 🔢)</div></div>
+        <div class="qa"><b>2) เปิดแอปแล้วขึ้น "กด ☁️ ดึงข้อมูล เพื่ออนุญาตอ่านโฟลเดอร์" ต้องทำอะไร</b><div class="qa-a">กด <b class="bn">☁️ ดึงข้อมูล</b> แล้วเลือกอนุญาต — browser ถามสิทธิ์อ่านโฟลเดอร์ทุกครั้งที่เปิดแอปใหม่ เป็นเรื่องปกติ · เลือก <b>Allow on every visit</b> ถ้ามี จะได้ไม่ถามอีก</div></div>
+        <div class="qa"><b>3) วันนี้ขึ้น ⚠️ "ไม่ได้รันระบบตลอดวัน" ผิดปกติไหม</b><div class="qa-a">ปกติ — สคริปต์รันตอน 07:00 ข้อมูลวันนี้จึงมีแค่ถึงตอนนั้น รอบถัดไปสคริปต์จะโหลดวันนั้นซ้ำให้เต็มวัน และวันนั้นไม่ถูกนับในสถิติเฉลี่ยจนกว่าจะครบ</div></div>
+        <div class="qa"><b>4) อยากได้ข้อมูลล่าสุดตอนนี้เลย ทำอย่างไร</b><div class="qa-a">ดับเบิลคลิก <code class="fn">deye-sync.cmd</code> รอขึ้น Done แล้วกด <b class="bn">☁️ ดึงข้อมูล</b> ในแอป</div></div>
+        <div class="qa"><b>5) ปิดคอมตอน 07:00 ได้ไหม</b><div class="qa-a">ได้ — สคริปต์จะรันหลังเปิดเครื่องและล็อกอิน · ถ้าบริษัทไม่อนุญาตให้สร้างงานตั้งเวลา ต้องดับเบิลคลิก <code class="fn">deye-sync.cmd</code> เองวันละครั้ง</div></div>
+        <div class="qa"><b>6) จะรู้ได้อย่างไรว่าสคริปต์เมื่อเช้ารันสำเร็จ</b><div class="qa-a">กด <b class="bn">⚙</b> ดูกล่องสถานะบนสุด (บรรทัด "สคริปต์รันล่าสุด") · หรือเปิด <code class="fn">deye-data\_sync.log</code> · ถ้าสคริปต์ไม่รันเกิน 3 วัน แอปเตือนเองตอนกด <b class="bn">☁️ ดึงข้อมูล</b></div></div>
+        <div class="qa"><b>7) แอปส่งข้อมูลของฉันไปที่ไหนไหม</b><div class="qa-a">ไม่ส่งไป server ของโปรเจกต์ — ข้อมูลอยู่ใน browser และโฟลเดอร์ในเครื่องคุณ · ที่ออกอินเทอร์เน็ตมีแค่: สคริปต์คุยกับ DeyeCloud (และ Gmail ถ้าตั้งไว้) กับการโหลดไลบรารีกราฟ/อ่านบิลตอนใช้งาน</div></div>
+        <div class="qa"><b>8) ใช้บนมือถือหรือ Firefox / Safari ได้ไหม</b><div class="qa-a">เหมาะกับ desktop/laptop ที่ใช้ Edge หรือ Chrome — การเลือกโฟลเดอร์ใช้ได้เฉพาะสอง browser นี้ · แท็บเปิดดูตัวเลขได้ถ้าข้อมูลอยู่ในแอปแล้ว แต่ยังไม่ได้ตรวจการใช้งานบนมือถือจริง</div></div>
+        <div class="qa"><b>9) ยอดรอบบิลในแอปไม่ตรงกับบิลจริง ต้องดูอะไร</b><div class="qa-a">รอบที่ใส่บิลจริงแล้ว ผลรวมต้องเท่าบิล · ถ้าไม่เท่า ตรวจ ① ช่อง <b class="bn">Bill day</b> ในปุ่ม <b class="bn">ระบบ</b> ② ว่าบิลที่กรอก/อ่านมาถูกเดือน ③ ข้อมูล inverter ครบกี่ % ของรอบ (ต่ำกว่า 90% ไม่ใช้เรียนรู้ส่วนต่าง)</div></div>
+        <div class="qa"><b>10) การไฟฟ้าเปลี่ยนมิเตอร์ให้ ต้องทำอะไร</b><div class="qa-a">กรอกวันที่เปลี่ยนในช่อง <b class="bn">วันเปลี่ยนมิเตอร์</b> ที่ปุ่ม <b class="bn">ระบบ</b> แล้วกด <b class="bn">บันทึกข้อมูลระบบ</b> — แอปจะเรียนรู้ส่วนต่าง inverter–มิเตอร์ของมิเตอร์ตัวใหม่แยกจากตัวเดิม</div></div>
+        <div class="qa"><b>11) ย้ายไฟล์แอปไปที่อื่นแล้วข้อมูลหาย</b><div class="qa-a">browser แยกข้อมูลตามที่อยู่ที่เปิดแอป · เอาไฟล์กลับที่เดิม หรือกู้จาก backup (หัวข้อ ♻️) · ก่อนย้ายทุกครั้ง กด <b class="bn">Backup ทั้งหมด</b></div></div>
+        <div class="qa"><b>12) ปุ่ม <b class="bn">DB</b> ไว้ทำอะไร</b><div class="qa-a">ขึ้นกล่องข้อความสถานะฐานข้อมูลในเครื่อง (จำนวนวัน ช่วงวันที่ ที่อยู่ที่เปิดแอป) — ใช้ตอนสงสัยว่าข้อมูลหายหรือไม่</div></div>
+        <div class="qa"><b>13) แถบเตือนวันหยุดขึ้นมาเอง ต้องทำอะไร</b><div class="qa-a">ปีนั้นแอปยังไม่มีรายการวันหยุด Off-Peak — เพิ่มวันที่ในช่อง <b class="bn">วันหยุด Off-Peak เพิ่มเติม</b> ที่ปุ่ม <b class="bn">ระบบ</b> (วันหยุดชดเชย วันพืชมงคล วันหยุดพิเศษ ครม. ไม่นับเป็น Off-Peak)</div></div>
+        <div class="qa"><b>14) อยากหยุดการรันอัตโนมัติ</b><div class="qa-a">เปิด Task Scheduler ของ Windows ลบงาน <b>Solar Insight - Deye sync</b> หรือดับเบิลคลิก <code class="fn">deye-sync-schedule.cmd</code> ด้วยตัวเลือก <code class="fn">/remove</code></div></div>
       </div>
     </details>
 
-    <h3 style="margin:8px 2px 0;font-size:1rem;color:var(--muted)">ข้อมูลทั่วไป</h3>
+    <!-- ═══════════ ข้อมูลทั่วไป ═══════════ -->
+    <h3 class="guide-group" style="color:var(--muted)" data-gsec>ข้อมูลทั่วไป</h3>
     <div class="guide-grid">
-      <article class="guide-card">
+      <article class="guide-card" data-gsec>
         <h3>ข้อมูลเข้าแอปได้ 3 ทาง</h3>
         <ul>
           <li><b>☁️ สคริปต์ deye-sync</b> ดึงจาก Deye Cloud ให้อัตโนมัติทุกเช้า (แนะนำ · ใช้บน Windows)</li>
@@ -823,7 +1146,7 @@ body{
           <li>กราฟเปรียบเทียบ String รองรับสูงสุด 2 String</li>
         </ul>
       </article>
-      <article class="guide-card">
+      <article class="guide-card" data-gsec>
         <h3>ข้อมูลเก็บที่ไหน</h3>
         <ul>
           <li>ข้อมูลที่นำเข้า บิล และการตั้งค่า เก็บใน <b>browser ของเครื่องนี้</b> เท่านั้น ไม่ได้ส่งไป server ใด ๆ</li>
@@ -832,7 +1155,7 @@ body{
           <li>รหัสผ่าน Deye เก็บเป็น SHA-256 (ไม่เห็นรหัสจริง) แต่ Deye API ใช้ค่า SHA-256 นี้ล็อกอินได้เลย จึง<b>ต้องดูแลเหมือนรหัสผ่าน</b> · การเชื่อมต่อ Deye ไม่อยู่ในไฟล์ backup · ไฟล์ <code class="fn">deye-sync.config.json</code> มี AppSecret และรหัสผ่านแบบ SHA-256 — อย่าแชร์ และอย่าเก็บในโฟลเดอร์ที่คนอื่นเปิดได้ (เช่น OneDrive ที่แชร์ไว้)</li>
         </ul>
       </article>
-      <article class="guide-card">
+      <article class="guide-card" data-gsec>
         <h3>ค่าไฟคิดยังไง (ย่อ)</h3>
         <ul>
           <li>ก่อนวันเริ่ม TOU คิดแบบ <b>Flat</b> ทั้งวัน หลังจากนั้นแยก <b>On-peak 09:00–22:00</b> (จ.–ศ.) กับ Off-peak</li>
@@ -841,20 +1164,8 @@ body{
           <li><b>ROI</b> เทียบกับค่าไฟถ้าไม่มีโซลาร์ (อัตราก้าวหน้า) ใช้ข้อมูลไม่เกิน 365 วันล่าสุด · เงินภาษีคืน = ค่าลดหย่อน × อัตราภาษีขั้นสูงสุด</li>
         </ul>
       </article>
-      <article class="guide-card">
-        <h3>ข้อจำกัดสำคัญ</h3>
-        <ul>
-          <li>เหมาะกับ <b>desktop/laptop</b> (Edge หรือ Chrome) มากกว่ามือถือ</li>
-          <li>Deye API ให้ดึงข้อมูลละเอียดย้อนหลังได้แค่ <b>90 วัน</b> — เก่ากว่านั้นใช้ไฟล์ XLSX</li>
-          <li>browser ไม่ยอมให้แอปเรียก Deye Cloud ตรง ๆ จึงต้องใช้สคริปต์ (Windows) + เลือกโฟลเดอร์</li>
-          <li>อ่านบิลจาก PDF/รูปต้องต่ออินเทอร์เน็ต และต้องตรวจค่าก่อนบันทึกทุกครั้ง</li>
-          <li>Simulation เป็นการประมาณเชิงทิศทาง ไม่ใช่ผลการันตี</li>
-          <li>ตั้ง Battery empty %, recharge % และ design cycles ให้ตรงกับระบบจริง</li>
-          <li>ถ้าใช้เครื่องคนอื่นหรือเครื่องสาธารณะ ควรล้างข้อมูลหลังใช้งาน</li>
-        </ul>
-      </article>
     </div>
-    <section class="guide-card">
+    <section class="guide-card" data-gsec>
       <h3>คำศัพท์สั้น ๆ</h3>
       <div class="guide-gloss">
         <div><b>TOU</b> คือ Time of Use หรือการคิดค่าไฟแยกตามช่วงเวลา (on-peak / off-peak) · วัน off-peak ทั้งวัน = เสาร์–อาทิตย์ และวันหยุดราชการตามประกาศ กกพ./MEA (วันหยุดชดเชย วันพืชมงคล และวันหยุดพิเศษ ครม. <b>ไม่นับ</b>) ซึ่งต้องอัปเดตทุกปี — ปีไหนยังไม่มีรายการ แอปจะขึ้นแถบเตือน และกรอกเพิ่มได้ในปุ่ม <b>ระบบ</b></div>
@@ -866,10 +1177,10 @@ body{
         <div><b>ซื้อไฟ On/Off-peak (kWh)</b> รอบที่มีบิล = หน่วยตามบิล แบ่งเป็นรายวัน · รอบที่ยังไม่มีบิล = inverter + ส่วนต่างมิเตอร์ที่เรียนรู้จากบิลล่าสุด (มี <span style="color:#ef4444">*</span> ชี้เพื่อดูค่าที่ inverter วัดได้) · กราฟพลังงานและ % พึ่งตัวเองยังใช้ค่า inverter</div>
         <div><b>Self-Sufficiency</b> คือ % ไฟที่ใช้ในบ้านโดยไม่ต้องซื้อ = (ไฟที่ใช้ − ไฟที่ซื้อ) ÷ ไฟที่ใช้ คิดจากพลังงานรวมของช่วงนั้น</div>
         <div><b>EFC (Battery cycle)</b> คือจำนวนรอบชาร์จเต็มเทียบเท่า = (ชาร์จ + จ่าย) ÷ (2 × ความจุแบต nominal) — แบบเดียวกับสเปก cycle ของผู้ผลิต</div>
-        <div><b>Simulation</b> คือการจำลองผลลัพธ์เพิ่มเติม เช่น optimizer, ขายไฟ หรือเพิ่มแบต เพื่อดูทิศทางความคุ้มค่า (เปิด/ปิดได้ในปุ่ม <b>ระบบ</b>)</div>
+        <div><b>Simulation</b> คือการจำลองผลลัพธ์เพิ่มเติม เช่น เพิ่มแบต เพื่อดูทิศทางความคุ้มค่า (เปิด/ปิดได้ในปุ่ม <b>ระบบ</b>)</div>
       </div>
     </section>
-    <section class="guide-card">
+    <section class="guide-card" data-gsec>
       <h3>อ่านรายละเอียดเพิ่ม</h3>
       <ul>
         <li><a href="https://github.com/lioilgame2/Solar-Insight#readme" target="_blank" rel="noopener" style="color:var(--grid);font-weight:800">README.md</a> คือคู่มือเต็มและภาพรวมสำหรับผู้ใช้ทั่วไป</li>
@@ -1276,7 +1587,7 @@ body{
     <div id="aPaneOverview">
       <div class="an-sec">💰 ประหยัดได้เท่าไร</div>
       <div class="an-grid an-grid-flow" style="margin-bottom: 20px;">
-        <div class="an-box an-box-top an-wide">
+        <div class="an-box an-box-top an-wide" id="anSavingBox">
           <div class="an-ttl" title="แต่ละเดือนใช้ไฟไม่เท่ากัน จึงเทียบด้วย บาทต่อหน่วยที่ใช้ และ % ที่ประหยัดเทียบกับถ้าไม่มี Solar (คิดจากการใช้ไฟของรอบนั้นเอง)">🧮 ประหยัดได้เท่าไร (ปรับตามการใช้ไฟ) <span class="src-tag src-bill" title="ตัวเลขจากบิลค่าไฟจริง">ตามบิล</span><span class="src-tag src-what" title="ตั้งอยู่บนสมมติฐาน ไม่มีค่าจริงให้เทียบ — ใช้ดูทิศทางเท่านั้น">สมมติ</span></div>
           <div id="savingRows" style="font-size:.83rem"><div class="an-sub">ต้องมีบิลหลังติด Solar และข้อมูล inverter อย่างน้อยครึ่งรอบบิล</div></div>
         </div>
@@ -1675,10 +1986,10 @@ body{
           <div class="roi-input"><label>Partial days <span class="field-mark calc" title="ใช้คำนวณ"></span></label><input id="sysPartialDays" type="text" style="width:230px;text-align:left" placeholder="2026-04-10,2026-05-16"></div>
           <div class="roi-input"><label>System note <span class="field-mark display" title="ใช้แสดงผล"></span></label><input id="sysNote" type="text" style="width:230px;text-align:left"></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn btn-primary" onclick="saveSystemInfo()">บันทึกข้อมูลระบบ</button>
-            <button class="btn btn-sec" onclick="exportSettingsBackup()" title="ข้อมูลระบบ + ค่าไฟ + บิลค่าไฟ + ไฟล์บิล">Export backup</button>
-            <button class="btn btn-sec" onclick="exportFullBackup()" title="รวมข้อมูล inverter ทุกวันด้วย (ไฟล์ .ndjson.gz) — แอปยังเก็บ backup อัตโนมัติทุก 7 วันไว้ใน deye-data\_backup ตอนกด ☁️ ดึงข้อมูล">Backup ทั้งหมด</button>
-            <button class="btn btn-sec" onclick="document.getElementById('settingsBackupFile').click()">Import backup</button>
+            <button class="btn btn-primary" id="sysSaveBtn" onclick="saveSystemInfo()">บันทึกข้อมูลระบบ</button>
+            <button class="btn btn-sec" id="sysExportBtn" onclick="exportSettingsBackup()" title="ข้อมูลระบบ + ค่าไฟ + บิลค่าไฟ + ไฟล์บิล">Export backup</button>
+            <button class="btn btn-sec" id="sysFullBackupBtn" onclick="exportFullBackup()" title="รวมข้อมูล inverter ทุกวันด้วย (ไฟล์ .ndjson.gz) — แอปยังเก็บ backup อัตโนมัติทุก 7 วันไว้ใน deye-data\_backup ตอนกด ☁️ ดึงข้อมูล">Backup ทั้งหมด</button>
+            <button class="btn btn-sec" id="sysImportBtn" onclick="document.getElementById('settingsBackupFile').click()">Import backup</button>
             <button class="btn btn-sec" onclick="resetSystemInfoForm()">รีเซ็ตฟอร์ม</button>
             <button class="btn btn-danger" onclick="clearSystemInfo()">ล้างข้อมูลระบบ</button>
             <input id="settingsBackupFile" type="file" accept="application/json,.json,.gz,.ndjson" style="display:none" onchange="importSettingsBackup(this.files)">
@@ -1702,9 +2013,9 @@ body{
       <div class="bill-add">
         <div class="bill-add-ttl">เพิ่มบิล <small>— เลือกทางใดทางหนึ่ง · บันทึกทันทีหลังกด "บันทึก" ในหน้าตรวจ</small></div>
         <div class="bill-add-row">
-          <button class="btn btn-primary" onclick="pullBillsFromFolder()" title="อ่านบิลที่สคริปต์ดึงจาก Gmail มาไว้ใน deye-data\bills">📧 ดึงบิลใหม่จาก Gmail</button>
-          <button class="btn btn-sec" onclick="document.getElementById('billFileInput').click()" title="เลือกไฟล์ใบแจ้งค่าไฟฟ้า (PDF) หรือรูปถ่ายบิล">📄 จากไฟล์ PDF / รูป</button>
-          <button class="btn btn-sec" onclick="openBillEditor()">✏️ กรอกเอง</button>
+          <button class="btn btn-primary" id="billGmailBtn" onclick="pullBillsFromFolder()" title="อ่านบิลที่สคริปต์ดึงจาก Gmail มาไว้ใน deye-data\bills">📧 ดึงบิลใหม่จาก Gmail</button>
+          <button class="btn btn-sec" id="billFileBtn" onclick="document.getElementById('billFileInput').click()" title="เลือกไฟล์ใบแจ้งค่าไฟฟ้า (PDF) หรือรูปถ่ายบิล">📄 จากไฟล์ PDF / รูป</button>
+          <button class="btn btn-sec" id="billManualBtn" onclick="openBillEditor()">✏️ กรอกเอง</button>
           <input type="file" id="billFileInput" accept=".pdf,application/pdf,image/*" multiple style="display:none" onchange="importBillFiles(this.files)">
         </div>
         <div class="bill-add-hint">ใช้ <b>ใบแจ้งค่าไฟฟ้า</b> เท่านั้น — ใบเสร็จรับเงินจะถูกข้ามอัตโนมัติ (ไม่มีข้อมูลหน่วย/Ft ครบ)</div>
@@ -1744,7 +2055,7 @@ body{
     <div class="modal-body" id="fmList"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
       <div style="font-size:.74rem;color:var(--muted)">กด 🗑️ เพื่อลบข้อมูลของวันนั้น · ไม่สามารถกู้คืนได้</div>
-      <button class="btn btn-danger" onclick="deleteAllData()" style="padding:6px 12px;font-size:.78rem">🗑️ ลบข้อมูลทั้งหมด</button>
+      <button class="btn btn-danger" id="fmDeleteAllBtn" onclick="deleteAllData()" style="padding:6px 12px;font-size:.78rem">🗑️ ลบข้อมูลทั้งหมด</button>
     </div>
   </div>
 </div>
@@ -1770,7 +2081,7 @@ body{
             <b>บัญชี Deye</b> <span id="dyAcctState" class="dy-sub"></span>
             <div style="margin:6px 0 12px;padding:9px 11px;border:1px dashed var(--border);border-radius:8px">
               เคยตั้งค่าไว้แล้ว? <b>ไม่ต้องกรอกเอง</b> →
-              <button class="btn btn-sec" style="padding:3px 10px;font-size:.78rem" onclick="document.getElementById('dyCfgFile').click()">📂 เติมจากไฟล์ deye-sync.config.json</button>
+              <button class="btn btn-sec" id="dyFillBtn" style="padding:3px 10px;font-size:.78rem" onclick="document.getElementById('dyCfgFile').click()">📂 เติมจากไฟล์ deye-sync.config.json</button>
               <span class="dy-sub" style="margin-left:0;display:block">ไฟล์นี้อยู่ในโฟลเดอร์เดียวกับไฟล์แอป (สคริปต์ใช้อยู่ทุกวัน)</span>
               <input id="dyCfgFile" type="file" accept=".json,application/json" style="display:none" onchange="loadDeyeConfigFile(this.files);this.value=''">
             </div>
@@ -1795,7 +2106,7 @@ body{
 
           <div class="dy-step"><span class="dy-n">2</span><div>
             <b>ดาวน์โหลดชุดสคริปต์</b><span class="dy-sub">มีไฟล์ deye-sync อยู่ในโฟลเดอร์แล้วและทำงานปกติ → ข้ามขั้นนี้</span><br>
-            <button class="btn btn-sec" style="margin:6px 0" onclick="downloadDeyeBundle()">⬇️ ดาวน์โหลด 5 ไฟล์</button><br>
+            <button class="btn btn-sec" id="dyBundleBtn" style="margin:6px 0" onclick="downloadDeyeBundle()">⬇️ ดาวน์โหลด 5 ไฟล์</button><br>
             แล้วเปิดโฟลเดอร์ <b>Downloads</b> ย้ายทั้ง 5 ไฟล์ไปไว้ <b>โฟลเดอร์เดียวกับไฟล์แอป</b>
             <div class="dy-hint" style="margin:4px 0 0">ถ้า browser ถามว่า "อนุญาตให้ดาวน์โหลดหลายไฟล์ไหม" กด อนุญาต · ไฟล์ที่ได้: deye-sync.ps1, deye-sync.cmd, deye-sync-schedule.cmd, deye-sync-gmail.cmd, deye-sync.config.json</div>
           </div></div>
@@ -1808,7 +2119,7 @@ body{
 
           <div class="dy-step"><span class="dy-n" id="dyTick4">4</span><div>
             <b>เชื่อมโฟลเดอร์กับแอป</b> <span class="dy-sub">ตอนนี้: <b id="dyFolderName">ยังไม่ได้เลือก</b></span><br>
-            <button class="btn btn-primary" style="margin:6px 0" onclick="pickFolderAndSync()">📁 เลือกโฟลเดอร์ deye-data</button><br>
+            <button class="btn btn-primary" id="dyPickBtn" style="margin:6px 0" onclick="pickFolderAndSync()">📁 เลือกโฟลเดอร์ deye-data</button><br>
             เลือกโฟลเดอร์ <code class="fn">deye-data</code> (อยู่ข้างไฟล์แอป) → กด <b>อนุญาต</b> → แอปนำเข้าข้อมูลให้ทันที
             <div class="dy-hint" style="margin:4px 0 0">เลือกโฟลเดอร์ของแอป (ที่มี deye-data อยู่ข้างใน) ก็ได้ แอปจะหา deye-data ให้เอง · อยากได้บิลค่าไฟจาก Gmail ด้วย: <a tabindex="-1" href="#" onclick="closeDeyeModal();openHowTo('howto-gmail');return false">ดูวิธีตั้ง</a></div>
           </div></div>
@@ -1881,7 +2192,7 @@ body{
 <!-- Helper script template (ดาวน์โหลดจากหน้าตั้งค่า Deye) -->
 <script type="text/plain" id="deyeSyncPs1">
 <#
-  deye-sync.ps1  -  Solar Insight helper (v2.2.30)
+  deye-sync.ps1  -  Solar Insight helper (v2.2.31)
   Pulls daily inverter data from DeyeCloud OpenAPI and saves one JSON file per day
   into the "deye-data" folder next to this script. Then click the cloud button in the app.
   Needs: deye-sync.config.json in the same folder (download it from the app: Deye Cloud settings).
@@ -2555,7 +2866,7 @@ Write-RunStatus $true ('Done: ' + $saved + ' day(s) saved')
 
 <script>
 // เลขเวอร์ชันของแอป — แสดงที่มุมขวาบน · tools/check.js ตรวจให้ตรงกับบรรทัด console.log ด้านบนและหัวไฟล์ deye-sync.ps1
-const APP_VERSION='2.2.30'
+const APP_VERSION='2.2.31'
 
 // ── Sensor colors (hex — CSS vars don't work in Canvas) ──────────────────────
 const CLR={solar:'#4ade80',load:'#fb923c',batt:'#818cf8',grid:'#38bdf8',soc:'#c084fc',
@@ -4005,6 +4316,7 @@ async function navPeriod(kind,step){
 
 function switchTab(t){
   currentTab=t
+  if(t==='R')hideGuideBack()   // กลับถึงคู่มือแล้ว ไม่ต้องมีปุ่มกลับ
   ;['D','W','M','Y','T','A','R'].forEach(x=>{
     document.getElementById('tb'+x).classList.toggle('active',t===x)
     document.getElementById('pane'+x).style.display=t===x?'':'none'
@@ -7720,9 +8032,13 @@ async function readBackupFile(file){
 }
 
 // ── วิธีใช้: เปิดหัวข้อจากปุ่ม 📖 ในหน้าต่างต่าง ๆ ─────────────────────────────
-function openHowTo(id){
+// ปิดหน้าต่างซ้อนทั้งหมด (ระบบ / ตั้งค่า ☁️ / ข้อมูล / ตรวจบิล / บิลค่าไฟ) — ใช้ก่อนพาผู้ใช้ไปที่อื่น
+function closeAllModals(){
   ;['sysModal','deyeModal','fmModal','billReviewModal'].forEach(m=>{const el=document.getElementById(m);if(el)el.style.display='none'})
   const hm=document.getElementById('histModal');if(hm&&hm.style.display!=='none')closeHistModal()
+}
+function openHowTo(id){
+  closeAllModals()
   switchTab('R')
   const el=document.getElementById(id)
   if(el){el.open=true;setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'start'}),60)}
@@ -7732,6 +8048,162 @@ function toggleAllHowTo(){
   const open=!all.every(d=>d.open)
   all.forEach(d=>{d.open=open})
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+// 📘 คู่มือแบบ "พาไปดู" + ค้นหา (v2.2.31)
+// ปุ่ม 👉 พาไปดู ในคู่มือ → showMe(key) → สลับแท็บ/เปิดหน้าต่าง → เลื่อนไปที่ปุ่มจริง → กรอบกะพริบ ~4 วินาที
+// เป้าหมายทุกตัวอยู่ในตาราง SHOW_ME (ต้องเป็นข้อมูลล้วน ไม่มีฟังก์ชัน — tools/check.js อ่านตารางนี้)
+//   id = id ของ element จริง · label = ข้อความบนปุ่มจริง (null = ไม่ใช่ปุ่มข้อความ) — check.js เทียบทุกตัวอักษร
+//   tab = สลับแท็บก่อน · analysis = หน้าย่อยของแท็บวิเคราะห์ · modal = เปิดหน้าต่างก่อน · open = <details> ที่ต้องกางก่อน
+// ถ้าลบ/เปลี่ยนชื่อปุ่มจริง check.js จะร้อง ไม่ปล่อยให้คู่มือชี้ผิด
+// ════════════════════════════════════════════════════════════════════════════
+const SHOW_ME={
+  // แถบบน (เห็นทุกแท็บ)
+  'btn-sys':{id:'btnSys',label:'ระบบ'},
+  'btn-data':{id:'btnFm',label:'ข้อมูล'},
+  'btn-bills':{id:'btnBills',label:'🧾 บิลค่าไฟ'},
+  'btn-db':{id:'btnDb',label:'DB'},
+  'btn-theme':{id:'themeBtn',label:null},
+  'btn-sync':{id:'deyeSyncBtn',label:'☁️ ดึงข้อมูล'},
+  'btn-cfg':{id:'btnDeyeCfg',label:'⚙'},
+  'btn-import':{id:'btnImport',label:'📂 inverter data'},
+  'badge-backup':{id:'backupStatus',label:null,hint:'ป้ายนี้ขึ้นเมื่อมีข้อมูลในแอปแล้ว'},
+  // แท็บ
+  'tab-D':{id:'tbD',label:'📊 รายวัน'},
+  'tab-W':{id:'tbW',label:'📅 รายสัปดาห์'},
+  'tab-M':{id:'tbM',label:'📆 รายเดือน'},
+  'tab-Y':{id:'tbY',label:'📅 รายปี'},
+  'tab-T':{id:'tbT',label:'📊 ทั้งหมด'},
+  'tab-A':{id:'tbA',label:'🔍 วิเคราะห์'},
+  'tab-R':{id:'tbR',label:'📘 วิธีใช้'},
+  'an-overview':{id:'aptOverview',label:'🧭 Overview',tab:'A',analysis:'overview'},
+  'an-day':{id:'aptDay',label:'📊 รายวัน',tab:'A'},
+  'an-week':{id:'aptWeek',label:'📅 รายสัปดาห์',tab:'A'},
+  'an-month':{id:'aptMonth',label:'📆 รายเดือน',tab:'A'},
+  'an-year':{id:'aptYear',label:'📈 รายปี',tab:'A'},
+  'an-saving':{id:'anSavingBox',label:null,tab:'A',analysis:'overview'},
+  // การ์ดในแท็บรายวัน (ขึ้นเมื่อมีข้อมูลแล้ว)
+  'card-sell':{id:'cSellLbl',label:null,tab:'D',hint:'การ์ดนี้อยู่ในแท็บ รายวัน และขึ้นเมื่อมีข้อมูล inverter ในแอปแล้ว'},
+  'card-buy':{id:'cLblTotal',label:null,tab:'D',hint:'การ์ดนี้อยู่ในแท็บ รายวัน และขึ้นเมื่อมีข้อมูล inverter ในแอปแล้ว'},
+  // หน้าต่าง "ระบบ"
+  'sys-start':{id:'sysStartDate',label:null,modal:'sys'},
+  'sys-tou':{id:'sysTouStart',label:null,modal:'sys'},
+  'sys-billday':{id:'sysBillDay',label:null,modal:'sys'},
+  'sys-meter':{id:'sysMeterChange',label:null,modal:'sys'},
+  'sys-rates':{id:'cfgOn',label:null,modal:'sys'},
+  'sys-tax':{id:'sysTaxRate',label:null,modal:'sys'},
+  'sys-save':{id:'sysSaveBtn',label:'บันทึกข้อมูลระบบ',modal:'sys'},
+  'sys-export':{id:'sysExportBtn',label:'Export backup',modal:'sys'},
+  'sys-fullbackup':{id:'sysFullBackupBtn',label:'Backup ทั้งหมด',modal:'sys'},
+  'sys-import':{id:'sysImportBtn',label:'Import backup',modal:'sys'},
+  // หน้าต่าง "บิลค่าไฟ"
+  'bill-gmail':{id:'billGmailBtn',label:'📧 ดึงบิลใหม่จาก Gmail',modal:'hist'},
+  'bill-file':{id:'billFileBtn',label:'📄 จากไฟล์ PDF / รูป',modal:'hist'},
+  'bill-manual':{id:'billManualBtn',label:'✏️ กรอกเอง',modal:'hist'},
+  // หน้าต่าง ⚙ (ตั้งค่าดึงข้อมูล)
+  'dy-status':{id:'dyStatusBox',label:null,modal:'deye'},
+  'dy-appid':{id:'dyAppId',label:null,modal:'deye',open:['dySetup']},
+  'dy-fill':{id:'dyFillBtn',label:'📂 เติมจากไฟล์ deye-sync.config.json',modal:'deye',open:['dySetup']},
+  'dy-bundle':{id:'dyBundleBtn',label:'⬇️ ดาวน์โหลด 5 ไฟล์',modal:'deye',open:['dySetup']},
+  'dy-pick':{id:'dyPickBtn',label:'📁 เลือกโฟลเดอร์ deye-data',modal:'deye',open:['dySetup']},
+  // หน้าต่าง "ข้อมูล"
+  'fm-deleteall':{id:'fmDeleteAllBtn',label:'🗑️ ลบข้อมูลทั้งหมด',modal:'fm'}
+}
+const SHOW_ME_MODALS={sys:()=>openSystemInfo(),hist:()=>openHistModal(),deye:()=>openDeyeModal(),fm:()=>openFileManager()}
+const SHOW_ME_MS=4000
+let _showMeRaf=0,_showMeToastT=0,_guideBackY=0
+function clearShowMe(){
+  cancelAnimationFrame(_showMeRaf)
+  document.querySelectorAll('.show-me-ring,.show-me-tag,.show-me-toast').forEach(x=>x.remove())
+}
+function showMeToast(msg){
+  const t=document.createElement('div');t.className='show-me-toast';t.textContent=msg
+  document.body.appendChild(t)
+  clearTimeout(_showMeToastT);_showMeToastT=setTimeout(()=>t.remove(),5500)
+}
+function hideGuideBack(){const b=document.getElementById('guideBackBtn');if(b)b.remove()}
+function guideBack(){
+  hideGuideBack();clearShowMe();closeAllModals();switchTab('R')
+  setTimeout(()=>window.scrollTo(0,_guideBackY),80)   // กลับมาที่ตำแหน่งเดิมในคู่มือ
+}
+async function showMe(key){
+  const e=SHOW_ME[key]
+  if(!e){console.warn('showMe: ไม่รู้จักเป้าหมาย',key);return}
+  const fromGuide=currentTab==='R'
+  if(fromGuide)_guideBackY=window.scrollY||0
+  clearShowMe();closeAllModals()
+  try{
+    if(e.tab)switchTab(e.tab)
+    if(e.analysis)switchAnalysis(e.analysis)
+    if(e.modal)await SHOW_ME_MODALS[e.modal]()
+    for(const id of e.open||[]){const d=document.getElementById(id);if(d&&d.tagName==='DETAILS')d.open=true}
+  }catch(err){console.warn('showMe: เตรียมหน้าไม่สำเร็จ',err)}
+  await new Promise(r=>setTimeout(r,120))   // รอให้หน้าวาดเสร็จก่อนวัดตำแหน่ง (ไม่ใช้ rAF: หน้าที่อยู่เบื้องหลังจะไม่ถูกเรียก)
+  const el=document.getElementById(e.id)
+  if(!el||!el.getClientRects().length){
+    if(fromGuide)guideBack()   // พากลับคู่มือก่อน แล้วค่อยบอก (guideBack ล้างข้อความเดิมทิ้ง)
+    showMeToast('ยังมองไม่เห็นปุ่มนี้บนหน้าจอ — '+(e.hint||'ลองเปิดหน้าต่างที่เกี่ยวข้องก่อน แล้วกด 👉 อีกครั้ง'))
+    return
+  }
+  if(!el.closest('.sticky-header'))el.scrollIntoView({block:'center'})   // แถบบนติดหน้าจออยู่แล้ว ไม่ต้องเลื่อน
+  const ring=document.createElement('div');ring.className='show-me-ring'
+  const tag=document.createElement('div');tag.className='show-me-tag';tag.textContent='👆 กดตรงนี้'
+  document.body.append(ring,tag)
+  const t0=performance.now()
+  // ตามตำแหน่งปุ่มทุกเฟรม (หน้าจอยังเลื่อนอยู่/หน้าต่างยังขยับอยู่ก็ไม่หลุด)
+  const place=()=>{
+    const r=el.getBoundingClientRect()
+    ring.style.left=(r.left-6)+'px';ring.style.top=(r.top-6)+'px';ring.style.width=(r.width+12)+'px';ring.style.height=(r.height+12)+'px'
+    const below=r.bottom+54<innerHeight
+    tag.style.left=Math.max(8,Math.min(innerWidth-130,r.left))+'px'
+    tag.style.top=(below?r.bottom+12:Math.max(6,r.top-44))+'px'
+    if(performance.now()-t0<SHOW_ME_MS)_showMeRaf=requestAnimationFrame(place);else clearShowMe()
+  }
+  place()
+  if(fromGuide&&!document.getElementById('guideBackBtn')){
+    const b=document.createElement('button');b.id='guideBackBtn';b.className='btn btn-primary';b.textContent='↩ กลับไปคู่มือ';b.onclick=guideBack
+    document.body.appendChild(b)
+  }
+}
+
+// ── ค้นหาในคู่มือ ──
+// ไม่สนตัวพิมพ์ใหญ่/เล็ก · พิมพ์หลายคำ = ต้องมีครบทุกคำ · ภาษาไทยไม่มีช่องว่างคั่นคำ จึงเทียบเป็นข้อความต่อเนื่อง
+function guideMatches(text,q){
+  const toks=String(q||'').toLowerCase().split(/\s+/).filter(Boolean)
+  if(!toks.length)return true
+  const t=String(text||'').toLowerCase().replace(/\s+/g,' ')
+  return toks.every(k=>t.includes(k))
+}
+let _guideSearchT=0
+function guideSearchSoon(q){clearTimeout(_guideSearchT);_guideSearchT=setTimeout(()=>guideSearch(q,true),180)}   // รอผู้ใช้พิมพ์จบก่อน
+function guideSearch(q,scroll){
+  const on=!!String(q||'').trim()
+  let n=0,first=null,best=-1
+  document.querySelectorAll('#paneR [data-gsec]').forEach(s=>{
+    // data-k = คำที่ผู้ใช้อาจเรียกแทนชื่อจริง (เช่น "sync" = ปุ่ม ☁️ ดึงข้อมูล) ไม่แสดงบนจอ แต่ใช้ค้นเจอ
+    const hit=!on||guideMatches(s.textContent+' '+(s.dataset.k||''),q)
+    s.style.display=hit?'':'none'
+    // รายการย่อย: ไฮไลต์ข้อที่ตรง · คำถาม FAQ / แถวตารางที่ไม่ตรงถูกซ่อน (เฉพาะเมื่อในหัวข้อนั้นมีข้อที่ตรงจริง)
+    const items=[...s.querySelectorAll('.qa,li,tr')].filter(x=>x.tagName!=='TR'||x.querySelector('td'))
+    const matched=on&&hit?items.filter(x=>guideMatches(x.textContent,q)):[]
+    items.forEach(x=>{
+      const m=matched.includes(x)
+      x.classList.toggle('guide-hit',m&&matched.length<items.length&&!x.classList.contains('qa'))   // ถ้าตรงทุกข้อ ไม่ต้องไฮไลต์ (ไม่ช่วยให้เห็นอะไร)
+      x.style.display=on&&hit&&matched.length&&!m&&(x.classList.contains('qa')||x.tagName==='TR')?'none':''
+    })
+    if(on&&hit){
+      n++;if(s.tagName==='DETAILS')s.open=true
+      // เลื่อนไปที่หัวข้อที่ "ตรงที่สุด" (คำที่พิมพ์ปรากฏบ่อยสุด · data-k นับน้ำหนัก 5 เท่า) ไม่ใช่หัวข้อแรกสุดของหน้า
+      const txt=s.textContent.toLowerCase(),key=String(s.dataset.k||'').toLowerCase()
+      const score=String(q).toLowerCase().split(/\s+/).filter(Boolean).reduce((a,k)=>a+txt.split(k).length-1+5*(key.split(k).length-1),0)
+      if(score>best){best=score;first=s}
+    }
+  })
+  const info=document.getElementById('guideSearchInfo')
+  if(info)info.textContent=!on?'':n?`เจอ ${n} หัวข้อ (เปิดให้แล้ว) — ล้างช่องค้นหาเพื่อกลับเป็นปกติ`:'ไม่เจอคำนี้ — ลองคำที่สั้นลง หรือดูตาราง "ชื่อปุ่มที่ใช้เรียกกัน" ในหัวข้อ 🧰 มีปุ่มอะไรบ้าง'
+  if(scroll&&first)first.scrollIntoView({behavior:'smooth',block:'start'})
+}
+function guideSearchClear(){const i=document.getElementById('guideSearch');if(i)i.value='';guideSearch('')}
 
 
 // ════════════════════════════════════════════════════════════════════════════

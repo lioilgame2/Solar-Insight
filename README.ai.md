@@ -63,7 +63,8 @@ app.html
     ├── DeyeCloud client, folder sync, helper-script downloads
     ├── bill import (pdf.js / Tesseract) and bill file storage
     ├── settings backup (JSON) and full backup (NDJSON + gzip, streamed)
-    └── how-to navigation (openHowTo, toggleAllHowTo)
+    ├── how-to navigation (openHowTo, toggleAllHowTo, closeAllModals)
+    └── guide "show me" + search (v2.2.31: SHOW_ME, showMe, guideMatches, guideSearch)
 ```
 
 Avoid splitting into multiple modules unless the user explicitly asks for that direction.
@@ -75,9 +76,19 @@ The user-facing documentation surfaces must agree:
 | Surface | Role |
 |---|---|
 | `README.md` | Public user guide, Thai first and English below |
-| In-app `📘 วิธีใช้` tab | Numbered how-to (🔢 = must follow order) + general info + glossary |
+| In-app `📘 วิธีใช้` tab | Four parts: system diagram + limits · first-time/daily use · button table + how to read the numbers · troubleshooting (incl. seven "deleted a file" cases, FAQ) + general info + glossary. Interactive since v2.2.31 (below) |
 | Analysis `📖 หลักการคำนวณ` box | Formulas with worked examples |
 | First-run welcome modal | Very short start guidance |
+
+### Guide maintenance (v2.2.31) — `#paneR`
+
+The guide is plain HTML inside `<div id="paneR">`; every searchable block carries `data-gsec` (a `<details class="howto" id="howto-…">`, a `.guide-card`, a group heading). Rules that `tools/check.js` enforces:
+
+- **"👉 พาไปดู" buttons** are `onclick="showMe('key')"`. `key` must exist in the data-only table `SHOW_ME` (`id` of the real element, `label` = its exact on-screen text or `null`, optional `tab`, `analysis`, `modal` = `sys|hist|deye|fm`, `open` = `<details>` ids to expand first). The check verifies: the id is on the page, it sits inside the stated tab pane / modal, the label equals the element's text, and no `SHOW_ME` entry is unused. A button that gets removed or renamed therefore fails the gate instead of silently misleading the reader. Add an `id` to a real button when the guide needs it — never change what the button does.
+- **Button / tab / field names** written in the guide are wrapped in `<b class="bn">…</b>` and must equal a text segment found somewhere outside the guide (button label, tab, field label, heading) — a typo or a rename fails the check. Names built at run time (the sell-card labels `💰 ขายไฟ (บิลจริง)` etc.) are written as plain text and checked by hand against `sellCardLabel()`.
+- **Search** (`guideSearch`, `guideMatches`): case-insensitive, all words must appear in the section text **or** its hidden `data-k` list. `data-k` holds the names people use for things ("sync", "ซิงก์", "ลบ"…); add words there when users call a thing by another name. The scroll goes to the section where the words occur most (`data-k` weighs 5×).
+- The sections `howto-system`, `howto-limits`, `howto-functions`, `howto-read`, `howto-deleted` (cases `app, script, config, data-all, data-some, browser, backup-dir` in this order, each answering เสียอะไร / กู้ได้ไหม / ทำอย่างไร) and `howto-faq` (≥ 10 `.qa`) are required by tests.
+- `showMe` closes open modals, switches tab / opens the modal, waits 120 ms, scrolls the target to the centre, draws a fixed ring + tag that follow the element for `SHOW_ME_MS` (4 s) and, when started from the guide, adds `#guideBackBtn` (restores the scroll position of the guide). A target that is hidden (e.g. daily cards before any data) shows a toast instead. No screenshots are used anywhere in the guide.
 
 Required shared claims:
 

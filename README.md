@@ -11,6 +11,13 @@ Deye Solar Insight เป็น dashboard สำหรับวิเครา�
 
 ## มีอะไรใหม่ใน v2.2
 
+- **📘 v2.2.31 — คู่มือในแอปที่พาไปกดปุ่มจริง**
+  - แท็บ 📘 วิธีใช้ จัดใหม่เป็น 4 ส่วน: ระบบเป็นยังไง (แผนผัง inverter → DeyeCloud → สคริปต์ → deye-data → แอป) + ข้อจำกัด · ใช้ยังไง (ครั้งแรก/ประจำวัน) · แต่ละปุ่มและตัวเลขหมายถึงอะไร · เมื่อมีปัญหา
+  - ปุ่ม **👉 พาไปดู** ข้างขั้นตอน: แอปสลับแท็บ/เปิดหน้าต่างให้ แล้วกรอบเหลืองกะพริบรอบปุ่มจริงราว 4 วินาที พร้อมป้าย 👆 กดตรงนี้ และปุ่ม ↩ กลับไปคู่มือ (แอปไม่กดให้ — ผู้ใช้กดเอง)
+  - ช่องค้นหาบนสุด: พิมพ์แล้วกรองหัวข้อ · รู้จักชื่อที่คนเรียกกัน เช่น "sync โฟลเดอร์" → ปุ่ม ☁️ ดึงข้อมูล / 📁 เลือกโฟลเดอร์ deye-data
+  - หัวข้อใหม่: ตารางปุ่มทุกตัวบนแถบบนและทุกแท็บ · อ่านตัวเลขอย่างไร (เครื่องหมาย * สีแดง, การ์ดขายไฟ 3 แบบ, ป้ายที่มา 4 สี, ตารางประหยัดได้เท่าไร, ช่องวันเปลี่ยนมิเตอร์) · เผลอลบไฟล์ 7 กรณี (เสียอะไร/กู้ได้ไหม/ทำอย่างไร) · คำถามที่พบบ่อย 14 ข้อ
+  - `tools/check.js` ตรวจว่าเป้าหมาย "พาไปดู" ชี้ id ที่มีจริงและตรงแท็บ/หน้าต่าง · ชื่อปุ่มในคู่มือสะกดตรงกับป้ายบนจอ · ค้นหาแล้วเจอหัวข้อที่ถูก
+  - ไม่แตะการคำนวณ — ตัวเลขทุกตัวเท่าเดิมกับ v2.2.30
 - **🗂️ v2.2.30 — แท็บวิเคราะห์เรียงใหม่ตามคำถาม**
   - 3 กลุ่ม: 💰 ประหยัดได้เท่าไร (ตารางบาท/หน่วย + กราฟก่อน/หลัง เต็มแถว) → 📈 คุ้มทุนเมื่อไร · จุดที่ยังเสียเงิน (ROI, On-Peak หลังแบตหมด, Inverter vs มิเตอร์) → ☀️ ระบบทำงานเป็นอย่างไร (การผลิต, แบต, แนวโน้ม, PR)
   - Simulation เพิ่มแบตย้ายไปอยู่ท้ายการ์ด ROI (เดิมเป็นการ์ดสูงที่มีบรรทัดเดียว)
@@ -289,6 +296,7 @@ The app is built and tested primarily around Deye hybrid inverters. Other brands
 
 ## What's New in v2.2
 
+- **In-app guide that points at the real buttons (v2.2.31):** the **📘 วิธีใช้** tab now has four parts (how the system fits together with one diagram + limits · first-time and daily use · what every button/tab/number means · when something goes wrong). A **👉 พาไปดู** button next to a step switches to the right tab or window and blinks a frame around the real button for about 4 seconds (the app never clicks for you). A search box at the top understands the names people actually use ("sync folder" → ☁️ ดึงข้อมูล). New topics: button table, how to read the numbers (red `*`, the three sell-card kinds, the four source tags, the saving table, the meter-change date), seven "I deleted a file" cases (what is lost / can it be restored / what to do) and 14 FAQs. `tools/check.js` fails when a guide target points at a missing id, a button name in the guide is not spelled as on screen, or a search misses its section. No calculation changed.
 - **Automatic data sync** from DeyeCloud OpenAPI via the `deye-sync` PowerShell helper (Windows), optionally scheduled daily at 07:00. The app imports the downloaded files from the `deye-data` folder (File System Access API, Edge/Chrome).
 - **Bill import from PDF/photo** (pdf.js + Tesseract OCR) with a review step; original bill files are kept and included in backups. MEA e-Invoice PDFs are parsed fully (month, units, Ft, total).
 - **Monthly e-mail summary (v2.2.17):** after the latest bill is saved the app writes `deye-data/_outbox/summary_YYYY-MM.html` (needs read-write folder permission once); `deye-sync` e-mails it via Gmail SMTP and moves it to `_outbox/sent`. PR now models each roof face from the string specs.

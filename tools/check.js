@@ -828,6 +828,106 @@ test('files: VAT 1.07 and 30.4 days per month are each written once in the app c
   ok(/^const VAT=1\.07\b/m.test(main) && /^const DAYS_PER_MONTH=30\.4\b/m.test(main), 'const VAT=1.07 and const DAYS_PER_MONTH=30.4 must exist')
 })
 
+// ───────────────────────── คู่มือในแอป (แท็บ 📘 วิธีใช้, v2.2.31) ─────────────────────────
+// harness ไม่ parse HTML จึงตรวจจากข้อความของไฟล์ — จุดประสงค์: คู่มือต้องไม่ชี้ปุ่มที่ไม่มี / สะกดชื่อปุ่มผิด / ค้นหาแล้วไม่เจอหัวข้อที่ถูก
+const guideParts = () => {
+  const { html } = H.readApp(APP)
+  const a = html.indexOf('<div id="paneR"'), b = html.indexOf('<!-- DAILY -->')
+  ok(a > 0 && b > a, 'cannot find the guide pane (#paneR … <!-- DAILY -->)')
+  return { html, guide: html.slice(a, b), rest: html.slice(0, a) + html.slice(b) }
+}
+const stripTags = s => s.replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
+// ข้อความทุกท่อนที่ผู้ใช้เห็นบนหน้าอื่น (นอกคู่มือ) = ป้ายปุ่ม แท็บ หัวข้อ
+const screenTexts = rest => new Set(rest.split(/<[^>]*>/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean))
+// ข้อความของ element ที่มี id นั้น (จากแท็กเปิดถึงแท็กปิดตัวแรกของชื่อแท็กเดียวกัน)
+const textOfId = (html, id) => {
+  const m = html.match(new RegExp('<(\\w+)\\b[^>]*\\bid="' + id + '"[^>]*>'))
+  if (!m) return null
+  const from = m.index + m[0].length, end = html.indexOf('</' + m[1] + '>', from)
+  return stripTags(html.slice(from, end))
+}
+const MODAL_BOX = { sys: 'sysModal', hist: 'histModal', deye: 'deyeModal', fm: 'fmModal' }
+const idPos = (html, id) => { const i = html.indexOf('id="' + id + '"'); return i }
+test('guide: every "👉 พาไปดู" button points to an element that exists (in the right tab / window), with the exact label', async () => {
+  const { html, guide, rest } = guideParts()
+  const keys = [...guide.matchAll(/showMe\('([\w-]+)'\)/g)].map(m => m[1])
+  ok(keys.length >= 25, `the guide has only ${keys.length} "พาไปดู" buttons (expected ≥ 25)`)
+  const A = H.loadApp(APP)
+  const table = JSON.parse(await A.run('JSON.stringify(SHOW_ME)'))
+  const bad = []
+  for (const k of new Set(keys)) if (!table[k]) bad.push(`button showMe('${k}') has no entry in SHOW_ME`)
+  for (const [k, e] of Object.entries(table)) {
+    if (!keys.includes(k)) bad.push(`SHOW_ME['${k}'] is never used by the guide (remove it)`)
+    const pos = idPos(rest, e.id)
+    if (pos < 0) { bad.push(`SHOW_ME['${k}'] → id "${e.id}" is not on the page`); continue }
+    if (e.modal) {
+      const box = MODAL_BOX[e.modal], s = idPos(rest, box), tagEnd = rest.indexOf('>', s)   // class="modal-overlay" ของกล่องเอง อยู่ในแท็กเปิดเดียวกัน ต้องข้าม
+      const nxt = [...rest.matchAll(/class="modal-overlay"/g)].map(m => m.index).find(i => i > tagEnd)
+      if (s < 0 || pos < s || (nxt != null && pos > nxt)) bad.push(`SHOW_ME['${k}'] says modal "${e.modal}" but #${e.id} is not inside #${box}`)
+    }
+    const navA = idPos(rest, 'periodSelectRow'), navB = rest.indexOf('<!-- /sticky-header -->')
+    if (e.tab && e.tab !== 'R' && !(pos > navA && pos < navB)) {   // ปุ่มหน้าย่อยของแท็บวิเคราะห์อยู่ในแถบบน ไม่ใช่ในตัวแท็บ
+      const s = idPos(rest, 'pane' + e.tab)
+      const nxt = [...rest.matchAll(/id="pane[A-Z]"|class="modal-overlay"/g)].map(m => m.index).filter(i => i > s + 5)
+      if (s < 0 || pos < s || (nxt.length && pos > Math.min(...nxt))) bad.push(`SHOW_ME['${k}'] says tab ${e.tab} but #${e.id} is not inside #pane${e.tab}`)
+    }
+    for (const o of e.open || []) if (idPos(rest, o) < 0) bad.push(`SHOW_ME['${k}'] opens #${o} which is not on the page`)
+    if (e.label != null) {
+      const t = textOfId(rest, e.id)
+      if (t !== e.label) bad.push(`SHOW_ME['${k}'] label "${e.label}" ≠ the real text of #${e.id} "${t}"`)
+    }
+  }
+  ok(!bad.length, bad.join('\n'))
+})
+test('guide: every button / tab name written in the guide (<b class="bn">) is spelled exactly as on the screen', () => {
+  const { guide, rest } = guideParts()
+  const names = [...guide.matchAll(/<b class="bn">([^<]+)<\/b>/g)].map(m => m[1].replace(/\s+/g, ' ').trim())
+  ok(names.length >= 60, `only ${names.length} button names are marked with class="bn" (expected ≥ 60)`)
+  const seen = screenTexts(rest)
+  const missing = [...new Set(names)].filter(n => !seen.has(n))
+  ok(!missing.length, 'names in the guide that no button / tab on the screen has (typo, or the button was renamed):\n  ' + missing.join('\n  '))
+})
+test('guide: every openHowTo("...") in the app opens a section that exists', () => {
+  const { html } = guideParts()
+  const missing = [...new Set([...html.matchAll(/openHowTo\('([\w-]+)'\)/g)].map(m => m[1]))].filter(id => !new RegExp('<details class="howto" id="' + id + '"').test(html))
+  ok(!missing.length, 'sections that do not exist: ' + missing.join(', '))
+})
+test('guide: searching a word finds the right section, an empty search shows everything', async () => {
+  const { guide } = guideParts()
+  const secs = [...guide.matchAll(/<details class="howto" id="([\w-]+)"([^>]*)>([\s\S]*?)<\/details>/g)]
+    .map(m => ({ id: m[1], text: stripTags(m[3]) + ' ' + ((m[2].match(/data-k="([^"]*)"/) || [])[1] || '') }))
+  ok(secs.length >= 18, `expected ≥ 18 sections, found ${secs.length}`)
+  const A = H.loadApp(APP)
+  A.ctx.__secs = secs
+  const hit = async q => JSON.parse(await A.run(`JSON.stringify(__secs.filter(s=>guideMatches(s.text,${JSON.stringify(q)})).map(s=>s.id))`))
+  eq((await hit('')).length, secs.length, 'empty search keeps every section')
+  eq((await hit('   ')).length, secs.length, 'a blank search keeps every section')
+  // คำที่ผู้ใช้เรียกผิด (เคยเรียกปุ่ม ☁️ ดึงข้อมูล ว่า "sync โฟลเดอร์") ต้องพาไปเจอตารางชื่อปุ่ม
+  const cases = [['sync โฟลเดอร์', 'howto-functions', true], ['ลบ deye-data', 'howto-deleted', true], ['เผลอลบ', 'howto-deleted', true], ['*', 'howto-read', true],
+    ['วันเปลี่ยนมิเตอร์', 'howto-read', true], ['เปลี่ยน browser', 'howto-restore', true], ['อนุญาตอ่านโฟลเดอร์', 'howto-faq', true],
+    ['backup', 'howto-backup', true], ['backup', 'howto-password', false], ['รหัสผ่าน', 'howto-password', true], ['ZZZ-ไม่มีคำนี้', 'howto-sync', false]]
+  for (const [q, id, want] of cases) ok((await hit(q)).includes(id) === want, `search "${q}" ${want ? 'must' : 'must not'} find #${id}`)
+  ok((await hit('ZZZ-ไม่มีคำนี้')).length === 0, 'a nonsense word finds nothing')
+  eq(await A.run(`typeof guideSearch('sync')`), 'undefined', 'guideSearch runs without a real DOM and returns nothing')
+})
+test('guide: required topics are all there (diagram, deleted-file cases, FAQ, how to read the numbers)', () => {
+  const { guide } = guideParts()
+  const sec = id => { const m = guide.match(new RegExp('<details class="howto" id="' + id + '"[^>]*>([\\s\\S]*?)</details>')); ok(m, 'missing section #' + id); return stripTags(m[1]) }
+  const sys = sec('howto-system')
+  for (const w of ['inverter', 'DeyeCloud', 'deye-sync.ps1', 'Task Scheduler', 'deye-data', 'browser', 'Gmail']) ok(sys.includes(w), `system diagram must mention ${w}`)
+  const read = sec('howto-read')
+  for (const w of ['*', 'วัดจริง', 'ตามบิล', 'ประมาณ', 'สมมติ', 'บิลจริง', 'ประหยัดได้เท่าไร', 'วันเปลี่ยนมิเตอร์', 'บาทต่อหน่วย']) ok(read.includes(w), `how-to-read section must explain ${w}`)
+  const del = guide.match(/<details class="howto" id="howto-deleted"[^>]*>([\s\S]*?)<\/details>/)[1]
+  const ids = [...del.matchAll(/data-case="([\w-]+)"/g)].map(m => m[1])
+  eq(ids, ['app', 'script', 'config', 'data-all', 'data-some', 'browser', 'backup-dir'], 'deleted-file cases, in this order')
+  for (const id of ids) {
+    const t = stripTags(del.slice(del.indexOf('data-case="' + id + '"')).split('<div class="del-case"')[0])
+    for (const w of ['เสียอะไร', 'กู้ได้ไหม', 'ทำอย่างไร']) ok(t.includes(w), `deleted-file case "${id}" must answer: ${w}`)
+  }
+  ok((guide.match(/<div class="qa"/g) || []).length >= 10, 'FAQ needs ≥ 10 questions')
+  ok(/id="guideSearch"/.test(guide), 'search box #guideSearch')
+})
+
 ;(async () => {
   let failed = 0
   for (const t of tests) {
