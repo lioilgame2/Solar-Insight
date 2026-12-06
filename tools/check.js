@@ -390,6 +390,22 @@ test('settings: an existing deye-sync.config.json fills the form (nothing to typ
   ok(A.alerts.some(m => /ไม่ใช่ไฟล์ตั้งค่า/.test(m)), 'a wrong file is refused with a clear message')
   eq((await A.json(`settingsGet('deyeCfg')`)).appId, '2026999', 'and changes nothing')
 })
+test('PR: full battery hides the hour only when nothing is sold or the panels hit the inverter limit', async () => {
+  const A = await boot()
+  const r = await A.json(`(()=>{
+    CFG.strings={aSpec:'5 West',bSpec:'5 West'};CFG.sys.wp=645;CFG.sys.panels=10;CFG.sys.invKw=5
+    const mk=(w,g)=>{const rows=[];for(let m=5*60;m<=19*60;m+=5){const hh=String(Math.floor(m/60)).padStart(2,'0'),mm=String(m%60).padStart(2,'0');rows.push({t:'2026-11-01 '+hh+':'+mm+':00',s:String(w),c:'100',b:'0',g:String(g)})}return {rows,cols:{time:'t',solar:'s',soc:'c',batt:'b',grid:'g'}}}
+    const irr={90:Array(24).fill(700)}
+    const lo=dayPR(mk(3600,-1500),irr),hi=dayPR(mk(4600,-1500),irr),nosell=dayPR(mk(3600,0),irr)
+    return {lo:lo&&lo.pr,hi:hi&&hi.pr,ns:nosell&&nosell.pr,loH:lo.hours.map(x=>x.why).join('|'),hiWhy:hi.hours.filter(x=>x.why==='clip').length,hiPr1:lo.hours[5].pr1,hiPr:lo.hours[5].pr}
+  })()`)
+  ok(r.lo != null && Math.abs(r.lo - 3600 / 4515) < 0.02, 'battery full but selling 1.5 kW at 3.6 kW: the hours count, PR = produced / expected (' + r.lo + ')')
+  ok(r.ns == null, 'battery full and not selling (grid 0): the inverter holds the panels down to the load, so the hours are skipped as clipped')
+  ok(r.hi == null, 'battery full and panels at the inverter limit (4.6 kW of 5 kW): the hours are skipped as clipped')
+  ok(!/clip|dim|cov/.test(r.loH) && r.loH.split('|').length === 13, 'hourly PR (daily tab chart): 13 hours 06-18, none skipped in the 3.6 kW case')
+  ok(r.hiWhy >= 5, 'hourly PR marks the clipped hours so the chart shows a gap, not a low point')
+  ok(Math.abs(r.hiPr - 3600 / 4515) < 0.02, 'hourly PR of one hour = produced / expected (' + r.hiPr + ')')
+})
 test('settings: choosing the app folder instead of deye-data still connects the right folder', async () => {
   const A = await boot()
   const data = dirOf([H.apiDayFile('2026-09-01')])

@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script>console.log("New Version 2.2.33");</script>
+<script>console.log("New Version 2.2.37");</script>
 <!-- SheetJS 0.20.3 + Chart.js 4.4.0 — integrity (SRI) กันไฟล์บน CDN ถูกแก้ · v2.2.20 เลิก fallback ไป xlsx 0.18.5 (มีช่องโหว่) -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous"></script>
@@ -1662,7 +1662,7 @@ body{
           <div class="an-big" id="aAvgProdBig">-<span style="font-size:1rem;font-family:var(--font-ui)"> kWh/วัน</span></div>
           <div class="an-sub">ผลิตเฉลี่ยต่อวัน (เฉพาะวันเต็ม) · ประสิทธิภาพแผงดูที่การ์ด “ประสิทธิภาพแผงเทียบแดดจริง”</div>
           <div style="margin-top:12px">
-            <div class="an-row"><span>ระบบ</span><b>6.45 kWp (645Wx10)</b></div>
+            <div class="an-row"><span>ระบบ</span><b id="aSysSpecO">-</b></div>
             <div class="an-row"><span>ผลิตดีที่สุด</span><b id="aBestDayOverview">-</b></div>
             <div class="an-row"><span>ต่ำสุด</span><b id="aWorstDayOverview">-</b></div>
             <div class="an-row" title="คำนวณจากพลังงานโซลาร์ที่ใช้เอง / การใช้พลังงานทั้งหมด"><span>Self-Sufficiency</span><b id="aSelfOverview">-</b></div>
@@ -1707,7 +1707,7 @@ body{
               OffCost = (Off_kWh × (OffRate + Ft) + ServiceFee ÷ 30.4) × 1.07<br>
               <b>ก่อนเริ่ม TOU:</b> FlatCost = (Import_kWh × (FlatRate + Ft) + ServiceFee ÷ 30.4) × 1.07<br>
               <b>ตัวอย่าง:</b> On 10 kWh → 10 × (5.7982 + 0.0972) × 1.07 = ฿63.08<br>
-              Off 20 kWh → (20 × (2.6369 + 0.0972) + 24.62 ÷ 30.4) × 1.07 = ฿59.06<br>
+              Off 20 kWh → (20 × (2.6369 + 0.0972) + 24.62 ÷ 30.4) × 1.07 = ฿59.38<br>
               ถ้ายังไม่ถึงวันเริ่ม TOU ระบบใช้ FlatCost ทั้งวัน แม้กรอกในช่อง off-peak เพื่อเก็บข้อมูลรอบก่อน TOU<br>
               วัน Off-peak ทั้งวัน = เสาร์–อาทิตย์ + วันหยุดราชการตามประกาศ กกพ./MEA (<b>ไม่รวมวันหยุดชดเชย วันพืชมงคล และวันหยุดพิเศษ ครม.</b>)<br>
               <i>ตัวเลขที่มี * ไม่ใช่ค่า inverter ตรง ๆ: รอบที่มีบิล = ตามบิล · รอบที่ยังไม่มีบิล = inverter + ส่วนต่างมิเตอร์ (ชี้ที่ * เพื่อดูค่าที่ inverter วัดได้)</i>
@@ -1734,8 +1734,8 @@ body{
             <div>
               <b style="color:var(--text)">ROI / จุดคุ้มทุน:</b><br>
               Investment = SolarCost + TOUCost − (TaxDeduction × อัตราภาษีขั้นสูงสุด)<br>
-              Saving/day = ค่าเฉลี่ยของ (Baseline − ค่าไฟจริง) จากวันเต็ม ไม่เกิน 365 วันล่าสุด<br>
-              Payback (ไม่คิดลด) = Investment ÷ (Saving/day × 30.4) เดือน<br>
+              Saving/day = max(0, Baseline เฉลี่ย − ค่าไฟจริงเฉลี่ย) + เงินขายไฟจริง/วัน (จากบิลแบบซื้อ/ขาย ถ้ามี) · ใช้วันเต็ม ไม่เกิน 365 วันล่าสุด<br>
+              Payback (ไม่คิดลด) = Investment ÷ (Saving/day × 30.4) เดือน · นับจากวันเริ่มใช้ Solar<br>
               Payback (คิดลด) = เดือนแรกที่ Σ Saving/เดือน × (1+g)<sup>m</sup> × (1−d)<sup>m</sup> ÷ (1+r)<sup>m</sup> ≥ Investment<br>
               r = อัตราคิดลด/เงินเฟ้อ · g = ค่าไฟขึ้น · d = แผงเสื่อม (แปลงเป็นรายเดือน)<br>
               <b>ตัวอย่าง:</b> 209,000 + 3,350 − 60,000 × 20% = ฿200,350 และ Saving ฿80/วัน<br>
@@ -1755,11 +1755,19 @@ body{
               <b style="color:var(--text)">Potential P90 &amp; Clipping:</b><br>
               Potential P90 = กำลังผลิตระดับ Percentile 90 ของแต่ละชั่วโมง จากข้อมูลวันเต็มทั้งหมดที่มี (คำนวณครั้งเดียวต่อรอบ แล้วทุก tab ใช้ค่าเดียวกัน)<br>
               ClippingWh = min(max(0, P90 − ActualSolar), 1.5 kW) × Δt และจำกัดทั้งวันไม่เกิน 5 kWh<br>
-              นับเฉพาะช่วงที่แบตเต็ม (SOC ≥ 95% และไม่ชาร์จ) หรือแบตชาร์จชนลิมิต (Max Charge A) — กันวันเมฆมากถูกนับเป็น clipping<br>
+              นับเฉพาะช่วงที่แบตเต็ม (SOC ≥ 95% และไม่ชาร์จ) หรือแบตชาร์จชนลิมิต (Max Charge A) — กันวันเมฆมากถูกนับเป็น clipping · เป็นค่าประมาณสำหรับการ์ดขายไฟ (PR ใช้กฎตัดไฟของตัวเอง ดูหัวข้อ PR)<br>
               ขายไฟ(if) = Export จริง + Clipping<br>
               ขายไฟ (บิลจริง) ของวัน = ยอดในบิลแบบซื้อ/ขาย × Export ของวัน ÷ Export รวมทั้งรอบบิล (เงิน = ที่ได้รับหลังหักภาษี ณ ที่จ่าย)<br>
               <b>ตัวอย่าง:</b> P90 4.8 kW, ผลิตจริง 3.6 kW นาน 30 นาที<br>
               Clipping = min(1.2, 1.5) × 0.5 = 0.6 kWh
+            </div>
+            <div>
+              <b style="color:var(--text)">☀️ PR (ประสิทธิภาพแผงเทียบแดดจริง):</b><br>
+              Expected(ชม.) = Σ แผงแต่ละด้าน × Wp × แดดบนระนาบแผง (W/m², Open-Meteo ตามมุมเอียง/ทิศ/หมุนจากทิศจริง)<br>
+              PR = Σ ไฟ DC ที่ผลิตจริง ÷ Σ Expected เฉพาะชั่วโมงที่นับ (06:00–19:00) · แยกคิดต่อ String ได้ · ปกติ 78–88% (วัดก่อนเข้า inverter)<br>
+              <b>ไม่นับชั่วโมงที่:</b> แดดเฉลี่ย &lt; 100 W/m² · ข้อมูลไม่ครบชั่วโมง · <b>ถูกตัดไฟ</b> = (แบตเต็ม SOC ≥ 95% และไม่ชาร์จ หรือชาร์จชนลิมิต) และไม่ได้ขายไฟ (grid &gt; −200 W) หรือไฟแผงถึง 90% ของ kW inverter<br>
+              <b>ตัวอย่าง:</b> 10 แผง × 645 Wp แดด 700 W/m² → ควรได้ 4,515 W · ผลิตจริง 3,600 W → PR ≈ 80%<br>
+              <i>PR ต่ำเพราะ: ตั้งมุม/ทิศ/จำนวนแผงผิด · เงา · ฝุ่น · String ที่ผสมหลายทิศ · ค่าแดดจากแบบจำลอง ~9 กม. ไม่ใช่เซนเซอร์หลังคา</i>
             </div>
             <div>
               <b style="color:var(--text)">Battery Cycle (EFC):</b><br>
@@ -1790,15 +1798,15 @@ body{
 
     <!-- Day analysis -->
     <div id="aPaneDay" style="display:none">
-      <div class="tips"><div class="tips-ttl">💡 คำแนะนำวันล่าสุด</div><div id="tipsBox"><div style="color:var(--muted);font-size:.9rem">นำเข้าข้อมูลเพื่อดูคำแนะนำ</div></div></div>
+      <div class="tips"><div class="tips-ttl">🔎 ข้อสังเกตวันล่าสุด</div><div id="tipsBox"><div style="color:var(--muted);font-size:.9rem">นำเข้าข้อมูลเพื่อดูคำแนะนำ</div></div></div>
       <div class="an-grid">
         <div class="an-box">
           <div class="an-ttl">⚡ Solar วันล่าสุด</div>
           <div class="an-big" id="aEffAvg">-<span style="font-size:1rem;font-family:var(--font-ui)">%</span></div>
           <div class="an-sub">เทียบ Theoretical ของวันล่าสุด</div>
           <div style="margin-top:12px">
-            <div class="an-row"><span>ระบบ</span><b>6.45 kWp (645Wx10)</b></div>
-            <div class="an-row" title="คิด 6.45 kWp x 4.5 Peak Sun Hours"><span>Theoretical</span><b id="aTheoKwh">29.0 kWh/วัน</b></div>
+            <div class="an-row"><span>ระบบ</span><b id="aSysSpecD">-</b></div>
+            <div class="an-row" title="Theoretical = กำลังติดตั้งรวม (kWp) × Peak Sun Hours ที่ตั้งไว้ในปุ่ม ระบบ"><span>Theoretical</span><b id="aTheoKwh">29.0 kWh/วัน</b></div>
             <div class="an-row"><span>ผลิตวันล่าสุด</span><b id="aLatestDay">-</b></div>
             <div class="an-row"><span>เฉลี่ยวันเต็ม</span><b id="aAvgProd">-</b></div>
             <div class="an-row"><span>สถานะข้อมูล</span><b id="aDataStatus">-</b></div>
@@ -1817,7 +1825,8 @@ body{
         <div class="ctitle">☀️ Hourly Solar — Actual vs Potential (P90) + Clipping</div>
         <div style="font-size:0.85em;color:var(--muted);margin-bottom:8px;line-height:1.4">
           <b>* Potential P90:</b> ค่าคาดการณ์พลังงานที่ผลิตได้ (ความน่าจะเป็น 90%) หัก Loss 15-20%<br>
-          <b>* Clipping:</b> พลังงานส่วนเกินที่ Inverter ตัดทิ้งเมื่อแบตเต็มหรือชาร์จชนลิมิต (Ampere) หากเพิ่มโหลด/แบตเตอรี่จะได้พลังงานส่วนนี้มาใช้
+          <b>* Clipping:</b> พลังงานส่วนเกินที่ Inverter ตัดทิ้งเมื่อแบตเต็มหรือชาร์จชนลิมิต (Ampere) หากเพิ่มโหลด/แบตเตอรี่จะได้พลังงานส่วนนี้มาใช้<br>
+          <b>เทียบกับ PR (กล่องด้านล่าง):</b> P90 เทียบกับ<u>ข้อมูลของระบบเอง</u> (วันที่ดีที่สุดของตัวเอง) ส่วน PR เทียบกับ<u>แดดจริงของวันนั้น</u> — P90 บอกว่าวันนี้ต่ำกว่าปกติของระบบไหม, PR บอกว่าแผงทำงานสมกับแดดไหม
         </div>
         <div class="clegend">
           <span><span class="cdot" style="background:rgba(74,222,128,.8)"></span>Avg Actual (kW)</span>
@@ -1826,6 +1835,11 @@ body{
         </div>
         <div id="hourlyInfo" style="margin-bottom:8px;font-size:.8rem;color:var(--muted)"></div>
         <div class="cwrap-md"><canvas id="hourlyChart"></canvas></div>
+      </div>
+      <div class="cbox cwide" id="dayPRBox" style="margin-bottom:14px">
+        <div class="ctitle" title="ผลิตจริง ÷ ที่ควรได้จากแดดจริงของชั่วโมงนั้น (Open-Meteo) แยกตาม String — ถ้า PR ตกเฉพาะบางช่วงเวลาซ้ำๆ หลายวัน มักเป็นเงาบัง"><span id="dayPRTitle">🔆 PR รายชั่วโมง (เทียบแดดจริง)</span> <span class="src-tag src-est" title="คำนวณจากข้อมูลจริงด้วยสูตรประมาณ — ใช้ดูแนวโน้ม">ประมาณ</span></div>
+        <div class="an-sub" id="dayPRInfo" style="margin-bottom:6px">กำลังโหลด...</div>
+        <div class="cwrap-md" style="height:200px"><canvas id="chDayPR"></canvas></div>
       </div>
     </div>
 
@@ -1844,6 +1858,10 @@ body{
           <div class="an-ttl">☀️ Clipping / Battery <span title="Clipping = ไฟที่มีโอกาสผลิตได้ แต่ถูกตัดทิ้งเพราะแบตเต็มหรือชน limit" style="cursor:help">ℹ️</span></div>
           <div id="weekClipRows" style="font-size:.83rem"></div>
         </div>
+        <div class="an-box an-box-top">
+          <div class="an-ttl" title="ผลิตจริง ÷ ที่ควรได้จากแดดจริง (Open-Meteo) เฉลี่ยของวันที่มีแดดและข้อมูลพอ">🔆 PR ประสิทธิภาพแผง <span class="src-tag src-est" title="คำนวณจากข้อมูลจริงด้วยสูตรประมาณ — ใช้ดูแนวโน้ม">ประมาณ</span></div>
+          <div id="weekPrRows" style="font-size:.83rem"></div>
+        </div>
       </div>
     </div>
 
@@ -1861,6 +1879,10 @@ body{
         <div class="an-box an-box-top">
           <div class="an-ttl">📈 Projection รอบบิล</div>
           <div id="monthProjectionRows" style="font-size:.83rem"></div>
+        </div>
+        <div class="an-box an-box-top">
+          <div class="an-ttl" title="ผลิตจริง ÷ ที่ควรได้จากแดดจริง (Open-Meteo) เฉลี่ยของวันที่มีแดดและข้อมูลพอ">🔆 PR ประสิทธิภาพแผง <span class="src-tag src-est" title="คำนวณจากข้อมูลจริงด้วยสูตรประมาณ — ใช้ดูแนวโน้ม">ประมาณ</span></div>
+          <div id="monthPrRows" style="font-size:.83rem"></div>
         </div>
       </div>
     </div>
@@ -1881,6 +1903,10 @@ body{
         <div class="an-box an-box-top">
           <div class="an-ttl">🌿 Self-Sufficiency Trend</div>
           <div class="cwrap-sm" style="margin-top:10px"><canvas id="selfTrendChart"></canvas></div>
+        </div>
+        <div class="an-box an-box-top">
+          <div class="an-ttl" title="PR เฉลี่ยของแต่ละเดือน — ใช้ดูว่าแผงเสื่อมหรือสกปรกลงเมื่อเวลาผ่านไป (ต้องเทียบเดือนที่มีแดดใกล้เคียงกัน)">🔆 PR รายเดือน <span class="src-tag src-est" title="คำนวณจากข้อมูลจริงด้วยสูตรประมาณ — ใช้ดูแนวโน้ม">ประมาณ</span></div>
+          <div id="yearPrRows" style="font-size:.83rem"></div>
         </div>
       </div>
     </div>
@@ -2192,7 +2218,7 @@ body{
 <!-- Helper script template (ดาวน์โหลดจากหน้าตั้งค่า Deye) -->
 <script type="text/plain" id="deyeSyncPs1">
 <#
-  deye-sync.ps1  -  Solar Insight helper (v2.2.33)
+  deye-sync.ps1  -  Solar Insight helper (v2.2.37)
   Pulls daily inverter data from DeyeCloud OpenAPI and saves one JSON file per day
   into the "deye-data" folder next to this script. Then click the cloud button in the app.
   Needs: deye-sync.config.json in the same folder (download it from the app: Deye Cloud settings).
@@ -2866,7 +2892,7 @@ Write-RunStatus $true ('Done: ' + $saved + ' day(s) saved')
 
 <script>
 // เลขเวอร์ชันของแอป — แสดงที่มุมขวาบน · tools/check.js ตรวจให้ตรงกับบรรทัด console.log ด้านบนและหัวไฟล์ deye-sync.ps1
-const APP_VERSION='2.2.33'
+const APP_VERSION='2.2.37'
 
 // ── Sensor colors (hex — CSS vars don't work in Canvas) ──────────────────────
 const CLR={solar:'#4ade80',load:'#fb923c',batt:'#818cf8',grid:'#38bdf8',soc:'#c084fc',
@@ -4804,16 +4830,13 @@ function renderAlerts(s,rows,date,cols){
 }
 
 function renderTips(s,eff,theo){
+  // v2.2.36: เหลือเฉพาะข้อสังเกตที่ผิดปกติ — ไม่มีคำแนะนำให้ปรับพฤติกรรม
   const t=[]
   const clipped=(s.clipKwh||0)>=0.5
   if(clipped) t.push(`☀️ ผลิต ${fn(s.solar)} kWh (${fn(eff,0)}% ของ ${fn(theo,1)} kWh) — วันนี้ระบบถูกจำกัดการผลิตราว ${fn(s.clipKwh,1)} kWh เพราะแบตเต็ม/กันย้อน จึงไม่ใช่ปัญหาแผง`)
-  else if(eff<50) t.push(`☀️ Efficiency ${fn(eff,0)}% — ผลิตได้ ${fn(s.solar)} จาก ${fn(theo,1)} kWh ที่ควรได้ — ตรวจ shading/ฝุ่น/panel`)
-  else if(eff<70) t.push(`☀️ Efficiency ${fn(eff,0)}% — ต่ำกว่า 70% ลองตรวจ panel และ MPPT setting`)
-  if(s.imp>2) t.push(`🔌 ซื้อไฟ ${fn(s.meterKwh??s.imp)} kWh · On-peak ${fn(s.meterOnKwh??s.onPeakImp)} kWh = ฿${fn(s.costOn,2)} — เลื่อนโหลดหนักมาช่วง 09:00–15:00`)
-  if(s.exp>1) t.push(`🌟 ขายไฟคืน ${fn(s.exp)} kWh — Solar ส่วนเกิน ใช้ในบ้านคุ้มกว่าขาย`)
-  if(s.self<60) t.push(`🌿 พึ่งพาตัวเอง ${fn(s.self,0)}% — ปรับเวลาใช้ไฟให้ตรงช่วง solar สูงสุด 09:00–15:00`)
-  if(s.socE>92) t.push(`🔋 SOC สิ้นวัน ${fn(s.socE,0)}% — LiFePO4 อายุยาวขึ้นถ้า charge ไม่เกิน 90%`)
-  if(s.dcT.max>45) t.push(`🌡️ DC Temp สูงสุด ${fn(s.dcT.max,1)}°C — Inverter derate ≥45°C ตรวจ fan/airflow`)
+  else if(eff<50) t.push(`☀️ ผลิต ${fn(s.solar)} จาก ${fn(theo,1)} kWh ที่ควรได้ (${fn(eff,0)}%) — ต่ำกว่า 50%`)
+  else if(eff<70) t.push(`☀️ ผลิต ${fn(eff,0)}% ของที่ควรได้ — ต่ำกว่า 70%`)
+  if(s.dcT&&s.dcT.max>45) t.push(`🌡️ DC Temp สูงสุด ${fn(s.dcT.max,1)}°C — inverter ลดกำลังเมื่อ ≥45°C`)
   if(!t.length) t.push('✅ วันนี้ระบบทำงานได้ดี ไม่มีค่าผิดปกติ')
   document.getElementById('tipsBox').innerHTML=t.map(x=>`<div class="tip">${x}</div>`).join('')
 }
@@ -5905,6 +5928,7 @@ async function renderAnalysis(){
   try{renderOnPeakInsight(days)}catch(e){console.warn('onpeak insight',e)}
   try{renderMeterGap()}catch(e){console.warn('meter gap',e)}
   renderPRInsight(days).catch(e=>console.warn('pr insight',e))
+  try{renderAnalysisDayPR(days)}catch(e){console.warn('day pr',e)}
   // Full days only (ตัด partial days ออกจาก efficiency / min-max)
   const fullDays=days.filter(d=>!isPartialDay(d.date))
   const calcDays=fullDays.length>0?fullDays:days
@@ -5912,6 +5936,8 @@ async function renderAnalysis(){
   const theo=+(CFG.sys.panels*CFG.sys.wp*CFG.sys.peakSunH/1000).toFixed(1)
   const set=(id,v)=>{const el=document.getElementById(id);if(el)el.innerHTML=v}
   set('aTheoKwh',fn(theo,1)+' kWh/วัน')
+  const specTxt=`${fn(CFG.sys.panels*CFG.sys.wp/1000,2)} kWp (${CFG.sys.wp}W×${CFG.sys.panels})`   // เดิมเขียนตายในหน้า
+  set('aSysSpecO',specTxt);set('aSysSpecD',specTxt)
   const prods=calcDays.map(d=>d.s.solar).filter(v=>v>0)
   const avgProd=prods.length?prods.reduce((s,v)=>s+v,0)/prods.length:0
   const latestDay=days[days.length-1]
@@ -6168,6 +6194,7 @@ function renderWeekAnalysis(days){
   const prevKey=keys[keys.indexOf(key)-1]
   const prev=prevKey?days.filter(d=>weekStartKey(d.date)===prevKey):[]
   const ss=summarizePeriod(src, days)
+  renderPrPeriod('weekPrRows',src.map(d=>d.date)).catch(e=>console.warn('week pr',e))
   const prevCost=aggregateDays(prev).costTotal
   const wow=prev.length&&src.length?pctChange(ss.totalCost/src.length,prevCost/prev.length):null   // เฉลี่ย/วัน
   const start=toDate(key),end=new Date(start);end.setDate(start.getDate()+6)
@@ -6204,6 +6231,7 @@ function renderMonthAnalysis(days){
   const selected=days.filter(d=>billPeriodKey(d.date)===key)
   const src=selected.length?selected:days
   const ss=summarizePeriod(src, days)
+  renderPrPeriod('monthPrRows',src.map(d=>d.date)).catch(e=>console.warn('month pr',e))
   const lowSoc=src.reduce((b,x)=>!b||(x.s.socMin||101)<(b.s.socMin||101)?x:b,null)
   const daysInCycle=billCycleDays(key)
   const projection=projectBillingCycle(daysInCycle, src, ss.totalCost)
@@ -6254,11 +6282,12 @@ function renderYearAnalysis(days){
   const isFull=curDays.length>=yd
   const label=isFull?'ทั้งปี':'YTD'
   const ss=summarizePeriod(curDays, days)
+  renderPrYear(curDays.map(d=>d.date)).catch(e=>console.warn('year pr',e))
   const curCost=ss.totalCost
   const prevCost=aggregateDays(prevDays).costTotal
   const yoy=prevCost>0&&prevDays.length&&curDays.length?pctChange(curCost/curDays.length,prevCost/prevDays.length):null   // เฉลี่ย/วัน
   main.innerHTML=(yoy==null?'—':(yoy>=0?'+':'')+fn(yoy,1))+'<span style="font-size:1rem;font-family:var(--font-ui)">%</span>'
-  sub.textContent=prevDays.length?`เทียบค่าไฟ ${label} ปี ${y+543} กับปี ${prev+543}`:`${label} ปี ${y+543} ยังไม่มีปีก่อนหน้าให้เทียบ YoY`
+  sub.textContent=prevDays.length?`เทียบค่าไฟ ${label} ปี ${y+543} กับปี ${prev+543}`:`${label} ปี ${y+543} ยังเทียบ YoY ไม่ได้ — ต้องมีข้อมูลของปีก่อนหน้าด้วย (อย่างน้อยครบ 1 ปีนับจากเริ่มใช้)`
   rows.innerHTML=anRows([
     ['ค่าไฟ '+label,'฿'+fn(curCost,2)],
     ['ค่าไฟปีก่อน',prevDays.length?'฿'+fn(prevCost,2):'—'],
@@ -8556,6 +8585,7 @@ function dayPR(d,irr){
   if(!f.az.every(az=>irr[az]))return null
   const act=Array(24).fill(0),cov=Array(24).fill(0),clip=Array(24).fill(false),pv1=Array(24).fill(0),pv2=Array(24).fill(0)
   const maxChargeW=(CFG.sys.battAmp||48)*51.2
+  const capW=Math.max(200,(CFG.sys.invKw||5)*1000*0.9)
   const nv=(r,k)=>parseFloat(r[k])||0
   for(let i=1;i<d.rows.length;i++){
     const r=d.rows[i],r0=d.rows[i-1],t0=(r0[C.time]||'').substring(11,16),dt=tMin((r[C.time]||'').substring(11,16))-tMin(t0)
@@ -8563,21 +8593,27 @@ function dayPR(d,irr){
     const h=+t0.slice(0,2),w=nv(r0,C.solar),soc=nv(r0,C.soc),bw=nv(r0,C.batt)
     act[h]+=w*dt/60;cov[h]+=dt
     if(C.pv1)pv1[h]+=nv(r0,C.pv1)*dt/60;if(C.pv2)pv2[h]+=nv(r0,C.pv2)*dt/60
-    if(w>200&&((soc>=95&&bw>-100)||bw<=-(maxChargeW-150)))clip[h]=true
+    // v2.2.35: แบตเต็ม/ชาร์จเต็มกำลัง + ไม่ได้ขายไฟ (grid > −200 W) = inverter ลดไฟแผงให้เท่าโหลด → ถูกตัด (ข้อมูลจริง: แบตเต็มแล้ว 77% ไม่มีการขายเลย)
+    // แบตเต็มแต่กำลังขายไฟอยู่ → แผงยังผลิตเต็มที่ นับเข้า PR ได้ เว้นแต่ไฟแผงชนเพดาน inverter (≥ 90% ของ kW พิกัด)
+    const battLimited=(soc>=95&&bw>-100)||bw<=-(maxChargeW-150)
+    if(w>200&&battLimited&&(w>=capW||nv(r0,C.grid)>-200))clip[h]=true
   }
   const exp=(o,h)=>Object.entries(o).reduce((s,[az,n])=>s+n*wpk*(irr[az][h]||0),0)
   let a=0,e=0,eAll=0,n=0,s1=0,s2=0,e1=0,e2=0,gAll=0
+  const hours=[]   // v2.2.35: PR รายชั่วโมง (กราฟในแท็บรายวัน) — why: dim = แสงอ่อนเกินไป, clip = ถูกตัดไฟ, cov = ข้อมูลไม่ครบชั่วโมง
   for(let h=6;h<19;h++){
     if(f.az.some(az=>irr[az][h]==null))continue
     const ea=exp(f.a,h),eb=exp(f.b,h),et=ea+eb
     eAll+=et
     const gMean=et/Math.max(0.001,(CFG.sys.panels||10)*wpk)
     gAll+=gMean
+    const why=gMean<100?'dim':clip[h]?'clip':cov[h]<48?'cov':''
+    hours.push({h,why,pr:et>0&&act[h]>0?act[h]/et:null,pr1:ea>0&&pv1[h]>0?pv1[h]/ea:null,pr2:eb>0&&pv2[h]>0?pv2[h]/eb:null})
     if(gMean<100||clip[h]||cov[h]<48)continue
     a+=act[h];e+=et;n++;s1+=pv1[h];s2+=pv2[h];e1+=ea;e2+=eb
   }
-  if(n<2||e<800)return {pr:null,poa:gAll/1000}
-  return {pr:a/e,poa:gAll/1000,expAll:eAll/1000,pr1:s1>0&&e1>0?s1/e1:null,pr2:s2>0&&e2>0?s2/e2:null}
+  if(n<2||e<800)return {pr:null,poa:gAll/1000,hours}
+  return {pr:a/e,poa:gAll/1000,expAll:eAll/1000,pr1:s1>0&&e1>0?s1/e1:null,pr2:s2>0&&e2>0?s2/e2:null,hours}
 }
 async function renderPRInsight(days,fetchMore=true){
   const el=document.getElementById('prRows');if(!el)return
@@ -8608,7 +8644,7 @@ async function renderPRInsight(days,fetchMore=true){
   else advice='✅ แผงทำงานปกติ — วันที่ผลิตได้น้อยเป็นเพราะแดดน้อย ไม่ใช่ปัญหาของแผง'
   const row=(l,v,t='')=>`<div class="an-row"${t?` title="${t}"`:''}><span>${l}</span><b>${v}</b></div>`
   el.innerHTML=`<div class="ins-big ${cls(pr7)}">${fn(pr7*100,0)}%<span style="font-size:.8rem;color:var(--muted);font-weight:500"> PR (DC) 7 วันล่าสุด</span></div>
-    <div class="an-sub">คิดจากไฟ DC ก่อนเข้า inverter — ปกติ 78–88% (สูงกว่า PR แบบ AC ทั่วไป 75–85% ราว 3–4%) · คิดแยกทิศแผงแต่ละด้าน · ไม่นับชั่วโมงที่ถูกตัดไฟ (แบตเต็ม/ชาร์จเต็มกำลัง)</div>
+    <div class="an-sub">คิดจากไฟ DC ก่อนเข้า inverter — ปกติ 78–88% (สูงกว่า PR แบบ AC ทั่วไป 75–85% ราว 3–4%) · คิดแยกทิศแผงแต่ละด้าน · ไม่นับชั่วโมงที่ถูกตัดไฟ (แบตเต็ม/ชาร์จเต็มกำลังและไม่ได้ขายไฟ หรือไฟแผงชนเพดาน inverter) — ชั่วโมงที่แบตเต็มแต่กำลังขายไฟยังนับ</div>
     <div style="margin-top:8px">
     ${row('PR 30 วัน',fn(pr30*100,0)+'%')}
     ${row('PR ช่วงแรกที่มีข้อมูล',fn(prFirst*100,0)+'%','ใช้เทียบว่าแผงเสื่อมหรือสกปรกลงไหม')}
@@ -8628,6 +8664,87 @@ async function renderPRInsight(days,fetchMore=true){
       scales:{y:{suggestedMin:50,suggestedMax:100,ticks:{callback:v=>v+'%',font:{size:10}}},x:{ticks:{maxTicksLimit:8,font:{size:10}}}}}})
 }
 
+
+// v2.2.35: PR ในแท็บรายวัน (กราฟรายชั่วโมง) และแท็บสัปดาห์/เดือน (การ์ดเฉลี่ย) — ใช้ dayPR ตัวเดียวกับการ์ดในแท็บวิเคราะห์
+const PR_CLS=v=>v>=0.78?'ins-good':v>=0.68?'ins-warn':'ins-bad'
+const PR_WHY={dim:'แสงอ่อน (<100 W/m²)',clip:'ถูกตัดไฟ (แบตเต็ม/ชาร์จเต็มกำลังและไม่ได้ขายไฟ)',cov:'ข้อมูลไม่ครบชั่วโมง'}
+async function prDaysFor(days,fetchMore=true){
+  await loadPrSite()
+  const list=days.filter(d=>d.rows&&!isPartialDay(d.date))
+  if(!_irr)_irr=(await settingsGet('irrCache').catch(()=>null))||{key:'',days:{}}
+  let loaded=false
+  if(fetchMore&&list.length){try{loaded=await ensureIrr(list.map(d=>d.date))}catch(e){}}
+  const okKey=_irr&&_irr.key===irrKey()
+  const pts=list.map(d=>({date:d.date,...(dayPR(d,okKey?_irr.days[d.date]:null)||{})})).filter(x=>x.pr!=null&&x.pr>0.2&&x.pr<1.2)
+  return {pts,total:list.length,loading:_irrLoading||loaded}
+}
+let _prDayChart=null,_prDayTok=0
+async function renderDayPR(day,date){
+  const box=document.getElementById('dayPRBox'),info=document.getElementById('dayPRInfo'),cv=document.getElementById('chDayPR')
+  if(!box||!info||!cv)return
+  const tt=document.getElementById('dayPRTitle');if(tt)tt.textContent='🔆 PR รายชั่วโมง · '+fmtD(date)
+  const tok=++_prDayTok,mine=()=>tok===_prDayTok
+  if(_prDayChart){_prDayChart.destroy();_prDayChart=null}
+  if(isPartialDay(date)){info.textContent='วันนี้ข้อมูลไม่เต็มวัน — ยังไม่คำนวณ PR';return}
+  info.textContent='กำลังโหลดข้อมูลแดดจาก Open-Meteo...'
+  const r=await prDaysFor([{date,rows:day.rows,cols:day.cols}])
+  if(!mine())return
+  const okKey=_irr&&_irr.key===irrKey()
+  const res=dayPR(day,okKey&&_irr.days[date]?_irr.days[date]:null)
+  if(!res||!res.hours||!res.hours.length){info.textContent=r.loading?'กำลังโหลดข้อมูลแดดจาก Open-Meteo... (วันนี้หรือเมื่อวานอาจยังไม่มีข้อมูล)':'ยังไม่มีข้อมูลแดดของวันนี้ (วันปัจจุบันจะมีให้เมื่อวันถัดไป)';return}
+  const sk=res.hours.filter(x=>x.why).map(x=>`${String(x.h).padStart(2,'0')}:00 ${PR_WHY[x.why]}`)
+  const head=res.pr!=null?`PR ทั้งวัน <b class="${PR_CLS(res.pr)}">${fn(res.pr*100,0)}%</b>${res.pr1!=null?` · String 1 ${fn(res.pr1*100,0)}%`:''}${res.pr2!=null?` · String 2 ${fn(res.pr2*100,0)}%`:''} · แดดวันนี้ ${fn(res.poa,1)} kWh/m²`:'วันนี้แดดน้อยเกินไปจะคิด PR ทั้งวัน (ดูรายชั่วโมงได้)'
+  info.innerHTML=`${head}${sk.length?`<br><span style="color:var(--muted)">เส้นขาดช่วง = ไม่นับ: ${sk.join(' · ')}</span>`:''}`
+  const ok=x=>!x.why,pct=v=>v==null?null:+(v*100).toFixed(1)
+  _prDayChart=new Chart(cv.getContext('2d'),{type:'line',data:{labels:res.hours.map(x=>String(x.h).padStart(2,'0')+':00'),datasets:[
+    {label:'String 1',data:res.hours.map(x=>ok(x)?pct(x.pr1):null),borderColor:'#4ade80',backgroundColor:'#4ade80',borderWidth:2,pointRadius:3,tension:.25,spanGaps:false},
+    {label:'String 2',data:res.hours.map(x=>ok(x)?pct(x.pr2):null),borderColor:'#38bdf8',backgroundColor:'#38bdf8',borderWidth:2,pointRadius:3,tension:.25,spanGaps:false},
+    {label:'ปกติ 78%',data:res.hours.map(()=>78),borderColor:'rgba(156,163,175,.7)',borderDash:[5,4],borderWidth:1,pointRadius:0}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:true,labels:{boxWidth:10,font:{size:10}}}},
+      scales:{y:{suggestedMin:20,suggestedMax:110,ticks:{callback:v=>v+'%',font:{size:10}}},x:{ticks:{font:{size:10}}}}}})
+}
+
+// v2.2.36: แท็บวิเคราะห์ → รายวัน = PR รายชั่วโมงของ "วันเต็มล่าสุด" · สัปดาห์/เดือน/ปี = PR เฉลี่ยของช่วงนั้น
+function renderAnalysisDayPR(days){
+  const list=days.filter(d=>d.rows&&!isPartialDay(d.date)&&d.date<dateKey(new Date()))
+  const last=list[list.length-1]
+  const info=document.getElementById('dayPRInfo')
+  if(!last){if(info)info.textContent='ยังไม่มีวันเต็มที่คิด PR ได้';return}
+  renderDayPR(last,last.date).catch(e=>{const i=document.getElementById('dayPRInfo');if(i)i.textContent='โหลดข้อมูลแสงแดดไม่สำเร็จ (ต้องต่ออินเทอร์เน็ต): '+e.message})
+}
+const prColor=v=>v>=0.78?'var(--good)':v>=0.68?'var(--warn)':'var(--alert)'
+const prAvg=a=>{a=a.filter(v=>v!=null&&isFinite(v));return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}
+async function renderPrPeriod(elId,dates,tries=0){
+  const el=document.getElementById(elId);if(!el)return
+  const set=new Set(dates),items=(await dbAll()).filter(x=>set.has(x.date))
+  const r=await prDaysFor(items,tries===0)
+  if(!r.pts.length){
+    el.innerHTML=`<div class="an-sub">${r.loading&&tries<3?'กำลังโหลดแดดจาก Open-Meteo...':'ยังไม่มีวันที่มีแดดและข้อมูลพอ'}</div>`
+    if(r.loading&&tries<3)setTimeout(()=>renderPrPeriod(elId,dates,tries+1).catch(()=>{}),4000)
+    return
+  }
+  const pr=prAvg(r.pts.map(x=>x.pr)),p1=prAvg(r.pts.map(x=>x.pr1)),p2=prAvg(r.pts.map(x=>x.pr2))
+  const best=r.pts.reduce((b,x)=>!b||x.pr>b.pr?x:b,null),worst=r.pts.reduce((b,x)=>!b||x.pr<b.pr?x:b,null)
+  const pct=v=>v==null?'—':fn(v*100,0)+'%'
+  el.innerHTML=anRows([
+    ['PR เฉลี่ย',pct(pr),`จาก ${r.pts.length} วัน · ปกติ 78–88%`,prColor(pr)],
+    ['String 1',pct(p1)],['String 2',pct(p2)],
+    ['ดีที่สุด',pct(best.pr)+' ('+fmtD(best.date)+')'],['ต่ำสุด',pct(worst.pr)+' ('+fmtD(worst.date)+')'],
+  ])+`<div class="an-sub" style="margin-top:6px">วันแดดน้อยหรือถูกตัดไฟทั้งวันไม่ถูกนับ · รายละเอียดวิธีคิดดู Glossary</div>`
+}
+async function renderPrYear(dates,tries=0){
+  const el=document.getElementById('yearPrRows');if(!el)return
+  const set=new Set(dates),items=(await dbAll()).filter(x=>set.has(x.date))
+  const r=await prDaysFor(items,tries===0)
+  if(!r.pts.length){
+    el.innerHTML=`<div class="an-sub">${r.loading&&tries<3?'กำลังโหลดแดดจาก Open-Meteo...':'ยังไม่มีวันที่มีแดดและข้อมูลพอ'}</div>`
+    if(r.loading&&tries<3)setTimeout(()=>renderPrYear(dates,tries+1).catch(()=>{}),4000)
+    return
+  }
+  const by={};r.pts.forEach(x=>{(by[x.date.substring(0,7)]=by[x.date.substring(0,7)]||[]).push(x.pr)})
+  el.innerHTML=anRows(Object.keys(by).sort().map(k=>{const v=prAvg(by[k]);return [monthLabel(k),fn(v*100,0)+'%',`${by[k].length} วัน`,prColor(v)]}))
+    +`<div class="an-sub" style="margin-top:6px">เทียบเดือนที่แดดใกล้เคียงกัน — ค่าที่ลดลงต่อเนื่องหลายเดือนอาจเป็นฝุ่น/เงาใหม่/แผงเสื่อม (ปกติเสื่อมราว 0.4%/ปี)</div>`
+}
 
 // ⚖️ Inverter vs มิเตอร์จริง (v2.2.19)
 function renderMeterGap(){
@@ -8882,6 +8999,16 @@ function buildMonthlySummary(y,m){
     {label:'ซื้อ On-Peak',data:days.map(d=>+(d.s.onPeakImp||0).toFixed(1)),backgroundColor:'#f87171',stack:'a'}]},
     options:{plugins:{legend:{labels:{color:'#334155',boxWidth:12,font:{size:12}}}},scales:{x:{stacked:true,ticks:{color:'#475569',font:{size:10},maxRotation:0,autoSkip:true,maxTicksLimit:16},grid:{display:false}},y:{stacked:true,beginAtZero:true,title:{display:true,text:'kWh/วัน',color:'#64748b'},ticks:{color:'#475569',font:{size:11}},grid:{color:'#eef2f7'}}}}},600,210):null
   if(imgDaily)images.daily=imgDaily
+  // ── กราฟ 3 (v2.2.37): อุณหภูมิสูงสุดของแต่ละวัน — แบต / Inverter DC / Inverter AC + เส้นประ = ระดับเฝ้าระวัง
+  // วันข้อมูลไม่เต็มวันเว้นว่าง (ยอดสูงสุดของครึ่งวันอาจพลาดช่วงร้อนสุด)
+  const TEMP_SERIES=[['batT','แบตเตอรี่','battTemp','#16a34a'],['dcT','Inverter DC','dcTemp','#f59e0b'],['acT','Inverter AC','acTemp','#dc2626']]
+  const tempOf=(d,key)=>{const v=d.s&&!isPartialDay(d.date)&&d.s[key]&&d.s[key].max;return v!=null&&isFinite(v)?+(+v).toFixed(1):null}
+  const tempSeries=TEMP_SERIES.map(([key,label,th,color])=>({key,label,th,color,data:days.map(d=>tempOf(d,key))})).filter(s=>s.data.some(v=>v!=null))
+  const imgTemp=days.length>=3&&tempSeries.length&&tempSeries.some(s=>s.data.filter(v=>v!=null).length>=3)?chartPng({type:'line',data:{labels:days.map(d=>String(toDate(d.date).getDate())),datasets:[
+    ...tempSeries.map(s=>({label:s.label,data:s.data,borderColor:s.color,backgroundColor:s.color,borderWidth:2,pointRadius:2,tension:.25,spanGaps:false})),
+    ...tempSeries.map(s=>({label:'เฝ้าระวัง '+s.label,data:days.map(()=>THR[s.th].w),borderColor:s.color,borderDash:[4,4],borderWidth:1,pointRadius:0,spanGaps:true,isThr:true}))]},
+    options:{plugins:{legend:{labels:{color:'#334155',boxWidth:12,font:{size:12},filter:it=>!/^เฝ้าระวัง/.test(it.text)}}},scales:{x:{ticks:{color:'#475569',font:{size:10},maxRotation:0,autoSkip:true,maxTicksLimit:16},grid:{display:false}},y:{title:{display:true,text:'°C (สูงสุดของวัน)',color:'#64748b'},ticks:{color:'#475569',font:{size:11}},grid:{color:'#eef2f7'}}}}},600,210):null
+  if(imgTemp)images.temp=imgTemp
   // ── HTML (ตาราง + inline style เพื่อให้แสดงถูกใน Gmail/Outlook)
   const F='font-family:Segoe UI,Tahoma,Arial,sans-serif'
   const tile=(label,val,sub,color)=>`<td width="25%" valign="top" style="padding:5px"><div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:12px 6px;text-align:center"><div style="font-size:11px;color:#64748b">${label}</div><div style="font-size:22px;font-weight:800;color:${color};margin:5px 0 3px;white-space:nowrap">${val}</div><div style="font-size:11px;color:#64748b;line-height:1.35">${sub||'&nbsp;'}</div></div></td>`
@@ -8930,6 +9057,7 @@ function buildMonthlySummary(y,m){
 ${images.bills?card('📊 ค่าไฟ 13 เดือน — จริง vs ถ้าไม่มี Solar',`<img src="cid:bills" width="600" alt="กราฟค่าไฟ" style="width:100%;max-width:600px;height:auto;display:block">`):''}
 ${flow.length?card('🔌 ไฟที่บ้านใช้ '+fn(load,0)+' kWh มาจากไหน',segBar(flow)+`<div>${legend(flow)}</div>`):''}
 ${images.daily?card('📅 รายวันในรอบบิล',`<img src="cid:daily" width="600" alt="กราฟรายวัน" style="width:100%;max-width:600px;height:auto;display:block">`):''}
+${images.temp?card('🌡️ อุณหภูมิสูงสุดของแต่ละวัน',`<img src="cid:temp" width="600" alt="กราฟอุณหภูมิรายวัน" style="width:100%;max-width:600px;height:auto;display:block"><div style="font-size:11px;color:#94a3b8;margin-top:4px">เส้นประ = ระดับเฝ้าระวัง (${tempSeries.map(s=>`${s.label} ${THR[s.th].w}°C`).join(' · ')}) · วันที่ข้อมูลไม่เต็มวันไม่แสดง</div>`):''}
 ${notes.length?card('💡 ข้อสังเกตเดือนนี้',`<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${notes.map(t=>`<tr><td style="padding:5px 0;font-size:13px;color:#334155;line-height:1.5;border-bottom:1px solid #f1f5f9">${t}</td></tr>`).join('')}</table>`):''}
 ${cumN||roiOk?card('📈 ความคุ้มทุน (ROI)',(cumN?`<div style="font-size:13px;color:#334155;margin-bottom:8px">ประหยัดสะสม <b style="color:#16a34a">${money(cum)}</b> (${cumN} รอบบิล)${inv>0?` จากต้นทุน ${money(inv)}`:''}</div>${payPct!=null?segBar([{v:Math.max(payPct,0.5),c:'#22c55e'},{v:100-payPct,c:'#e2e8f0'}],14)+`<div style="font-size:12px;color:#64748b;margin-top:6px">คืนทุนแล้ว <b style="color:#0f172a">${fn(payPct,1)}%</b></div>`:''}`:'')+roiHtml):''}
 <tr><td style="padding:10px 22px 20px;font-size:11px;color:#94a3b8;line-height:1.5">บิล: ${kwhTxt}${b.ft!=null?` · Ft ${fn(+b.ft,4)}`:''} · "ถ้าไม่มี Solar" = ไฟที่บ้านใช้จริง × อัตราก้าวหน้า + Ft + VAT<br>ส่งอัตโนมัติจาก Deye Solar Insight — เปิดแอปเพื่อดูรายละเอียด</td></tr>
